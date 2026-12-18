@@ -160,7 +160,13 @@ function layersTable(s, descriptions) {
       descriptions ? h('td', { class: 'desc' }, descriptions.get(l.layer) || '') : null,
     ),
   );
-  return h('div', { class: 'tbl-scroll' }, h('table', { class: descriptions ? 'plain' : 'plain narrow' }, h('caption', { class: 'sr' }, 'Time layers of this set'), h('thead', null, head), h('tbody', null, body)));
+  const taxaOnly = s.counts.links > 0 && layers.some((l) => l.n_links === 0);
+  return h(
+    'div',
+    { class: 'tbl-scroll' },
+    h('table', { class: descriptions ? 'plain' : 'plain narrow' }, h('caption', { class: 'sr' }, 'Time layers of this set'), h('thead', null, head), h('tbody', null, body)),
+    taxaOnly ? h('p', { class: 'sub' }, 'A layer with no links holds taxa only. Its fossils are listed in the set, but they date no interaction, so the age of the oldest link is that of the oldest layer that has links.') : null,
+  );
 }
 
 const EVIDENCE_LABEL = { adna: 'aDNA', gut_contents: 'Gut contents', pollen_load: 'Pollen load', expert_metaweb: 'Expert metaweb', inferred_model: 'Inferred model' };
@@ -235,10 +241,23 @@ function qualityBlock(s, qtext) {
 }
 
 function treeCards(set, s) {
+  // A tree that is not ultrametric is placed in calendar time by the ages of the taxa on its tips, or on tips of the
+  // same name in another tree of the set (alternative dating runs of one topology); with none, only its shape is known.
+  const anchored = new Set();
+  const aged = new Set();
+  set.taxa.tree.forEach((t, i) => {
+    if (t >= 0 && set.taxa.tip[i] >= 0 && set.taxa.age_ma[i] != null) {
+      anchored.add(t);
+      aged.add(set.trees[t].tips[set.taxa.tip[i]]);
+    }
+  });
+  set.trees.forEach((t, ti) => {
+    if (!anchored.has(ti) && t.tips.some((l) => aged.has(l))) anchored.add(ti);
+  });
   return h(
     'div',
     { class: 'trees' },
-    set.trees.map((t) => {
+    set.trees.map((t, ti) => {
       const standIn = (Array.isArray(s.stand_in) ? s.stand_in : []).find((e) => e.tree_id === t.id);
       // The "Stand-in" chip comes from the store only; the text-derived notes stay plain and are dropped where the store already says why.
       const flags = [...(standIn ? [{ tier: 1, label: 'Stand-in tree' }] : []), ...treeFlags(t).filter((f) => !(standIn && f.basis))];
@@ -253,6 +272,9 @@ function treeCards(set, s) {
           fact('Tips', fmtInt(t.n_tips)),
           fact(t.ultrametric ? 'Root age' : 'Root to youngest tip', t.root_age_ma != null ? t.ultrametric ? fmtAge(t.root_age_ma) : fmtAge(t.root_age_ma).replace(' Ma', ' Myr') : null),
           fact('Branch lengths', t.ultrametric ? 'ultrametric' : 'not ultrametric (tips have different ages)'),
+          !t.ultrametric && !anchored.has(ti)
+            ? fact('Calendar time', `Not placed. No taxon on a tip of this tree has an age, so its branch lengths count Myr from its youngest tip and do not give Ma.${s.counts.links && !set.taxa.tree.includes(ti) ? ' The figure does not draw it: no taxon of the set sits on it.' : ''}`)
+            : null,
           standIn ? fact('Stand-in', standIn.reason) : null,
           fact('Choice', t.choice),
           fact('Source', t.source),
@@ -287,9 +309,9 @@ function figureSummary(model, s) {
       const t = model.trees[b.tree];
       let withTaxa = 0;
       for (let p = b.start; p < b.start + b.n; p++) if (axis.taxonAt[p] >= 0) withTaxa++;
-      rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, t.id), h('td', { class: 'n' }, fmtInt(b.n)), h('td', { class: 'n' }, fmtInt(withTaxa)), h('td', { class: 'n' }, fmtAge(b.parsed.rootAge))));
+      rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, t.id), h('td', { class: 'n' }, fmtInt(b.n)), h('td', { class: 'n' }, fmtInt(withTaxa)), h('td', { class: 'n' }, fmtAge(b.parsed.rootAge)), h('td', { class: 'n' }, fmtAge(Math.max(0, b.parsed.minTipAge[b.parsed.root])))));
     }
-    if (axis.offTree) rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, 'no tip in a tree'), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, '–')));
+    if (axis.offTree) rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, 'no tip in a tree'), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, '–'), h('td', { class: 'n' }, '–')));
   };
   if (model.treeOnly) {
     bandRows(model.rows, 'Tips');
@@ -304,7 +326,7 @@ function figureSummary(model, s) {
     { class: 'summary' },
     h('summary', null, 'Text summary of the figure'),
     h('p', null, model.treeOnly ? `A dated tree drawn to scale in Myr. ${fmtInt(model.rows.n)} tips.` : `${fmtInt(model.nLinks)} links drawn between ${fmtInt(model.rows.n)} ${model.isWeb ? 'consumers' : 'rows'} and ${fmtInt(model.cols.n)} ${model.isWeb ? 'resources' : 'columns'}, coloured by time layer. Rows and columns follow tree order, then taxa without a tip.`),
-    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('thead', null, h('tr', null, h('th', null, 'Axis'), h('th', null, 'Tree'), h('th', { class: 'n' }, 'Rows'), h('th', { class: 'n' }, 'With a taxon'), h('th', { class: 'n' }, 'Root age'))), h('tbody', null, rows))),
+    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('thead', null, h('tr', null, h('th', null, 'Axis'), h('th', null, 'Tree'), h('th', { class: 'n' }, 'Rows'), h('th', { class: 'n' }, 'With a taxon'), h('th', { class: 'n' }, 'Root age'), h('th', { class: 'n' }, 'Youngest tip'))), h('tbody', null, rows))),
   );
 }
 

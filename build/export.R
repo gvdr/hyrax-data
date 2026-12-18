@@ -157,6 +157,20 @@ set_json <- function(st, meta) {
   bad <- !is.na(tx$tree_id) & !is.na(tx$tip) & is.na(tipi)
   stopifnot(!any(bad))                                 # check_stage guarantees this; fail loudly if the store broke it
   placed <- !is.na(tipi)
+  # A fossil-only tree pruned from a larger dated tree can reach the store ultrametric with its tips at age 0 and
+  # root_age_ma = the root-to-tip height, while its taxa carry fossil ages (Messel, Quercy, Chengjiang). The site
+  # draws a tip at root_age_ma - depth, so the tips would sit at 0 Ma. Where every dated tip taxon is a fossil
+  # (age_ma > 0.1) and the drawn tips miss them by more than 0.5%, root_age_ma becomes the calendar root age.
+  tx_age <- num(tx$age_ma)
+  for (k in seq_along(trees)) {
+    tk <- trees[[k]]
+    if (!isTRUE(tk$ultrametric) || is.na(tk$root_age_ma)) next
+    w <- which(ti == k & !is.na(tipi) & !is.na(tx_age))
+    if (!length(w) || any(tx_age[w] <= 0.1)) next
+    dep <- node.depth.edgelength(read.tree(text = tk$newick))[tipi[w]]
+    shift <- mean(tx_age[w] - (tk$root_age_ma - dep))
+    if (abs(shift) > 0.005 * mean(tx_age[w])) trees[[k]]$root_age_ma <- tk$root_age_ma + shift
+  }
   # taxon order: tip-placed first by (tree, tip, key), then the rest by (side, key)
   o <- c(which(placed)[ord(ti[placed], tipi[placed], tx$taxon[placed])],
          which(!placed)[ord(tx$side[!placed], tx$taxon[!placed])])

@@ -31,6 +31,9 @@ export function buildModel(set, treeChoice) {
   // A tree that is not ultrametric stores the height from its root to its youngest tip as root age.
   // The taxa placed on its tips carry their ages, so the whole tree is shifted onto calendar age.
   // Taxa are matched to tips through their own tree/tip indices: taxon keys are not tip labels.
+  // Alternative trees of the same taxa (several dating runs of one topology) carry no taxa of their own; their
+  // tips are aged through the tip labels they share with a tree that does.
+  let labelAge = null;
   function shiftToCalendar(P, t) {
     let sum = 0;
     let n = 0;
@@ -39,6 +42,22 @@ export function buildModel(set, treeChoice) {
       if (T.tree[i] === t && j >= 0 && T.age_ma[i] != null) {
         sum += T.age_ma[i] - P.age[j];
         n++;
+      }
+    }
+    if (!n) {
+      if (!labelAge) {
+        labelAge = new Map();
+        for (let i = 0; i < T.tree.length; i++) {
+          if (T.tree[i] >= 0 && T.tip[i] >= 0 && T.age_ma[i] != null) labelAge.set(trees[T.tree[i]].tips[T.tip[i]], T.age_ma[i]);
+        }
+      }
+      const labels = trees[t].tips;
+      for (let j = 0; j < P.nTips; j++) {
+        const a = labelAge.get(labels[j]);
+        if (a !== undefined) {
+          sum += a - P.age[j];
+          n++;
+        }
       }
     }
     if (!n) return;
@@ -248,7 +267,7 @@ export function buildFigure(model, opts = {}) {
   const aMinOf = (axis) => {
     if (!axis || !axis.hasTree) return 0;
     const hi = aMaxOf(axis);
-    return axis.fullMin > 1 && axis.fullMin < hi * 0.97 ? Math.max(0, axis.fullMin - 0.04 * (hi - axis.fullMin)) : 0;
+    return axis.fullMin > 1 && axis.fullMin < hi ? Math.max(0, axis.fullMin - 0.04 * (hi - axis.fullMin)) : 0;
   };
   const clippedAny = () => (rows.hasTree && rows.fullMax > CLIP_MA) || (cols && cols.hasTree && cols.fullMax > CLIP_MA);
 
