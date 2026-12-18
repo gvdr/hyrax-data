@@ -1,0 +1,211 @@
+import { h, icon, fetchJSON, isHttp, fmtInt } from './util.js';
+
+const state = { q: '', kind: '', time: '', status: '', access: '', built: false, sort: 'id', dir: 1 };
+
+function uniq(list, key) {
+  return [...new Set(list.map((c) => c[key]).filter(Boolean))].sort();
+}
+
+const num = (v) => (v && /^\d+$/.test(String(v).trim()) ? fmtInt(Number(v)) : v);
+function sizeText(c) {
+  const taxa = [c.n_a, c.n_b].filter(Boolean).map(num).join(' × ');
+  return [taxa ? taxa + ' taxa' : null, c.n_links ? num(c.n_links) + ' links' : null].filter(Boolean);
+}
+
+const STATUS_WORD = { built: 'built', ready: 'ready to download', assemble: 'needs assembly', blocked: 'blocked', idea: 'idea' };
+
+export async function renderCatalogue(root, app) {
+  if (!app.catalogue) {
+    root.replaceChildren(h('div', { class: 'page state' }, h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the catalogue'), h('div', { class: 'prog' }, h('i')))));
+    try {
+      app.catalogue = await fetchJSON('data/catalogue.json');
+    } catch (e) {
+      root.replaceChildren(h('div', { class: 'page state' }, h('h1', null, 'The catalogue did not load'), h('p', null, e.message), h('button', { class: 'btn', type: 'button', onclick: () => renderCatalogue(root, app).then(() => {}) }, 'Try again')));
+      return null;
+    }
+  }
+  const cands = app.catalogue.candidates;
+  for (const c of cands) {
+    c.__hay = [c.id, c.system, c.clade_a, c.clade_b, c.interaction, c.region_biome, c.data_source, c.notes].filter(Boolean).join(' ').toLowerCase();
+    c.__staged = (c.staged || []).filter(Boolean);
+  }
+
+  const q = h('input', { type: 'search', class: 'find', placeholder: 'Find by name, clade, interaction, source', 'aria-label': 'Find a candidate', value: state.q, autocomplete: 'off', spellcheck: 'false' });
+  const sel = (label, key, opts) => {
+    const s = h('select', { 'aria-label': label }, h('option', { value: '' }, label), opts.map((o) => h('option', { value: o }, STATUS_WORD[o] && key === 'status' ? STATUS_WORD[o] : o.replace(/_/g, ' '))));
+    s.value = state[key];
+    s.addEventListener('change', () => {
+      state[key] = s.value;
+      update();
+    });
+    return s;
+  };
+  const kind = sel('Any kind', 'kind', uniq(cands, 'kind'));
+  const time = sel('Any time frame', 'time', uniq(cands, 'time_frame'));
+  const status = sel('Any status', 'status', uniq(cands, 'status'));
+  const access = sel('Any data access', 'access', uniq(cands, 'data_access'));
+  const built = h('input', { type: 'checkbox', checked: state.built });
+  const count = h('p', { class: 'count', 'aria-live': 'polite' });
+  const clear = h('button', { type: 'button', class: 'linkbtn', hidden: true }, 'Clear filters');
+  const bar = h('div', { class: 'filters', role: 'search' }, q, kind, time, status, access, h('label', { class: 'chk' }, built, 'Staged only'), clear, count);
+
+  const COLS = [
+    ['id', 'Candidate'],
+    ['kind', 'Kind'],
+    ['time_frame', 'Time frame'],
+    ['size', 'Size (taxa, links)'],
+    ['fossil_interactions', 'Past interactions'],
+    ['data_access', 'Data access'],
+    ['status', 'Status at survey'],
+    ['staged', 'Built here'],
+  ];
+  const head = h('tr');
+  const ths = {};
+  for (const [key, label] of COLS) {
+    const th = h('th', { scope: 'col', class: key === 'size' ? 'n size' : '' });
+    if (key === 'size' || key === 'staged') th.append(label);
+    else {
+      const b = h('button', { type: 'button', class: 'sortbtn' }, label, h('span', { class: 'arr' }));
+      b.addEventListener('click', () => {
+        if (state.sort === key) state.dir = -state.dir;
+        else {
+          state.sort = key;
+          state.dir = 1;
+        }
+        update();
+      });
+      th.append(b);
+    }
+    ths[key] = th;
+    head.append(th);
+  }
+  const body = h('tbody');
+  const rows = new Map();
+  const details = new Map();
+  for (const c of cands) {
+    const open = { v: false };
+    const toggle = h('button', { type: 'button', class: 'disc', 'aria-expanded': 'false', 'aria-label': `Details for ${c.id}` }, icon('plus'));
+    const size = sizeText(c);
+    const builtCell = c.__staged.length
+      ? h('td', { class: 'built' }, c.__staged.slice(0, 3).map((id, i) => [i ? ', ' : null, app.byId.has(id) ? h('a', { href: '#/set/' + id }, id) : id]), c.__staged.length > 3 ? ` and ${c.__staged.length - 3} more` : null)
+      : h('td', { class: 'built none' }, 'Not built');
+    const tr = h(
+      'tr',
+      { class: 'row' },
+      h('td', { class: 'id' }, h('div', { class: 'idgrid' }, toggle, h('span', { class: 'idtxt' }, h('span', { class: 'cid' }, c.id), h('span', { class: 'ttl' }, c.system || '')))),
+      h('td', { class: 'kind' }, c.kind || '–'),
+      h('td', { class: 'txt' }, c.time_frame || '–'),
+      h('td', { class: 'n size' }, size.length ? size.map((t, i) => h('span', { class: 'sz' }, t)) : '–'),
+      h('td', { class: 'txt' }, (c.fossil_interactions || '–').replace(/_/g, ' ')),
+      h('td', { class: 'txt' }, (c.data_access || '–').replace(/_/g, ' ')),
+      h('td', { class: 'txt' }, STATUS_WORD[c.status] || c.status || '–'),
+      builtCell,
+    );
+    const dl = h(
+      'dl',
+      { class: 'facts tight' },
+      ...[
+        ['Clade a', c.clade_a],
+        ['Clade b', c.clade_b],
+        ['Interaction', c.interaction],
+        ['Region', c.region_biome],
+        ['Data source', c.data_source],
+        ['Licence', c.licence],
+        ['Tree a', c.tree_a_source],
+        ['Tree b', c.tree_b_source],
+        ['Fossil lineages', c.fossil_lineages_note],
+        ['Past interaction source', c.fossil_interaction_source],
+        ['Overlap', c.overlap_note],
+        ['Notes', c.notes],
+        ['Feasibility (1 to 5)', c.feasibility],
+        ['Checked', c.verified ? c.verified.replace(/_/g, ' ') : null],
+      ]
+        .filter(([, v]) => v)
+        .flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)]),
+      c.data_url ? [h('dt', null, 'Link'), h('dd', null, isHttp(c.data_url) ? h('a', { href: c.data_url, target: '_blank', rel: 'noopener' }, c.data_url) : c.data_url)] : null,
+    );
+    const dtr = h('tr', { class: 'detail', hidden: true }, h('td', { colspan: COLS.length }, dl));
+    toggle.addEventListener('click', () => {
+      open.v = !open.v;
+      toggle.setAttribute('aria-expanded', String(open.v));
+      toggle.replaceChildren(icon(open.v ? 'minus' : 'plus'));
+      dtr.hidden = !open.v || tr.hidden;
+    });
+    rows.set(c.id, tr);
+    details.set(c.id, dtr);
+    c.__tr = tr;
+    c.__open = open;
+    body.append(tr, dtr);
+  }
+  const empty = h('tr', { class: 'empty', hidden: true }, h('td', { colspan: COLS.length }, h('p', null, 'No candidate matches these filters.'), h('button', { type: 'button', class: 'linkbtn', onclick: reset }, 'Clear filters')));
+  body.append(empty);
+  const table = h('table', { class: 'sets cat' }, h('caption', { class: 'sr' }, 'Candidate datasets not necessarily built'), h('thead', null, head), body);
+  const wrap = h('div', { class: 'tbl-wrap', tabindex: '-1' }, table);
+
+  function ok(c) {
+    if (state.kind && c.kind !== state.kind) return false;
+    if (state.time && c.time_frame !== state.time) return false;
+    if (state.status && c.status !== state.status) return false;
+    if (state.access && c.data_access !== state.access) return false;
+    if (state.built && !c.__staged.length) return false;
+    if (state.q && !c.__hay.includes(state.q.toLowerCase())) return false;
+    return true;
+  }
+  function sortVal(c) {
+    return state.sort === 'id' ? c.id : c[state.sort] || '';
+  }
+  function reset() {
+    Object.assign(state, { q: '', kind: '', time: '', status: '', access: '', built: false });
+    q.value = '';
+    kind.value = time.value = status.value = access.value = '';
+    built.checked = false;
+    update();
+  }
+  function update() {
+    const list = cands.filter(ok).sort((a, b) => {
+      const va = sortVal(a);
+      const vb = sortVal(b);
+      if (!va !== !vb) return !va ? 1 : -1;
+      return String(va).localeCompare(String(vb)) * state.dir || (a.id < b.id ? -1 : 1);
+    });
+    const shown = new Set(list.map((c) => c.id));
+    for (const c of cands) {
+      c.__tr.hidden = !shown.has(c.id);
+      details.get(c.id).hidden = c.__tr.hidden || !c.__open.v;
+    }
+    for (const c of list) {
+      body.insertBefore(c.__tr, empty);
+      body.insertBefore(details.get(c.id), empty);
+    }
+    empty.hidden = list.length > 0;
+    const active = state.q || state.kind || state.time || state.status || state.access || state.built;
+    clear.hidden = !active;
+    count.textContent = `Showing ${list.length} of ${cands.length} candidates`;
+    for (const [key, th] of Object.entries(ths)) {
+      const on = key === state.sort;
+      th.setAttribute('aria-sort', on ? (state.dir > 0 ? 'ascending' : 'descending') : 'none');
+      const arr = th.querySelector('.arr');
+      if (arr) arr.replaceChildren(on ? icon(state.dir > 0 ? 'sortup' : 'sortdown') : '');
+    }
+  }
+  q.addEventListener('input', () => {
+    state.q = q.value.trim();
+    update();
+  });
+  built.addEventListener('change', () => {
+    state.built = built.checked;
+    update();
+  });
+  clear.addEventListener('click', reset);
+
+  root.replaceChildren(
+    h(
+      'div',
+      { class: 'page catalogue-page' },
+      h('section', { class: 'page-head' }, h('h1', null, 'Catalogue'), h('p', null, `${fmtInt(app.catalogue.n)} candidate datasets that could feed HYRAX, from the survey that planned it. Sizes, licences and access come from that survey; rows checked only by search are leads to verify. Where a candidate has been built, its sets are linked. Nothing listed validates a particular ancient interaction.`)),
+      h('section', { class: 'sets-panel full', 'aria-label': 'Candidates' }, bar, wrap),
+    ),
+  );
+  update();
+  return null;
+}

@@ -1,0 +1,344 @@
+---
+name: HYRAX
+description: A deep-time data portal. Slate shell, white chart-ruled ground, ICS period colours for time and nothing else.
+colors:
+  slate: "#1d2733"
+  slate-raised: "#2b3a4a"
+  slate-line: "#3b4a5b"
+  ink: "#1d2733"
+  ink-2: "#44525f"
+  ink-3: "#5a6877"
+  on-slate: "#e8edf2"
+  on-slate-2: "#9fb0c1"
+  rule: "#cfd6de"
+  rule-2: "#dfe4ea"
+  field: "#9aa7b4"
+  wash: "#eef1f4"
+  wash-2: "#dde3ea"
+  link: "#0b4f8a"
+  hot: "#dbe8f6"
+  paper: "#ffffff"
+  tree-line: "#aebccb"
+  tree-muted: "#93a5b7"
+  ics-quaternary: "#F9F97F"
+  ics-pleistocene: "#FFF2AE"
+  ics-holocene: "#FEF2EC"
+  ics-neogene: "#FFE619"
+  ics-paleogene: "#FD9A52"
+  ics-cretaceous: "#7FC64E"
+  ics-jurassic: "#34B2C9"
+  ics-triassic: "#812B92"
+  ics-permian: "#F04028"
+  ics-carboniferous: "#67A599"
+  ics-devonian: "#CB8C37"
+  ics-silurian: "#B3E1B6"
+  ics-ordovician: "#009270"
+  ics-cambrian: "#7FA056"
+typography:
+  brand:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 700
+    letterSpacing: "0.14em"
+  display:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
+    lineHeight: 1.2
+  headline:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: 1.25
+  title:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+    lineHeight: 1.3
+  body:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.45
+    fontFeature: "\"tnum\""
+  label:
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontSize: "12.5px"
+    fontWeight: 500
+    lineHeight: 1.4
+rounded:
+  none: "0"
+  sm: "2px"
+  mark: "50%"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  pad: "24px"
+  pad-narrow: "16px"
+  top-bar: "48px"
+components:
+  top-bar:
+    backgroundColor: "{colors.slate}"
+    textColor: "{colors.on-slate}"
+    height: "{spacing.top-bar}"
+    padding: "0 24px"
+  button-primary:
+    backgroundColor: "{colors.slate}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.sm}"
+    padding: "0 16px"
+    height: "38px"
+  button-primary-hover:
+    backgroundColor: "{colors.slate-raised}"
+  button-secondary:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0 16px"
+    height: "38px"
+  button-secondary-hover:
+    backgroundColor: "{colors.wash}"
+  input:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0 8px"
+    height: "30px"
+  filter-chip:
+    backgroundColor: "{colors.hot}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    height: "30px"
+  layer-chip:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "3px 8px"
+  layer-chip-off:
+    backgroundColor: "{colors.wash}"
+    textColor: "{colors.ink-3}"
+  table-head:
+    backgroundColor: "{colors.wash}"
+    textColor: "{colors.ink}"
+    padding: "6px 8px"
+  table-cell:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    padding: "0 8px"
+    height: "31px"
+  table-row-hot:
+    backgroundColor: "{colors.hot}"
+  tooltip:
+    backgroundColor: "{colors.slate}"
+    textColor: "{colors.on-slate}"
+    rounded: "{rounded.sm}"
+    padding: "8px 10px"
+  flag-tier-1:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.sm}"
+    padding: "2px 8px"
+  flag-tier-2:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink-2}"
+    rounded: "{rounded.sm}"
+    padding: "2px 8px"
+---
+
+# Design System: HYRAX
+
+## Overview
+
+**Creative North Star: "The Stratigraphic Chart"**
+
+The site is built like the ICS chronostratigraphic chart, a ruled working document where the colour belongs to geological time and the rest is ink, hairlines and white. A committed dark slate carries the top bar, the deep-time ruler, the tooltips and the tree-matrix canvas. Everything between those slabs is white ground divided by chart rules: one-pixel grey borders on every table cell, plot frame and card. Corners are square apart from a 2px softening on controls. Nothing is rounded for friendliness, nothing floats, nothing is decorated.
+
+The system has two jobs and keeps them apart. Colour says *when*. Form says *what kind*. A reader can take the period palette on sight, and can read open versus metadata-only from the outline of a mark with colour set aside. One grotesk, Geist, set with tabular figures, carries every level of the hierarchy by size and weight alone, because the content is mostly numbers and identifiers that must align in columns.
+
+Interaction is quiet and linked: hovering or focusing anything that stands for a set lights the same set everywhere else it is drawn. There is one short entrance animation (the ruler ticks rising) and it switches off under reduced motion.
+
+**Key Characteristics:**
+- Slate slabs top and bottom of the page's visual weight; white working ground between.
+- ICS period colours used for time only, never for status, category, brand or emphasis.
+- Hairline grids (1px `rule` and `rule-2`), square or 2px corners, no card shadows.
+- Single typeface, tabular figures throughout, hierarchy by weight and size.
+- Open versus metadata-only encoded in mark form (solid versus dashed outline), never colour.
+- A single signature linkage: ruler, plot and table highlight as one.
+
+## Colors
+
+A cool blue-grey neutral ladder holds the interface; the twelve ICS period colours and their Quaternary epochs sit apart as data.
+
+### Primary
+- **Chart Slate** (#1d2733): the shell. Top bar, ruler, tree-matrix canvas, tooltip, primary button, toggled-on tool buttons, and also the ink colour of text and of every outlined mark. Fixed as one value so ink and shell read as the same material.
+- **Slate Raised** (#2b3a4a): hover on slate surfaces (nav links, primary button).
+- **Slate Line** (#3b4a5b): hairline inside slate (tooltip border and separator).
+
+### Secondary
+- **Link Blue** (#0b4f8a): links, focus rings on white, the halo around a hot plot dot, the outline of a hot table row, the border of an active filter chip. The only interactive accent.
+- **Hot Wash** (#dbe8f6): the "this is the one" background: hovered or linked table row, active filter chip.
+
+### Neutral
+- **Ink** (#1d2733), **Ink 2** (#44525f), **Ink 3** (#5a6877): primary text, running prose and secondary text, and captions, absent values and axis text.
+- **Rule** (#cfd6de) and **Rule 2** (#dfe4ea): outer frames and header rules; interior cell and list rules.
+- **Field** (#9aa7b4): borders of inputs, selects, tool buttons and unselected chips, and the scrollbar thumb.
+- **Wash** (#eef1f4) and **Wash 2** (#dde3ea): table headers, hover on secondary buttons, empty bar tracks; sorted column header.
+- **On Slate** (#e8edf2) and **On Slate 2** (#9fb0c1): primary and secondary text on slate. Nav links at rest take #b9c4d0.
+- **Tree Line** (#aebccb) and **Tree Muted** (#93a5b7): branch strokes and secondary labels on the canvas.
+- **Paper** (#ffffff): working ground, input and button faces, selection text carrier.
+
+### Time (the ICS palette)
+Official ICS RGBs, held in `assets/js/ics.js` as the single source. Frontmatter lists every one as `ics-*`.
+- Periods from Cambrian (#7FA056) through Neogene (#FFE619) and Quaternary (#F9F97F), with Pleistocene (#FFF2AE) and Holocene (#FEF2EC) as its epochs.
+- **Present-day** takes the Quaternary period colour (#F9F97F), because Holocene (#FEF2EC) is nearly white and would vanish. Layers dated to the Holocene or to historical time still use Holocene.
+- Layers sharing a period are told apart by tint: oldest keeps the full period colour, younger ones mix toward white (up to 72%).
+- A set with no layers takes neutral #cfd6de on dots and squares.
+- Text laid on a period colour is whichever of ink or white has the higher contrast; period-bar labels print only when that ratio reaches 4.5:1, otherwise the segment stays unlabelled.
+
+### Named Rules
+**The Time-Only Rule.** ICS colour answers "how old" and nothing else. Openness, quality, kind, status and emphasis never borrow a period hue; they are carried by form, weight, position or ink.
+
+**The Form-Not-Colour Rule.** Open versus metadata-only is carried by the mark's form (solid, or dashed outline). A mark keeps its period tint either way.
+
+**The Slate Canvas Rule.** The tree-matrix figure sits on dark slate because Quaternary cells vanish on white. Any surface that must show young-period colour at small size goes on slate.
+
+## Typography
+
+**Family:** Geist, variable weight 100 to 900, self-hosted as two woff2 subsets (latin, latin-ext) with `font-display: swap`; fallback `system-ui, sans-serif`. Tabular figures are on for the whole document (`font-variant-numeric: tabular-nums`, `"tnum"`), so numbers align without a per-cell opt-in.
+
+### Hierarchy
+- **Brand** (700, 20px, +0.14em tracking, uppercase by content): the HYRAX wordmark, 17px at 700px and below.
+- **Display** (600, 28px, 1.2, balanced wrap): set-page title; 23px on small screens. About page lead is 24px/1.3.
+- **Headline** (600, 22px, 1.25, balanced wrap, max 620px): the overview question and state pages; page heads are 24px; 19px on small screens.
+- **Title** (600, 15px, 1.3): panel headings (`h2`) and tree-card titles; 17px for set-page blocks and the read section; 20px for About sections.
+- **Body** (400, 14px, 1.45): prose, set facts. Prose measure is capped at 70 to 80ch; About text at 68ch.
+- **Table text** (13px): table cells, controls and filters. Row sub-titles drop to 12px in ink-3.
+- **Label** (500, 12.5px): sub-captions, crumb, fact names, counts; 12px for keys and flags; 11px for plot ticks, axis labels and period-bar text (600).
+- **Numbers**: set-page meter values 18px/500; everything else inherits body.
+
+Hierarchy is by weight (400, 500, 600, 700) and size, with colour from the ink ladder; no second family and no uppercase labels.
+
+## Layout
+
+Operate shell: a 48px slate top bar (brand, navigation, live totals pushed right), then the page. Horizontal padding is a single `--pad` of 24px, 16px at 700px and below, so every band lines up on one left edge.
+
+- **Overview.** Full-width ruler band under the bar, then a one-line question (heading and framing side by side, stacking at 1100px), then a two-column work area: plot left (40%, min 360px), sortable filterable table right, divided by a rule. The work area fills the viewport (`max(560px, 100dvh − bar − ruler − question)`) and each pane scrolls internally; the table header is sticky.
+- **Sets and Catalogue.** Page head plus a full-width table that grows with the page.
+- **Set page.** Head grid of title and facts (fluid) beside a 320px download card; blocks stacked with 36px gaps and an `h2` each; tree figure full width.
+- **About.** 220px sticky contents column beside a 68ch text column, centred.
+- **Tables.** Fixed layout with percentage column widths; row height 31px (46px in the full Sets table, where each id carries a sub-title; 44px under 700px for touch).
+
+### Breakpoints
+- **1380px**: access column swaps "Metadata-only" for "Metadata".
+- **1180px**: Region and Interaction columns drop and the rest are widened.
+- **1100px**: set head and question stack.
+- **900px**: work area becomes one column (plot above table, no internal scroll); catalogue table scrolls horizontally at 900px minimum; About and meters go single column.
+- **700px**: padding 16px; totals hidden; nav tightens; Kind, Taxa, Links, Phylogeny and Sampling columns drop and their facts fold under the id as a sub-line; optional axis labels hide; facts lists go one column; touch rows 44px.
+
+### Responsive intent
+The ruler, plot and table survive all sizes; secondary columns are dropped before the time encoding is. The ruler redraws at its measured width and its period bar re-fits its labels (full name, name, abbreviation, none).
+
+## Elevation & Depth
+
+Flat. Depth is tonal, not shadowed: slate slabs against white, `wash` headers against white cells, hairlines between. The one shadow is the tooltip.
+
+**Shadow Vocabulary**
+- Tooltip: `0 6px 16px rgba(10, 16, 24, 0.3)` on a slate surface with a 1px slate-line border, 2px radius. Pointer-events off; it never takes focus.
+- Hot ruler tick: a 1px slate halo (`0 0 0 1px slate`) so a widened white tick stays crisp against neighbours.
+
+**The Flat Ground Rule.** Cards, panels, buttons and tables have no shadow and no elevation change on hover; hover is a wash colour or an outline.
+
+## Shapes
+
+Square by default. Controls, chips, flags and buttons take a 2px radius; marks that are circles (plot dots, the key marker) are true circles; everything else, including every table, card, plot frame and banner, is square.
+
+- **Borders:** 1px `rule` or `rule-2` for structure; 1px ink for outlines of marks, swatches, kind chips and secondary buttons; 1.5 to 2px ink for the notices that must not be skimmed (stand-in banner, quality caveat, About framing).
+- **Swatches** (`.sw`): 12px squares with a 1px ink outline, always carrying a period colour.
+- **Layer band** (`.band`): 62px by 12px (48px in the full table, 44px small) ink-outlined strip, divided equally among the set's layers, one period colour each.
+- **Open versus metadata-only mark:**
+  - Plot dots: open is solid period fill with a 1.5px ink outline; metadata-only is a white disc with a period-coloured inner ring and a **dashed** ink outline (`3 2`).
+  - Not-yet-scored squares (12px): open is solid fill with 1px ink border; metadata-only is white with an inset period ring and a dashed 1.5px ink border.
+  - Key and chart legend: the same two forms at 10px.
+  - Tables: a hollow ring (white fill, ink border) beside the text "Metadata-only" in ink-3; open is a solid ink dot beside semibold "Open".
+  - Ruler ticks: tall (26px) for open, short (11px) for metadata-only. A tick has no fill choice, so height carries it.
+- **Icons:** 16px stroke SVGs at 1.6px, round caps, `currentColor`; used only beside text or inside labelled buttons.
+
+## Components
+
+### Top bar
+Slate, 48px, brand left at 20px/700, navigation beside it, totals right in on-slate-2 at 13px (live region). Nav links: 16px side padding, #b9c4d0 at rest; hover white on slate-raised; current page white with a 3px inset white underline. Focus ring on slate is white.
+
+### Deep-time ruler (signature)
+Slate band: caption (12.5px, bold lead in on-slate), then a 68px strip holding ticks, the period bar and the axis. One tick per set at its oldest layer, positioned by log age (`age + 0.01 Ma`) from Cambrian at left to present at right; sets sharing an age are fanned 2.4px apart (1.6px under 600px wide) so every tick stays visible. Ticks are 1px white at 72% opacity inside a 9px hit target, rising on load. Below, the period bar: Quaternary epochs and the periods as coloured segments with a slate hairline between, 20px high, 11px/600 labels fitted to width. Axis labels at 538.8 Ma, 145, 66, 2.58, 11.7 ka and 0.
+- **Hot:** tick widens to 3px, full opacity. **Dim:** 20% opacity.
+- **Pointer:** the nearest tick within 7px picks the cluster of equal-age sets; the tooltip lists up to six ids and the age (formatted by magnitude). Click opens a lone set or filters the table to that age.
+- **Keyboard:** ticks are buttons in a roving-tabindex group; arrows, Home and End move, Enter opens.
+- A smaller **mini ruler** on the set page repeats the strip for one set's layers, with ticks at layer ages and labels stacked above.
+
+### Quality plot
+White frame with 25% grids, axes 0 to 1: sampling completeness across, phylogeny robustness up. One dot per set with both scores; radius 6 to 13px by taxa; fill is the period of the oldest layer. Labels are always on for pre-Quaternary dots (placed to a free side, otherwise below the cluster on a 1px leader) and appear on hover or focus for the rest. Hot: a 2.5px link-blue halo and the label. Unscored sets sit in a bordered box beneath as 12px squares, oldest first, with their own roving group. Keys for form and for the periods in use follow the plot.
+
+### Sets table
+Sortable columns with sticky `wash` header, 1px grid on every cell, sorted column in `wash-2`. Header buttons are full-cell. Rows are clickable; hot rows take `hot` background and a 2px inset link outline. Each row carries a layer band and the oldest age. Empty result: a single row with a message and a clear-filters link button.
+
+### Filters
+Controls are 30px high, 13px, 2px radius, `field` border, white face. Selects use a custom 10px chevron. The search field is 230px (full width on small screens). Active filters appear as `filter-chip`: `hot` background with a link-blue border and a cross icon. A running count sits right in ink-3.
+
+### Buttons
+Two forms, 38px, 14px/600, 2px radius, 1px ink border, icon left at 8px gap. **Primary** slate fill, white text, hover slate-raised. **Secondary** white, hover wash. Download buttons sit in a bordered card with a one-line statement; for metadata-only sets the card states the licence reason instead of offering a file.
+
+### Layer chips and figure tools
+`lay-chip` (12.5px, `field` border) holds a swatch, layer name, age and link count. As buttons they toggle layers: pressed false turns the face to wash, swatch to 30%, name struck through. `tbtn` tools are 30px, 32px wide minimum; pressed is slate with white text.
+
+### Tree-matrix figure
+Canvas on slate (#1d2733) with the dated trees on the margins in tree-line, cells coloured by the time layer of the link, faint white grid at 7.5% and band separators at 30%. Hover and focus on the plate show a slate tooltip; the plate has a 3px link-blue focus ring (white on slate surfaces). Pan and zoom by pointer, wheel and toolbar. Loading shows a 6px progress track with an ink bar and an error title in semibold.
+
+### Tree cards and flags
+Bordered card per tree, title 15px/600, clade in ink-2, flag row. **Tier-1 flag** (solid ink, white text, icon) is used for "Stand-in tree". **Tier-2 flag** (outlined, ink-2, `field` border) carries plain notes: "Family-level tips", "UPGMA clock tree", "Rescaled tree", "Extant-only tree", "Summary tree (MCC or consensus)", "No posterior".
+- The word **Stand-in** appears only when `data/index.json` lists the tree in `stand_in`; it is never inferred from text. Where the store says why, the reason is shown as the "Stand-in" fact and the overlapping text-derived notes are dropped.
+- Family-level trees, not in `stand_in`, get the plain note "Family-level tips".
+
+### Notices
+Bordered boxes with a 16px icon: the stand-in banner (2px ink), the quality caveat (1.5px ink), the About framing and licence rule (2px ink). Nothing is coloured; weight of border is the emphasis.
+
+### Quality meters and evidence bars
+Meters: 10px wash track with a 1px rule border and an ink fill; value 18px/500 beside the label. Evidence rows: a four-column grid (name, 10px bar, count, share), 1px `rule-2` between rows. Bars are ink, never period-coloured.
+
+### Facts, tables and tooltips
+`dl.facts`: two columns (140px terms in ink-3 at 12.5px, then values), single column under 700px. `table.plain`: collapsed 1px grid, `wash` header, 13px. Tooltips are slate, 12.5px/1.4, max 360px, 2px radius.
+
+### Catalogue rows
+Fixed-layout table; each id cell has a 22px disclosure square (`field` border) that expands a detail row in `wash` with 46px left inset.
+
+### States
+- **Focus:** 2px link-blue outline with 2px offset on white; white on slate; 3px on the plate. Sort buttons use an inset outline.
+- **Hover/linked:** `is-hot` on a tick, dot, square or row (see ruler). `is-dim` is 20% opacity for filtered-out marks; table rows are removed, not dimmed.
+- **Selected/pressed:** slate fill for tools, strikethrough and wash for toggled-off layer chips, `wash-2` for the sorted column.
+- **Empty filter:** an empty-state row with a recovery action. **Unknown id:** a state page with a short heading and a way back. **Loading:** "Loading the collection" and the progress track.
+- **No JavaScript:** a plain paragraph pointing to the JSON.
+
+### Age formatting
+Ages are formatted by magnitude, in `fmtAgeNum`: whole Ma from 100; one decimal from 10; two from 1; three significant figures below 1; under 0.001 Ma as years with a thousands separator; 0 as "0 Ma". Full-precision values (six significant figures) go in `title`. The axis uses 11.7 ka at the Holocene boundary.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use `ics.js` as the only source of period colours; ask it for a layer's colour with `ageColour` or `layerColours` and for text colour with `textOn`.
+- **Do** colour a mark by the oldest period it reaches and carry openness by form: solid outline for open, dashed ink outline for metadata-only on plot dots, squares and the key, a hollow ring in tables.
+- **Do** put any figure that must show young-period colour on slate #1d2733.
+- **Do** register every mark that stands for a set with `linked.js` so hover and focus reach the ruler, plot and table together.
+- **Do** keep 1px `rule` and `rule-2` hairlines around every cell and panel, and a 2px radius at most.
+- **Do** format ages by magnitude through `fmtAge` and keep the exact value in a title.
+- **Do** show "Stand-in" only for trees listed in `stand_in`, and use plain notes ("Family-level tips") for everything inferred from text.
+- **Do** honour `prefers-reduced-motion` for any animation, and keep tick and dot targets reachable by keyboard.
+- **Do** drop secondary columns before the time encoding when width runs out.
+
+### Don't:
+- **Don't** use an ICS hue for anything but time, and don't use a colour to mean open or metadata-only.
+- **Don't** put young-period colour on white as a fill without an ink outline; Holocene (#FEF2EC) is near-white and cannot carry a mark alone.
+- **Don't** use Holocene for present-day layers; they take the Quaternary colour #F9F97F.
+- **Don't** add a second typeface or uppercase labels beyond the wordmark.
+- **Don't** add shadows to cards, buttons or tables; the tooltip is the only one.
+- **Don't** let a text colour on a period fill fall below 4.5:1; leave the label off instead.
+- **Don't** claim a past interaction is established; the data are inputs for inference, and the framing must stay in view.

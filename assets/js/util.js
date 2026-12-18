@@ -1,0 +1,199 @@
+export { fmtAge } from './ics.js';
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function apply(node, attrs) {
+  if (!attrs) return;
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') node.setAttribute('class', v);
+    else if (k === 'style' && typeof v === 'object') {
+      for (const [p, val] of Object.entries(v)) {
+        if (p.startsWith('--')) node.style.setProperty(p, val);
+        else node.style[p] = val;
+      }
+    }
+    else if (k === 'text') node.textContent = v;
+    else if (k === 'html') node.innerHTML = v;
+    else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+}
+
+function append(node, kids) {
+  for (const k of kids) {
+    if (k == null || k === false) continue;
+    if (Array.isArray(k)) append(node, k);
+    else node.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+}
+
+export function h(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  apply(node, attrs);
+  append(node, kids);
+  return node;
+}
+
+export function s(tag, attrs, ...kids) {
+  const node = document.createElementNS(SVG_NS, tag);
+  apply(node, attrs);
+  append(node, kids);
+  return node;
+}
+
+export const fmtInt = (n) => (n == null ? '–' : Number(n).toLocaleString('en-US'));
+
+export function fmtScore(v) {
+  return v == null ? '–' : v.toFixed(2);
+}
+
+export function fmtBytes(b) {
+  if (b == null) return '';
+  if (b >= 1e6) return (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' MB';
+  if (b >= 1e3) return Math.round(b / 1e3) + ' kB';
+  return b + ' B';
+}
+
+export function isHttp(u) {
+  return typeof u === 'string' && /^https?:\/\//i.test(u);
+}
+
+/** Turn urls and "doi:10..." in plain text into links. Returns an array of nodes. */
+export function linkify(text) {
+  if (!text) return [];
+  const out = [];
+  const re = /(https?:\/\/[^\s;,)<>]+[^\s;,.)<>])|doi:\s*(10\.\d{4,9}\/[^\s;,)<>]*[^\s;,.)<>])/gi;
+  let last = 0;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const url = m[1] ? m[1] : 'https://doi.org/' + m[2];
+    out.push(h('a', { href: url, rel: 'noopener', target: '_blank' }, m[0]));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+export async function fetchJSON(url, onProgress, totalHint) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  if (!onProgress || !res.body) return res.json();
+  const reader = res.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    onProgress(got, totalHint);
+  }
+  return JSON.parse(await new Blob(chunks).text());
+}
+
+/** Call fn(width) now and whenever the element's width changes. Deferred a frame, so fn may resize the element. */
+export function observeWidth(el, fn) {
+  let last = -1;
+  let raf = 0;
+  const check = () => {
+    raf = 0;
+    const w = el.clientWidth;
+    if (w !== last) {
+      last = w;
+      fn(w);
+    }
+  };
+  const ro = new ResizeObserver(() => {
+    if (!raf) raf = requestAnimationFrame(check);
+  });
+  ro.observe(el);
+  return () => {
+    ro.disconnect();
+    cancelAnimationFrame(raf);
+  };
+}
+
+export function debounce(fn, ms) {
+  let t;
+  return (...a) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...a), ms);
+  };
+}
+
+export function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+export function icon(name) {
+  const paths = {
+    down: 'M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11',
+    external: 'M9 2.5h4.5V7M13.5 2.5L7 9M11 9.5v3.5H3V5h3.5',
+    plus: 'M8 3v10M3 8h10',
+    minus: 'M3 8h10',
+    reset: 'M3 8a5 5 0 1 0 1.8-3.8M3 2.5v3h3',
+    sortup: 'M4 10l4-4 4 4',
+    sortdown: 'M4 6l4 4 4-4',
+    x: 'M4 4l8 8M12 4l-8 8',
+    warn: 'M8 2.5L14 13H2L8 2.5zM8 6.5v3M8 11.2v.1',
+  };
+  const svg = s('svg', { viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true', class: 'ic' });
+  svg.append(s('path', { d: paths[name], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  return svg;
+}
+
+/** A shared tooltip element, positioned near the pointer. */
+let tipEl;
+export function tip() {
+  if (!tipEl) {
+    tipEl = h('div', { class: 'tip', role: 'presentation', hidden: true });
+    document.body.append(tipEl);
+  }
+  return {
+    show(content, x, y) {
+      tipEl.replaceChildren(...(Array.isArray(content) ? content : [content]));
+      tipEl.hidden = false;
+      const r = tipEl.getBoundingClientRect();
+      let left = x + 14;
+      let top = y + 16;
+      if (left + r.width > window.innerWidth - 8) left = Math.max(8, x - r.width - 14);
+      if (top + r.height > window.innerHeight - 8) top = Math.max(8, y - r.height - 12);
+      tipEl.style.left = left + 'px';
+      tipEl.style.top = top + 'px';
+    },
+    hide() {
+      if (tipEl) tipEl.hidden = true;
+    },
+  };
+}
+
+/** Roving tabindex over a list of focusable elements, driven by the arrow keys. */
+export function roving(container, getItems, onMove) {
+  container.addEventListener('keydown', (e) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    const items = getItems();
+    const i = items.indexOf(document.activeElement);
+    if (i < 0) return;
+    let n = i;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = Math.max(0, i - 1);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = Math.min(items.length - 1, i + 1);
+    else if (e.key === 'Home') n = 0;
+    else n = items.length - 1;
+    e.preventDefault();
+    items[i].tabIndex = -1;
+    items[n].tabIndex = 0;
+    items[n].focus();
+    if (onMove) onMove(items[n]);
+  });
+  container.addEventListener('focusin', (e) => {
+    const items = getItems();
+    if (!items.includes(e.target)) return;
+    for (const it of items) it.tabIndex = it === e.target ? 0 : -1;
+  });
+}

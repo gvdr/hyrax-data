@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HYRAX: interaction sets with dated trees</title>
+<meta name="description" content="HYRAX collects species interaction sets paired with dated phylogenies, some with fossil, Pleistocene, Holocene and historical layers. Inputs for inference, not validated ancient interactions.">
+<meta name="theme-color" content="#1d2733">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#/" aria-label="HYRAX, overview">HYRAX</a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="overview">Overview</a>
+    <a href="#/sets" data-nav="sets">Sets</a>
+    <a href="#/catalogue" data-nav="catalogue">Catalogue</a>
+    <a href="#/about" data-nav="about">About</a>
+  </nav>
+  <p class="totals" id="totals" aria-live="polite"></p>
+</header>
+<main id="view" tabindex="-1">
+  <p class="boot">Loading the collection</p>
+  <noscript><p class="boot">HYRAX needs JavaScript to read its data files. The data are plain JSON under <a href="data/index.json">data/</a>.</p></noscript>
+</main>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,514 @@
+import { h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth } from './util.js';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js';
+import { buildModel, buildFigure } from './figure.js';
+import { resetLinked } from './linked.js';
+
+const setCache = new Map();
+
+const EVIDENCE_NOTE = 'from the strongest to the weakest way a link is known';
+const METRICS = [
+  ['row_tree_support', 'Tree support, rows', 'mean share of posterior trees that contain each clade'],
+  ['col_tree_support', 'Tree support, columns', 'mean share of posterior trees that contain each clade'],
+  ['row_tree_penalty', 'Tree penalty, rows', 'deduction applied to the phylogeny score'],
+  ['col_tree_penalty', 'Tree penalty, columns', 'deduction applied to the phylogeny score'],
+  ['row_surrogate_share', 'Stand-in tips, rows', 'share of tips that stand for the taxon'],
+  ['col_surrogate_share', 'Stand-in tips, columns', 'share of tips that stand for the taxon'],
+  ['polytomies_resolved', 'Polytomies resolved at random', 'count'],
+  ['link_completeness', 'Link completeness', 'observed links over an estimate of the true number'],
+  ['n_sources', 'Sources behind the links', 'networks, references or source entries'],
+  ['row_singleton_share', 'Singleton share, rows', 'taxa with exactly one link'],
+  ['col_singleton_share', 'Singleton share, columns', 'taxa with exactly one link'],
+  ['effort_degree_rho', 'Effort and degree correlation', 'Spearman rho'],
+];
+
+export function treeFlags(t) {
+  const txt = [t.choice, t.clade, t.source].filter(Boolean).join(' | ');
+  const ch = t.choice || '';
+  const f = [];
+  if (/UPGMA/i.test(txt)) f.push({ tier: 2, basis: true, label: 'UPGMA clock tree' });
+  if (/rescal|single factor/i.test(ch)) f.push({ tier: 2, basis: true, label: 'Rescaled tree' });
+  if (/tips are famil|family tree|family-level|collapsed to (one tip per )?famil|family-collapsed|to families/i.test(txt)) f.push({ tier: 2, basis: true, label: 'Family-level tips' });
+  if (/extant terminals|extant-only/i.test(txt)) f.push({ tier: 2, basis: true, label: 'Extant-only tree' });
+  if (/\bMCC\b|maximum clade credibility|consensus|median tree|median-age|published median/i.test(ch)) f.push({ tier: 2, label: 'Summary tree (MCC or consensus)' });
+  if (!t.posterior) f.push({ tier: 2, label: 'No posterior' });
+  return f;
+}
+
+function chips(flags) {
+  return flags.map((f) => h('span', { class: 'flag t' + f.tier }, f.tier === 1 ? icon('warn') : null, f.label));
+}
+
+/** Counts in the store's scoring text come unformatted ("37634 links"). */
+function formatCounts(text) {
+  return text.replace(/\b(\d{4,})(?=\s+(?:links|taxa|row|rows|col|column|columns|unplaced|posterior|internal|tips|samples|refs|nodes))/g, (m) => Number(m).toLocaleString('en-US'));
+}
+
+function accessMark(s) {
+  return h('span', { class: s.open ? 'acc open' : 'acc meta' }, h('span', { class: 'mk', 'aria-hidden': 'true' }), s.open ? 'Open' : 'Metadata-only');
+}
+
+function fact(label, value) {
+  if (value == null || value === '') return null;
+  return [h('dt', null, label), h('dd', null, value)];
+}
+
+function sidesText(s) {
+  const a = s.sides?.a;
+  const b = s.sides?.b;
+  if (!a && !b) return null;
+  if (s.kind === 'foodweb' || !b) return a;
+  return h('span', null, h('span', { class: 'side' }, 'a'), ' ', a, h('br'), h('span', { class: 'side' }, 'b'), ' ', b);
+}
+
+function countsText(s) {
+  const c = s.counts;
+  const bs = c.by_side || {};
+  const parts = [];
+  if (bs.web != null) parts.push(`${fmtInt(bs.web)} nodes`);
+  else {
+    if (bs.a != null) parts.push(`${fmtInt(bs.a)} on side a`);
+    if (bs.b != null) parts.push(`${fmtInt(bs.b)} on side b`);
+  }
+  return `${fmtInt(c.taxa)} taxa` + (parts.length ? ` (${parts.join(', ')})` : '');
+}
+
+function reasonText(s) {
+  const word = s.redistribution === 'restricted' ? 'restricted' : 'unknown';
+  const why =
+    s.redistribution === 'restricted'
+      ? 'The licence restricts redistribution.'
+      : 'The licence is not stated, or does not clearly allow redistribution.';
+  return { word, why };
+}
+
+/** Mini ruler of the layers of one set. */
+function layerRuler(layers) {
+  if (!layers.length) return null;
+  const rw = h('div', { class: 'mrw' });
+  const labels = h('div', { class: 'mlabels', 'aria-hidden': 'true' });
+  const ticks = h('div', { class: 'mticks', 'aria-hidden': 'true' });
+  const axis = h('div', { class: 'axis', 'aria-hidden': 'true' });
+  let bar = periodBar(900);
+  rw.append(labels, ticks, bar, axis);
+  for (const m of AXIS_MARKS) {
+    const l = h('span', { text: axisLabel(m) });
+    l.style.left = rulerPos(m) * 100 + '%';
+    l.className = m === AXIS_MARKS[0] ? 'first' : m === 0 ? 'last' : m === 145 || m === 66 || m === 0.0117 ? 'opt' : '';
+    axis.append(l);
+  }
+  const groups = new Map();
+  for (const l of layers) {
+    if (!groups.has(l.age_ma)) groups.set(l.age_ma, []);
+    groups.get(l.age_ma).push(l.layer);
+  }
+  const items = [...groups.entries()].sort((a, b) => b[0] - a[0]);
+  function layout() {
+    const W = rw.clientWidth;
+    if (!W) return;
+    const nb = periodBar(W);
+    bar.replaceWith(nb);
+    bar = nb;
+    ticks.replaceChildren();
+    labels.replaceChildren();
+    const rowsEnd = [-1e9, -1e9, -1e9];
+    for (const [age, names] of items) {
+      const x = rulerPos(age) * W;
+      const t = h('i', { class: 'mt' });
+      t.style.left = x + 'px';
+      ticks.append(t);
+      const text = names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join(', ');
+      const w = text.length * 6.4 + 8;
+      const right = x + w > W - 4;
+      const x0 = right ? x - w : x;
+      let placed = -1;
+      for (let r = 0; r < rowsEnd.length; r++) {
+        if (x0 > rowsEnd[r] + 6) {
+          placed = r;
+          break;
+        }
+      }
+      if (placed < 0) continue;
+      rowsEnd[placed] = x0 + w;
+      const lab = h('span', { class: 'ml' }, text);
+      lab.style.left = x0 + 'px';
+      lab.style.top = placed * 15 + 'px';
+      lab.style.width = w + 'px';
+      lab.style.textAlign = right ? 'right' : 'left';
+      labels.append(lab);
+    }
+    const used = rowsEnd.filter((v) => v > -1e8).length;
+    rw.style.setProperty('--lr', String(Math.max(1, used)));
+  }
+  const stopObserving = observeWidth(rw, layout);
+  return { el: h('div', { class: 'mini' }, rw), destroy: stopObserving };
+}
+
+function layersTable(s, descriptions) {
+  const layers = [...s.layers].sort((a, b) => b.age_ma - a.age_ma);
+  const cols = layerColours(s.layers);
+  const colOf = new Map(s.layers.map((l, i) => [l.layer, cols[i]]));
+  const maxN = Math.max(1, ...layers.map((l) => l.n_links));
+  const head = h('tr', null, h('th', { scope: 'col' }, 'Layer'), h('th', { scope: 'col' }, 'Period'), h('th', { scope: 'col', class: 'n' }, 'Age'), h('th', { scope: 'col', class: 'n' }, 'Links'), descriptions ? h('th', { scope: 'col' }, 'Description') : null);
+  const body = layers.map((l) =>
+    h(
+      'tr',
+      null,
+      h('td', { class: 'ln' }, h('i', { class: 'sw', style: { background: colOf.get(l.layer) } }), l.layer),
+      h('td', null, parentPeriod(l.age_ma).name, ageWords(l.age_ma) !== parentPeriod(l.age_ma).name ? h('span', { class: 'sub-inline' }, ` · ${ageWords(l.age_ma)}`) : null),
+      h('td', { class: 'n', title: fmtAgeFull(l.age_ma) }, fmtAge(l.age_ma), l.age_min_ma != null && l.age_max_ma != null && (l.age_min_ma !== l.age_ma || l.age_max_ma !== l.age_ma) ? h('span', { class: 'rng', title: `${fmtAgeFull(l.age_min_ma)} to ${fmtAgeFull(l.age_max_ma)}` }, ` (${fmtAge(l.age_min_ma)} to ${fmtAge(l.age_max_ma)})`) : null),
+      h('td', { class: 'n bars' }, h('span', { class: 'bar', style: { width: Math.max(l.n_links ? 2 : 0, (l.n_links / maxN) * 100) + 'px' } }), fmtInt(l.n_links)),
+      descriptions ? h('td', { class: 'desc' }, descriptions.get(l.layer) || '') : null,
+    ),
+  );
+  return h('div', { class: 'tbl-scroll' }, h('table', { class: descriptions ? 'plain' : 'plain narrow' }, h('caption', { class: 'sr' }, 'Time layers of this set'), h('thead', null, head), h('tbody', null, body)));
+}
+
+const EVIDENCE_LABEL = { adna: 'aDNA', gut_contents: 'Gut contents', pollen_load: 'Pollen load', expert_metaweb: 'Expert metaweb', inferred_model: 'Inferred model' };
+
+function pct(v, total) {
+  const p = (v / total) * 100;
+  if (p >= 10) return Math.round(p) + '%';
+  if (p >= 0.1) return p.toFixed(1) + '%';
+  return '<0.1%';
+}
+
+function evidenceBlock(s) {
+  const order = s.__evidenceOrder;
+  const ev = s.evidence || {};
+  const keys = Object.keys(ev).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const total = keys.reduce((n, k) => n + ev[k], 0);
+  if (!keys.length) return h('p', { class: 'muted' }, 'This set has no links, so there is no evidence to break down.');
+  const max = Math.max(...keys.map((k) => ev[k]));
+  return h(
+    'div',
+    { class: 'evidence' },
+    h('p', { class: 'sub' }, `${fmtInt(total)} links by evidence type, ${EVIDENCE_NOTE}.`),
+    h(
+      'ul',
+      null,
+      keys.map((k) =>
+        h(
+          'li',
+          null,
+          h('span', { class: 'el' }, EVIDENCE_LABEL[k] || k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())),
+          h('span', { class: 'eb' }, h('i', { style: { width: Math.max(2, (ev[k] / max) * 100) + '%' } })),
+          h('span', { class: 'en' }, fmtInt(ev[k])),
+          h('span', { class: 'ep' }, pct(ev[k], total)),
+        ),
+      ),
+    ),
+  );
+}
+
+function qualityBlock(s, qtext) {
+  const q = s.quality;
+  if (!q) return h('p', { class: 'muted' }, 'Not scored yet. The quality scores are being extended to every set.');
+  const meter = (label, v, hint) =>
+    h(
+      'div',
+      { class: 'meter' },
+      h('div', { class: 'mh' }, h('span', null, label), h('b', null, fmtScore(v))),
+      h('div', { class: 'mb', role: 'img', 'aria-label': `${label} ${fmtScore(v)} of 1` }, v == null ? null : h('i', { style: { width: v * 100 + '%' } })),
+      h('p', { class: 'sub' }, v == null ? 'Withheld: the terms it needs are missing for this set.' : hint),
+    );
+  const known = new Set([...METRICS.map((m) => m[0]), 'phylo_score', 'sampling_score', 'basis']);
+  const caveats = Object.entries(q).filter(([k, v]) => !known.has(k) && typeof v === 'string' && v.trim()).map(([, v]) => v);
+  const rows = METRICS.filter(([k]) => typeof q[k] === 'number').map(([k, label, note]) => h('tr', null, h('th', { scope: 'row' }, label), h('td', { class: 'n' }, k === 'n_sources' || k === 'polytomies_resolved' ? fmtInt(q[k]) : fmtScore(q[k])), h('td', { class: 'note' }, note)));
+  return h(
+    'div',
+    { class: 'quality' },
+    h('div', { class: 'meters' }, meter('Phylogeny robustness', q.phylo_score, 'Tree support and how few tips are stand-ins.'), meter('Sampling completeness', q.sampling_score, 'Link completeness, singleton share and effort.')),
+    typeof q.basis === 'string' && q.basis.trim() ? h('p', { class: 'basis' }, h('b', null, 'What the scores rest on. '), formatCounts(q.basis)) : null,
+    caveats.map((c) => (/read it with care|few reference|only \d+ listed reference/i.test(c) ? h('p', { class: 'caveat' }, icon('warn'), h('span', null, h('b', null, 'Read with care. '), formatCounts(c))) : h('p', { class: 'basis' }, h('b', null, 'Notes. '), formatCounts(c)))),
+    rows.length ? h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('caption', { class: 'sr' }, 'Components of the quality scores'), h('tbody', null, rows))) : null,
+    qtext && !(typeof q.basis === 'string' && q.basis.trim()) && (qtext.support_basis || qtext.completeness_basis || (qtext.notes && !caveats.includes(qtext.notes)))
+      ? h(
+          'dl',
+          { class: 'qtext facts' },
+          fact('Support basis', qtext.support_basis),
+          fact('Completeness basis', qtext.completeness_basis),
+          caveats.includes(qtext.notes) ? null : fact('Notes', qtext.notes),
+        )
+      : null,
+    h('p', { class: 'sub' }, 'Screening scores, not validated quality measures. ', h('a', { href: '#/about' }, 'How the scores are made'), '.'),
+  );
+}
+
+function treeCards(set, s) {
+  return h(
+    'div',
+    { class: 'trees' },
+    set.trees.map((t) => {
+      const standIn = (Array.isArray(s.stand_in) ? s.stand_in : []).find((e) => e.tree_id === t.id);
+      // The "Stand-in" chip comes from the store only; the text-derived notes stay plain and are dropped where the store already says why.
+      const flags = [...(standIn ? [{ tier: 1, label: 'Stand-in tree' }] : []), ...treeFlags(t).filter((f) => !(standIn && f.basis))];
+      const p = t.posterior;
+      return h(
+        'article',
+        { class: 'tree-card' },
+        h('header', null, h('h3', null, t.id), h('p', { class: 'clade' }, t.clade), flags.length ? h('p', { class: 'flags' }, chips(flags)) : null),
+        h(
+          'dl',
+          { class: 'facts tight' },
+          fact('Tips', fmtInt(t.n_tips)),
+          fact(t.ultrametric ? 'Root age' : 'Root to youngest tip', t.root_age_ma != null ? t.ultrametric ? fmtAge(t.root_age_ma) : fmtAge(t.root_age_ma).replace(' Ma', ' Myr') : null),
+          fact('Branch lengths', t.ultrametric ? 'ultrametric' : 'not ultrametric (tips have different ages)'),
+          standIn ? fact('Stand-in', standIn.reason) : null,
+          fact('Choice', t.choice),
+          fact('Source', t.source),
+          fact('Posterior', p ? `${fmtInt(p.n_samples)} samples. ${p.source}${p.in_download ? ' In the download.' : ' Not in the download (file too large).'}` : 'None published for this tree, or none kept.'),
+        ),
+      );
+    }),
+  );
+}
+
+function figureCaption(model) {
+  const tail = ' Cells are coloured by the time layer of the link.';
+  if (model.isWeb) {
+    return (model.rows.hasTree ? 'One tree on both axes, drawn to scale in Ma; tips in tree order.' : 'This set has no tree for its taxa, so rows and columns are listed without one.') + ' Rows are consumers, columns are what they eat.' + tail;
+  }
+  const side = (axis, which, where) => (axis.hasTree ? `the tree of side ${which} on the ${where}` : `no tree for side ${which} (its taxa have no tip), so its ${where} are listed without one`);
+  return `${side(model.rows, 'a', 'rows').replace(/^./, (c) => c.toUpperCase())}; ${side(model.cols, 'b', 'columns')}. Trees are drawn to scale in Ma with tips in tree order.${tail}`;
+}
+
+function figureSummary(model, s) {
+  if (!model) return null;
+  const rows = [];
+  const bandRows = (axis, label) => {
+    for (const b of axis.bands) {
+      const t = model.trees[b.tree];
+      let withTaxa = 0;
+      for (let p = b.start; p < b.start + b.n; p++) if (axis.taxonAt[p] >= 0) withTaxa++;
+      rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, t.id), h('td', { class: 'n' }, fmtInt(b.n)), h('td', { class: 'n' }, fmtInt(withTaxa)), h('td', { class: 'n' }, fmtAge(b.parsed.rootAge))));
+    }
+    if (axis.offTree) rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, 'no tip in a tree'), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, '–')));
+  };
+  if (model.treeOnly) {
+    bandRows(model.rows, 'Tips');
+  } else if (model.isWeb) {
+    bandRows(model.rows, 'Rows and columns');
+  } else {
+    bandRows(model.rows, 'Rows (side a)');
+    bandRows(model.cols, 'Columns (side b)');
+  }
+  return h(
+    'details',
+    { class: 'summary' },
+    h('summary', null, 'Text summary of the figure'),
+    h('p', null, model.treeOnly ? `A dated tree drawn to scale in Myr. ${fmtInt(model.rows.n)} tips.` : `${fmtInt(model.nLinks)} links drawn between ${fmtInt(model.rows.n)} ${model.isWeb ? 'consumers' : 'rows'} and ${fmtInt(model.cols.n)} ${model.isWeb ? 'resources' : 'columns'}, coloured by time layer. Rows and columns follow tree order, then taxa without a tip.`),
+    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('thead', null, h('tr', null, h('th', null, 'Axis'), h('th', null, 'Tree'), h('th', { class: 'n' }, 'Rows'), h('th', { class: 'n' }, 'With a taxon'), h('th', { class: 'n' }, 'Root age'))), h('tbody', null, rows))),
+  );
+}
+
+export function renderSet(root, app, id) {
+  resetLinked();
+  const s = app.byId.get(id);
+  if (!s) {
+    document.title = 'Unknown set · HYRAX';
+    root.replaceChildren(
+      h('div', { class: 'page state' }, h('h1', null, 'No such set'), h('p', null, `There is no set called "${id}" in this collection.`), h('p', null, h('a', { href: '#/sets' }, 'Browse all sets'), ' · ', h('a', { href: '#/' }, 'Back to the overview'))),
+    );
+    return null;
+  }
+  document.title = `${s.id} · HYRAX`;
+  s.__evidenceOrder = app.index.evidence_order;
+  const cleanups = [];
+
+  // ---- header ----
+  const reason = reasonText(s);
+  const actions = h('aside', { class: 'actions', 'aria-label': 'Download and source' });
+  if (s.open) {
+    actions.append(
+      h('a', { class: 'btn primary', href: s.download, download: '' }, icon('down'), `Download zip${s.download_bytes ? ' (' + fmtBytes(s.download_bytes) + ')' : ''}`),
+      h('p', { class: 'sub' }, 'Every file of the set, its README, licence and citation.' + (s.posterior && s.posterior.trees ? ` Posterior samples are included for ${s.posterior.in_download} of ${s.posterior.trees} trees; files above 25 MB are named in the zip README.` : '')),
+    );
+  } else {
+    actions.append(h('p', { class: 'nodata' }, h('b', null, 'No data are published for this set.'), ` Redistribution is recorded as ${reason.word}; the reason is explained below.`));
+  }
+  const sourceUrl = isHttp(s.source_url) ? s.source_url : null;
+  if (sourceUrl) actions.append(h('a', { class: 'btn', href: sourceUrl, target: '_blank', rel: 'noopener' }, 'Source', icon('external')));
+
+  const citeText = s.citation || '';
+  const copyBtn = h('button', { type: 'button', class: 'linkbtn' }, 'Copy citation');
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(citeText);
+      copyBtn.textContent = 'Copied';
+    } catch {
+      copyBtn.textContent = 'Copy failed: select the text instead';
+    }
+    setTimeout(() => (copyBtn.textContent = 'Copy citation'), 2000);
+  });
+
+  const header = h(
+    'header',
+    { class: 'set-head' },
+    h('div', { class: 'sh-main' },
+      h('p', { class: 'crumb' }, h('a', { href: '#/sets' }, 'Sets'), ' / ', s.id),
+      h('h1', null, s.title || s.id),
+      h('p', { class: 'marks' }, accessMark(s), h('span', { class: 'kindchip' }, s.kind), s.interaction ? h('span', { class: 'ix' }, s.interaction) : null),
+      h(
+        'dl',
+        { class: 'facts' },
+        fact('Sides', sidesText(s)),
+        fact('Region', s.region),
+        fact('Time frame', s.time_frame),
+        fact('Counts', `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
+        fact('Placed on a tree', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : null),
+        fact('Licence', s.licence),
+        fact('Redistribution', s.redistribution),
+        fact('Citation', h('span', { class: 'cite' }, linkify(citeText), ' ', copyBtn)),
+      ),
+    ),
+    actions,
+  );
+
+  const page = h('article', { class: 'page set' }, header);
+
+  const bannerSlot = h('div', { class: 'banner-slot' });
+  page.append(bannerSlot);
+  const standIns = Array.isArray(s.stand_in) ? s.stand_in : [];
+  const showBanner = () => {
+    if (!standIns.length) return bannerSlot.replaceChildren();
+    bannerSlot.replaceChildren(
+      h(
+        'div',
+        { class: 'banner' },
+        icon('warn'),
+        h(
+          'div',
+          null,
+          h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Read the tree notes below before relying on branch lengths or tip placement.' : 'Only metadata is published here, so the tree itself cannot be shown.'),
+          h('ul', null, standIns.map((e) => h('li', null, h('b', null, e.tree_id), e.clade ? ` (${e.clade})` : '', e.reason ? ': ' + e.reason : '', /[.!?]$/.test(e.reason || '') ? '' : '.'))),
+        ),
+      ),
+    );
+  };
+  showBanner();
+
+  if (!s.open) {
+    page.append(
+      h('section', { class: 'block' }, h('h2', null, 'Why there is no data here'),
+        h('p', { class: 'prose' }, `HYRAX publishes taxa, links, trees and downloads only for sets whose licence allows redistribution. This set's redistribution value is ${reason.word}, so only metadata, counts, layers and quality scores are shown. ${reason.why}`),
+        sourceUrl ? h('p', { class: 'prose' }, 'To use the data, go to the source: ', h('a', { href: sourceUrl, target: '_blank', rel: 'noopener' }, sourceUrl), '.') : h('p', { class: 'prose' }, 'This set is compiled from several sources. Each is listed in the citation above, with a link where it has a DOI.')),
+    );
+  }
+
+  // ---- layers ----
+  const mini = layerRuler(s.layers);
+  const layersSec = h('section', { class: 'block', 'aria-labelledby': 'layers-h' }, h('h2', { id: 'layers-h' }, s.layers.length > 1 ? `${s.layers.length} time layers` : s.layers.length === 1 ? 'One time layer' : 'No time layers'));
+  if (!s.layers.length) {
+    layersSec.append(h('p', { class: 'prose' }, 'This set is a tree resource: dated trees without interaction links, so it has no time layers. Other sets use it as a reference tree.'));
+  } else {
+    if (s.layers.length === 1) layersSec.append(h('p', { class: 'prose' }, `All links of this set belong to one layer: ${s.layers[0].layer}, ${fmtAge(s.layers[0].age_ma)} (${ageWords(s.layers[0].age_ma)}). The ruler places it in deep time.`));
+    else layersSec.append(h('p', { class: 'prose' }, 'Links are tagged by the time layer of their evidence. The ruler places each layer by its age on a log scale; layers that share a period are told apart by tint.'));
+    cleanups.push(mini.destroy);
+    layersSec.append(mini.el);
+  }
+  let layerTableHolder = h('div');
+  if (s.layers.length) layersSec.append(layerTableHolder);
+  layerTableHolder.append(...(s.layers.length ? [layersTable(s, null)] : []));
+  page.append(layersSec);
+
+  // ---- figure / loading ----
+  const figSlot = h('section', { class: 'block figure-block', 'aria-labelledby': 'fig-h' });
+  if (s.open) {
+    figSlot.append(h('h2', { id: 'fig-h' }, s.counts.links ? 'Tree and interaction matrix' : 'Dated tree'));
+    page.append(figSlot);
+  }
+
+  // ---- evidence ----
+  if (s.counts.links) page.append(h('section', { class: 'block', 'aria-labelledby': 'ev-h' }, h('h2', { id: 'ev-h' }, 'Evidence types'), evidenceBlock(s)));
+
+  const treesSlot = h('section', { class: 'block', 'aria-labelledby': 'tr-h' });
+  if (s.open) page.append(treesSlot);
+
+  const qSlot = h('section', { class: 'block', 'aria-labelledby': 'q-h' }, h('h2', { id: 'q-h' }, 'Quality'));
+  qSlot.append(qualityBlock(s, null));
+  page.append(qSlot);
+
+  root.replaceChildren(page);
+
+  // ---- data load ----
+  let figure = null;
+  let cancelled = false;
+  cleanups.push(() => {
+    cancelled = true;
+    if (figure) figure.destroy();
+  });
+
+  if (s.open) {
+    const progress = h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the set'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub', id: 'prog-text' }, ''));
+    figSlot.append(progress);
+    const load = () => {
+      progress.replaceChildren(h('p', null, 'Loading the set'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, ''));
+      const bar = progress.querySelector('.prog i');
+      const text = progress.querySelector('.sub');
+      const getSet = setCache.has(id)
+        ? Promise.resolve(setCache.get(id))
+        : fetchJSON(s.set, (got, total) => {
+            const tot = total || s.set_bytes;
+            bar.style.width = Math.min(100, (got / tot) * 100) + '%';
+            text.textContent = `${fmtBytes(got)} of ${fmtBytes(tot)}`;
+          }, s.set_bytes).then((d) => {
+            setCache.set(id, d);
+            return d;
+          });
+      getSet
+        .then((set) => {
+          if (cancelled) return;
+          progress.replaceChildren(h('p', null, 'Drawing'));
+          requestAnimationFrame(() => setTimeout(() => finish(set), 0));
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          progress.replaceChildren(h('p', { class: 'err' }, `The set file did not load: ${e.message}.`), h('button', { type: 'button', class: 'btn', onclick: load }, 'Try again'));
+        });
+    };
+    const finish = (set) => {
+      if (cancelled) return;
+      progress.remove();
+      // Layer descriptions
+      const desc = new Map(set.layers.map((l) => [l.layer, l.description]));
+      layerTableHolder.replaceChildren(layersTable(s, desc));
+      // Stand-in banner
+      // Trees section
+      treesSlot.append(h('h2', { id: 'tr-h' }, set.trees.length === 1 ? 'The tree' : `${set.trees.length} trees`), treeCards(set, s));
+      // Quality text
+      qSlot.replaceChildren(h('h2', { id: 'q-h' }, 'Quality'), qualityBlock(s, set.quality_text));
+      // Figure
+      let treeChoice = 0;
+      const holder = h('div', { class: 'fig-holder' });
+      const summaryHolder = h('div');
+      let model = null;
+      const build = () => {
+        if (figure) figure.destroy();
+        model = buildModel(set, treeChoice);
+        figure = buildFigure(model);
+        holder.replaceChildren(figure.el);
+        summaryHolder.replaceChildren(figureSummary(model, s));
+        if (!model.treeOnly) introHolder.replaceChildren(h('p', { class: 'prose' }, figureCaption(model)));
+      };
+      const introHolder = h('div');
+      const intro = [introHolder];
+      if (!s.counts.links) {
+        const sel = h('select', { id: 'treepick', 'aria-label': 'Tree to show' }, set.trees.map((t, i) => h('option', { value: i }, `${t.id} · ${fmtInt(t.n_tips)} tips`)));
+        sel.addEventListener('change', () => {
+          treeChoice = Number(sel.value);
+          build();
+        });
+        intro.push(h('p', { class: 'prose' }, 'This set is a tree resource: dated trees without interaction links. The tree is drawn to scale in Ma. Where a tree is not ultrametric its tips end at different ages, and each carries a mark in the colour of its period.'));
+        if (set.trees.length > 1) intro.push(h('div', { class: 'pick' }, h('label', { for: 'treepick' }, 'Tree'), sel));
+      } else {
+      }
+      figSlot.append(...intro, holder, summaryHolder);
+      build();
+    };
+    load();
+  }
+
+  return () => {
+    for (const c of cleanups) c();
+  };
+}
