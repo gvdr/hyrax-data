@@ -23,6 +23,7 @@ export const METHOD_DASH = [null, [4, 3], [1.5, 3], [6, 2, 1.5, 2]];
 
 export const SOURCE_LABEL = {
   published: 'Tip of a published tree',
+  collapsed_genus: 'Genus tip of the published tree cut at genus',
   taxonomic_addition: 'Tip added by taxonomic addition (TACT)',
   pbdb_scaffold: 'Tip of a PBDB taxon tree',
   clade_tree_graft: 'Tip of a clade tree grafted into a taxon tree',
@@ -229,7 +230,14 @@ export function markGrafted(P, codes) {
 /** Share of grafted tips above which a grafted tree is outside the range tested in the same-mask simulation. */
 export const GRAFT_TESTED_MAX = 0.3;
 
-export const VARIANT_LABEL = { published: 'Published tree', collapsed: 'Collapsed tree', grafted: 'With grafted tips', scaffold: 'Taxon tree (scaffold)' };
+export const VARIANT_LABEL = { published: 'Published tree', collapsed: 'Genus-collapsed (published tree cut at genus)', grafted: 'With grafted tips', scaffold: 'Taxon tree (scaffold)' };
+
+/** The name of a variant in the toggle: with a genus-collapsed tree beside it, the published tree is the species tree. */
+export function variantLabel(variant, variants) {
+  return variant === 'published' && variants.some((v) => v.variant === 'collapsed') ? 'Species tree' : VARIANT_LABEL[variant];
+}
+
+const isCollapsedId = (t) => t.role === 'collapsed' || /_collapsed$/.test(t.id);
 
 export const VARIANT_INFO = {
   published: {
@@ -237,8 +245,8 @@ export const VARIANT_INFO = {
     suits: 'All analyses: the headline tree.',
   },
   collapsed: {
-    what: 'Tips merged to a coarser rank, so that no taxon needs a species-level placement.',
-    suits: 'Unit-level means, one value per collapsed unit, in place of grafting where whole genera are missing.',
+    what: 'The published tree cut at genus: one tip per genus, each on the published tree. Taxa of a genus share its tip. Nothing is imputed, and each genus was checked for monophyly.',
+    suits: 'Unit-level means, one value per genus, in place of grafting where species are missing from sampled genera.',
   },
   grafted: {
     what: 'The published tree plus taxa added by taxonomic addition (TACT), 100 or more samples paired to the posterior. Grafted tips are dashed.',
@@ -267,7 +275,7 @@ export function treeVariants(set, entry) {
     }
   }
   if (!out.some((v) => v.variant === 'published')) {
-    const ids = trees.map((t, i) => i).filter((i) => role(i) === 'published');
+    const ids = trees.map((t, i) => i).filter((i) => role(i) === 'published' && !isCollapsedId(trees[i]));
     out.unshift({ variant: 'published', trees: ids.length ? ids : trees.map((t, i) => i), fraction: null });
   }
   for (const [r, variant] of [['grafted', 'grafted'], ['scaffold', 'scaffold']]) {
@@ -275,7 +283,11 @@ export function treeVariants(set, entry) {
     const ids = trees.map((t, i) => i).filter((i) => role(i) === r);
     if (ids.length) out.push({ variant, trees: ids, fraction: null });
   }
-  const order = ['published', 'collapsed', 'grafted', 'scaffold'];
+  if (!out.some((v) => v.variant === 'collapsed')) {
+    const ids = trees.map((t, i) => i).filter((i) => isCollapsedId(trees[i]));
+    if (ids.length) out.push({ variant: 'collapsed', trees: ids, fraction: null });
+  }
+  const order = ['collapsed', 'published', 'grafted', 'scaffold'];
   return out.sort((a, b) => order.indexOf(a.variant) - order.indexOf(b.variant));
 }
 
@@ -313,8 +325,9 @@ export function validationWords(rows, role) {
     lines.push(`Topology differs from the true tree by a normalised Robinson-Foulds distance of ${r.median.toFixed(2)} (0 is identical, 1 is nothing shared).`);
   }
   if (!lines.length) {
-    const r = rows[0];
-    lines.push(`Tested on known tips: ${r.metric.replace(/_/g, ' ')} median ${fmt(r.median)}${r.rank ? ` at rank ${r.rank}` : ''}.`);
+    const r = rows.find((x) => x.median != null);
+    if (r) lines.push(`Tested on known tips: ${r.metric.replace(/_/g, ' ')} median ${fmt(r.median)}${r.rank ? ` at rank ${r.rank}` : ''}.`);
+    else lines.push(`Not testable: no hold-out group was large enough${rows[0].rank ? ` at rank ${rows[0].rank}` : ''}, so how far these attachment ages are off is not known.`);
   }
   return { lines, age };
 }

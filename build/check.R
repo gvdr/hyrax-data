@@ -15,7 +15,7 @@ OUT <- "site/build/check-report.csv"
 WARN_PCT <- 0.005; FAIL_PCT <- 0.05       # calendar error, relative to max(age_ma, AGE_FLOOR)
 AGE_FLOOR <- 0.1                          # Ma: also the line between extant-like and fossil taxa
 STAND_IN_RE <- c("UPGMA", "STAND-IN|built here", "rescaled to Myr|Not an authors' dated tree", "Del Risco",
-                 "extant[- ]only|MCC[- ]only", "re-dated|dated with ape::chronos", "read from the drawing|vector PDF")  # export.R STANDIN_REASONS
+                 "extant[- ]only|MCC[- ]only", "re-dated|dated with ape::chronos", "read from the drawing|vector PDF", "secondary calibrations")  # export.R STANDIN_REASONS
 
 rows <- list()
 add <- function(set, check, level, detail = "") {
@@ -32,8 +32,8 @@ verdict <- function(set, check, fails = character(), warns = character()) {
 nz <- function(x) if (is.null(x)) NA else x
 num1 <- function(x) { x <- nz(x); if (length(x) == 0) NA_real_ else as.numeric(x) }
 rd <- function(f) fromJSON(f, simplifyVector = TRUE, simplifyDataFrame = FALSE, simplifyMatrix = FALSE)
-TIP_SOURCES <- c("published", "taxonomic_addition", "pbdb_scaffold", "clade_tree_graft", "node_placed", "unplaced")
-GRAFT_METHODS <- TIP_SOURCES[2:4]
+TIP_SOURCES <- c("published", "taxonomic_addition", "pbdb_scaffold", "clade_tree_graft", "node_placed", "unplaced", "collapsed_genus")
+GRAFT_METHODS <- c("taxonomic_addition", "pbdb_scaffold", "clade_tree_graft")
 MIN_GRAFT_SAMPLES <- 100
 zip_text <- function(zip, member) tryCatch(system2("unzip", c("-p", shQuote(zip), shQuote(member)), stdout = TRUE, stderr = FALSE), error = function(e) character())
 zip_lines <- function(zip, member) as.integer(system(sprintf("unzip -p %s %s | gzip -dc | wc -l", shQuote(zip), shQuote(member)), intern = TRUE))
@@ -56,7 +56,8 @@ for (s in sets) {
     f <- character(); w <- character()
     unit <- c("phylo_score", "sampling_score", "row_tree_support", "col_tree_support", "row_surrogate_share",
               "col_surrogate_share", "link_completeness", "row_singleton_share", "col_singleton_share",
-              "row_tree_penalty", "col_tree_penalty")
+              "row_tree_penalty", "col_tree_penalty", "phylo_lo", "phylo_hi", "sampling_lo", "sampling_hi", "phylo_score_weak",
+              "sampling_score_weak", "row_alt_support", "col_alt_support")
     for (k in unit) { v <- num1(q[[k]]); if (!is.na(v) && (v < 0 || v > 1)) f <- c(f, sprintf("%s=%s outside [0,1]", k, v)) }
     for (k in c("phylo_score", "sampling_score")) if (is.na(num1(q[[k]]))) w <- c(w, paste(k, "missing (set is unscored)"))
     verdict(id, "quality", f, w)
@@ -82,6 +83,9 @@ for (s in sets) {
       f <- c(f, "LICENCE.txt of a no-licence set lacks the no-licence statement or the removal contact")
     if (grepl("CC[ -]BY|CC0|Creative Commons|licensed under", lt, ignore.case = FALSE)) f <- c(f, "LICENCE.txt of a no-licence set asserts a licence")
   }
+  vv <- vapply(s$tree_variants, function(v) as.character(v$variant), "")
+  if (!identical(as.character(s$default_variant), if ("collapsed" %in% vv) "collapsed" else "published"))
+    f <- c(f, paste("default_variant", paste(s$default_variant, collapse = ""), "disagrees with tree_variants"))
   verdict(id, "structure_files", f)
 
   # layers: n_links per layer and oldest layer (main.js rule) are index-only, so also for metadata-only sets.
@@ -115,7 +119,7 @@ for (s in sets) {
 
   # ---- 1. structure ---------------------------------------------------------------------------------------------
   f <- character()
-  lens <- vapply(T[c("taxon", "name", "side", "age_ma", "tree", "tip", "placement", "graft_tree", "graft_tip", "tip_source")], length, 0L)
+  lens <- vapply(T[c("taxon", "name", "side", "age_ma", "tree", "tip", "placement", "graft_tree", "graft_tip", "tip_source", "collapsed_tree", "collapsed_tip")], length, 0L)
   if (any(lens != nT)) f <- c(f, "taxa arrays differ in length")
   if (nL) {
     la_ <- as.integer(L$a); lb_ <- as.integer(L$b); ll <- as.integer(L$layer)
@@ -144,7 +148,7 @@ for (s in sets) {
   f <- character()
   place <- as.character(T$placement)
   tipn <- sum(ttree >= 0 & ttip >= 0); plc <- sum(place != "unplaced")
-  want <- c(taxa = nT, links = nL, layers = nLay, trees = nTr, tip_placed = tipn, placed = plc)
+  want <- c(taxa = nT, links = nL, layers = nLay, trees = nTr - sum(grepl("_collapsed$", vapply(tr, function(x) as.character(x$id), ""))), tip_placed = tipn, placed = plc)
   for (k in names(want)) if (!identical(as.numeric(cn[[k]]), as.numeric(want[[k]]))) f <- c(f, sprintf("counts.%s=%s but set file has %s", k, cn[[k]], want[[k]]))
   if (length(il) != nLay) f <- c(f, sprintf("index has %d layers, set file %d", length(il), nLay))
   # per-layer link counts
@@ -198,7 +202,7 @@ for (s in sets) {
     shift <- 0
     if (!flag) {                                # figure.js shiftToCalendar
       if (length(pj)) shift <- mean(pa - P$a[pj + 1])
-      else noanchor <- c(noanchor, sprintf("tree %s", tid))
+      else if (!grepl("_collapsed$", tid)) noanchor <- c(noanchor, sprintf("tree %s", tid))
       if (abs(shift) < 1e-9) shift <- 0
     }
     root_cal <- P$rt + shift
@@ -230,9 +234,58 @@ for (s in sets) {
   axes <- list()
   if (nL == 0) axes <- lapply(seq_len(nTr), function(t) axis_of(t))
   else {
-    tside <- vapply(seq_len(nTr), function(t) { i <- which(ttree == t - 1)[1]; if (is.na(i)) NA_character_ else as.character(T$side[i]) }, "")
-    if ("web" %in% T$side) axes <- list(axis_of(which(!is.na(tside))))
-    else axes <- list(axis_of(which(tside == "a")), axis_of(which(tside == "b")))
+    # Mirror of figure.js buildModel: (1) the side of a tree is that of the first taxon on a tip of it (published, grafted or collapsed
+    # tip), else that of the tree it extends (base, or the id without `_collapsed`); (2) a side with no tree takes the bare published
+    # tree (no taxon on it, not collapsed) holding most of that side's node placements without a tip (resolved as place.js
+    # makeResolver does; strict `>` so the first tree wins a tie), sides taken in order of first appearance among the taxa;
+    # (3) the tree variant drawn is the set's default_variant; its trees replace the trees they extend, other published trees
+    # stay unless the variant is neither published, grafted nor collapsed and their side is covered; (4) an axis takes the drawn
+    # trees of its side ('a', 'b', or every side of a food web).
+    tid_a <- vapply(tr, function(x) as.character(x$id), ""); role_a <- vapply(tr, function(x) if (is.null(x$role)) "published" else as.character(x$role), "")
+    coll_a <- grepl("_collapsed$", tid_a)
+    base_a <- vapply(seq_len(nTr), function(k) { b <- tr[[k]]$base; if (!is.null(b) && !is.na(b)) as.character(b) else if (coll_a[k]) sub("_collapsed$", "", tid_a[k]) else NA_character_ }, "")
+    gt_a <- as.integer(T$graft_tree); ct_a <- as.integer(T$collapsed_tree); sd_a <- as.character(T$side)
+    tsd <- rep(NA_character_, nTr)
+    for (i in seq_len(nT)) for (tt in c(ttree[i], gt_a[i], ct_a[i])) if (!is.na(tt) && tt >= 0 && is.na(tsd[tt + 1])) tsd[tt + 1] <- sd_a[i]
+    for (k in seq_len(nTr)) { b <- match(base_a[k], tid_a); if (is.na(tsd[k]) && !is.na(b) && !is.na(tsd[b])) tsd[k] <- tsd[b] }
+    resolvable <- function(labels, gen, p) {      # place.js makeResolver for one band: can the placement be drawn on this tree?
+      m <- regmatches(p, regexec("^(stem|crown|mrca):(.+)$", p))[[1]]; if (length(m) != 3) return(FALSE)
+      nm <- if (m[2] == "mrca") strsplit(m[3], ",", fixed = TRUE)[[1]] else m[3]
+      leaf <- vapply(nm, function(x) {         # 1 leaf, 0 internal node, NA not found
+        if (x %in% labels) return(1)
+        gi <- which(gen == x); if (length(gi)) return(if (length(gi) == 1L) 1 else 0)
+        code <- tolower(sub("^[A-Za-z]{1,3}_", "", x))
+        if (nchar(code) >= 4 && code != tolower(x)) { h <- sum(startsWith(tolower(labels), code)); if (h == 1L) return(1) }
+        NA_real_ }, 0)
+      if (anyNA(leaf)) return(FALSE)
+      if (length(nm) > 1) { if (length(nm) > 2 || any(leaf == 0)) return(FALSE) }
+      TRUE }
+    bare <- which(is.na(tsd) & role_a == "published" & !coll_a)
+    for (sd in unique(sd_a)) {
+      if (!length(bare) || sd %in% tsd) next
+      best <- NA_integer_; bestN <- 0L
+      cand_i <- which(sd_a == sd & ttree < 0 & grepl("^(stem|crown|mrca):", T$placement))
+      pl_i <- as.character(T$placement[cand_i]); up <- unique(pl_i); cnt <- tabulate(match(pl_i, up), length(up))
+      for (t in bare) {
+        lb <- as.character(tr[[t]]$tips); gn <- sub("_.*$", "", lb[regexpr("_", lb, fixed = TRUE) > 1])
+        n <- sum(cnt[vapply(up, function(p) resolvable(lb, gn, p), TRUE)])
+        if (n > bestN) { best <- t; bestN <- as.integer(n) }
+      }
+      if (!is.na(best)) { tsd[best] <- sd; bare <- setdiff(bare, best) }
+    }
+    vl <- vapply(s$tree_variants, function(v) as.character(v$variant), "")
+    variant <- if (!is.null(s$default_variant) && s$default_variant %in% vl) as.character(s$default_variant) else "published"
+    want <- if (variant %in% vl) match(as.character(unlist(s$tree_variants[[match(variant, vl)]]$tree_ids)), tid_a) else which(role_a == "published" & !coll_a)
+    want <- want[!is.na(want)]; replaced <- integer()
+    for (t in want) { b <- match(base_a[t], tid_a); while (!is.na(b) && !(b %in% replaced)) { replaced <- c(replaced, b); b <- match(base_a[b], tid_a) } }
+    covered <- tsd[setdiff(want, replaced)]
+    for (p in seq_len(nTr)) {
+      if (p %in% want || p %in% replaced || role_a[p] != "published" || coll_a[p]) next
+      if (variant %in% c("published", "grafted", "collapsed") || !(tsd[p] %in% covered)) want <- c(want, p)
+    }
+    drawn <- sort(setdiff(want, replaced))
+    if ("web" %in% T$side) axes <- list(axis_of(drawn[!is.na(tsd[drawn])]))
+    else axes <- list(axis_of(drawn[which(tsd[drawn] == "a")]), axis_of(drawn[which(tsd[drawn] == "b")]))
   }
   axes <- Filter(Negate(is.null), axes)
   f <- character(); w <- character()
@@ -314,7 +367,8 @@ for (s in sets) {
     x <- tr[[k]]
     if (!is.na(tbase[k]) && !tbase[k] %in% tid_all) f <- c(f, sprintf("tree %s: base %s is not a tree of the set", tid_all[k], tbase[k]))
     if (identical(role[k], "published")) {
-      if (!is.na(tbase[k]) || !is.null(x$grafted_tips) || !is.null(x$validation)) f <- c(f, sprintf("published tree %s carries base/grafted_tips/validation", tid_all[k]))
+      if ((!is.na(tbase[k]) && !grepl("_collapsed$", tid_all[k])) || (grepl("_collapsed$", tid_all[k]) && is.na(tbase[k])) || !is.null(x$grafted_tips))
+        f <- c(f, sprintf("published tree %s carries a base or grafted_tips (or a collapsed tree lacks its base)", tid_all[k]))
     } else if (!is.na(role[k])) {
       if (is.null(x$grafted_tips) || length(x$grafted_method) != length(x$grafted_tips)) f <- c(f, sprintf("tree %s: grafted_tips and grafted_method differ", tid_all[k]))
       else if (!all(as.character(x$grafted_method) %in% GRAFT_METHODS)) f <- c(f, sprintf("tree %s: unknown grafted_method", tid_all[k]))
@@ -346,7 +400,7 @@ for (s in sets) {
   if (any(gt[ok] >= nTr) || any(gp[ok] >= ntips[pmin(gt[ok], nTr - 1) + 1] & gt[ok] < nTr)) f <- c(f, "taxon graft_tree/graft_tip out of range")
   else {
     glab <- rep(NA_character_, nT); if (any(ok)) glab[ok] <- mapply(function(t, p) tipsOf[[t + 1]][p + 1], gt[ok], gp[ok])
-    pubL <- unique(unlist(tipsOf[which(role == "published")]))
+    pubL <- unique(unlist(tipsOf[which(role == "published" & !grepl("_collapsed$", tid_all))]))
     for (k in deriv) {
       gi <- gtip_of[[k]]
       if (any(is.na(gi) | gi < 0 | gi >= ntips[k])) { f <- c(f, sprintf("tree %s: grafted_tips index out of range", tid_all[k])); next }
@@ -369,8 +423,10 @@ for (s in sets) {
   # 6d. tip_source of every taxon and tree_provenance of the index
   f <- character()
   pubt <- ttree >= 0 & ttip >= 0; nodep <- !pubt & !ok & !is.na(place) & !place %in% c("tip", "unplaced")
-  exp_src <- ifelse(pubt, "published", ifelse(ok, NA_character_, ifelse(nodep, "node_placed", "unplaced")))
+  ct <- as.integer(T$collapsed_tree); cp <- as.integer(T$collapsed_tip); coll_ok <- !pubt & !ok & ct >= 0 & cp >= 0
+  exp_src <- ifelse(pubt, "published", ifelse(ok, NA_character_, ifelse(coll_ok, "collapsed_genus", ifelse(nodep, "node_placed", "unplaced"))))
   bad <- which(!(src %in% TIP_SOURCES) | (!is.na(exp_src) & src != exp_src) | (!pubt & ok & !src %in% GRAFT_METHODS))
+  if (any((ct >= 0) != (cp >= 0)) || any(ct >= nTr) || any(pubt & ct >= 0) || any(ok & ct >= 0)) f <- c(f, "collapsed_tree/collapsed_tip are inconsistent")
   if (length(bad)) f <- c(f, sprintf("%d taxa with an inconsistent tip_source (e.g. %s: %s)", length(bad), T$taxon[bad[1]], src[bad[1]]))
   tp <- s$tree_provenance
   for (sdn in unique(as.character(T$side))) {
@@ -384,6 +440,9 @@ for (s in sets) {
 
   # 6e. validation, samples
   f <- character(); w <- character()
+  if (length(zf_graft)) { g0 <- tryCatch(read.csv(text = zf_graft, stringsAsFactors = FALSE), error = function(e) NULL)
+    miss <- setdiff(tid_all[deriv], if (is.null(g0)) character() else unique(g0$tree_id))
+    if (length(miss)) f <- c(f, sprintf("grafted.csv of the stage has no rows for tree %s", paste(miss, collapse = ", "))) }
   for (k in deriv) {
     x <- tr[[k]]
     if (!length(x$validation)) f <- c(f, sprintf("tree %s has no validation summary", tid_all[k]))
@@ -405,7 +464,10 @@ for (s in sets) {
   vdir <- ifelse(role == "published" & grepl("_collapsed$", tid_all), "collapsed", role)
   need <- c(need, file.path(id, "trees", vdir, paste0(tid_all, ".tre")), file.path(id, "trees", vdir, paste0(tid_all, ".tips.csv")))
   if (length(setdiff(need, zm))) f <- c(f, sprintf("zip lacks %s", paste(head(setdiff(need, zm), 3), collapse = ", ")))
-  for (k in deriv) { x <- tr[[k]]
+  collk <- which(grepl("_collapsed$", tid_all))
+  if (length(collk)) need <- c(need, file.path(id, "collapse.csv"))
+  if (length(setdiff(need, zm))) f <- c(f, sprintf("zip lacks %s", paste(head(setdiff(need, zm), 3), collapse = ", ")))
+  for (k in c(deriv, collk)) { x <- tr[[k]]
     if (!is.null(x$posterior) && isTRUE(x$posterior$in_download)) {
       m <- file.path(id, "trees", vdir[k], basename(x$posterior$file))
       if (!m %in% zm) f <- c(f, sprintf("zip lacks the posterior %s", m))
@@ -417,6 +479,45 @@ for (s in sets) {
   if (!setequal(tvids, tid_all) || anyDuplicated(tvids)) f <- c(f, "tree_variants do not list every tree exactly once")
   else for (v in tv) if (!all(vdir[match(as.character(v$tree_ids), tid_all)] == v$variant)) f <- c(f, sprintf("tree_variants: variant %s disagrees with the tree roles", v$variant))
   verdict(id, "graft_zip", f)
+
+  # 6g. genus-collapsed trees: each collapsed tip is a genus that was monophyletic in the base, carried no taxon of its own and is
+  #     replaced on its stem; every other tip and node age is the base's; no anchor-only tip of a collapsed genus remains
+  f <- character()
+  for (k in collk) {
+    kb <- match(tbase[k], tid_all); if (is.na(kb)) next
+    bt <- tryCatch(read.tree(text = tr[[kb]]$newick), error = function(e) NULL); ct <- tryCatch(read.tree(text = tr[[k]]$newick), error = function(e) NULL)
+    if (is.null(bt) || is.null(ct)) { f <- c(f, sprintf("tree %s: newick does not parse", tid_all[k])); next }
+    db <- node.depth.edgelength(bt); dc <- node.depth.edgelength(ct); H <- max(db[seq_len(Ntip(bt))]); tol <- 1e-4 * max(H, 1e-6) + 1e-6
+    ti <- which(ct$tip.label %in% tipsOf[[k]][as.integer(T$collapsed_tip[as.integer(T$collapsed_tree) == k - 1]) + 1])
+    ctx <- which(as.integer(T$collapsed_tree) == k - 1); removed <- character()
+    if (!isTRUE(all.equal(num1(tr[[k]]$root_age_ma), num1(tr[[kb]]$root_age_ma)))) f <- c(f, sprintf("tree %s: root age differs from its base", tid_all[k]))
+    ownt <- tipsOf[[kb]][ttip[ttree == kb - 1 & ttip >= 0] + 1]
+    for (i in ctx) {
+      pm <- regmatches(T$placement[i], regexec("^(mrca|crown|stem):(.*)$", T$placement[i]))[[1]]
+      if (length(pm) != 3) { f <- c(f, sprintf("collapsed taxon %s has placement %s", T$taxon[i], T$placement[i])); next }
+      anc <- strsplit(pm[3], ",", fixed = TRUE)[[1]]; g <- sub("[_ ].*$", "", anc[1])
+      G <- bt$tip.label[sub("[_ ].*$", "", bt$tip.label) == g]
+      if (!all(anc %in% bt$tip.label) || !all(sub("[_ ].*$", "", anc) == g)) { f <- c(f, sprintf("collapsed taxon %s: anchors are not congeners in the base", T$taxon[i])); next }
+      nd <- if (length(G) == 1L) match(G, bt$tip.label) else getMRCA(bt, G)
+      cl <- if (nd <= Ntip(bt)) bt$tip.label[nd] else extract.clade(bt, nd)$tip.label
+      if (!setequal(cl, G)) { f <- c(f, sprintf("collapsed taxon %s: genus %s was not monophyletic in %s", T$taxon[i], g, tid_all[kb])); next }
+      if (any(G %in% ownt)) f <- c(f, sprintf("collapsed taxon %s: anchor tips carry taxa of their own", T$taxon[i]))
+      removed <- c(removed, G)
+      lab <- tipsOf[[k]][as.integer(T$collapsed_tip[i]) + 1]; cj <- match(lab, ct$tip.label)
+      if (is.na(cj)) { f <- c(f, sprintf("collapsed taxon %s has no tip", T$taxon[i])); next }
+      pb <- bt$edge[match(nd, bt$edge[, 2]), 1]; pc <- ct$edge[match(cj, ct$edge[, 2]), 1]
+      if (abs(db[pb] - dc[pc]) > tol) f <- c(f, sprintf("collapsed taxon %s: stem node age differs from %s (%.5g vs %.5g)", T$taxon[i], tid_all[kb], db[pb], dc[pc]))
+      if (is.na(age[i]) || age[i] <= 0) { if (abs(dc[cj] - max(db[match(G, bt$tip.label)])) > tol) f <- c(f, sprintf("collapsed taxon %s: tip does not run to the present", T$taxon[i])) }
+      else if (abs(dc[cj] - (H - age[i])) > tol) f <- c(f, sprintf("collapsed taxon %s: fossil tip is not at its age", T$taxon[i]))
+      if (any(G %in% ct$tip.label)) f <- c(f, sprintf("collapsed taxon %s: anchor tips remain in %s", T$taxon[i], tid_all[k]))
+    }
+    keep <- setdiff(bt$tip.label, removed); ckeep <- setdiff(ct$tip.label, ct$tip.label[ti])
+    if (!setequal(keep, ckeep) || Ntip(bt) - Ntip(ct) != length(removed) - length(ctx)) f <- c(f, sprintf("tree %s is not its base with only the collapsed genera replaced", tid_all[k]))
+    else if (any(abs(dc[match(keep, ct$tip.label)] - db[match(keep, bt$tip.label)]) > tol)) f <- c(f, sprintf("tree %s: tip ages differ from %s", tid_all[k], tid_all[kb]))
+    if (is.null(tr[[k]]$collapse) || tr[[k]]$collapse$genera_collapsed != length(ctx) || tr[[k]]$collapse$anchor_tips_removed != length(removed)) f <- c(f, sprintf("tree %s: collapse summary disagrees with the tree", tid_all[k]))
+    f <- unique(f)
+  }
+  verdict(id, "graft_collapsed", f)
 
   # ---- 5. flags -------------------------------------------------------------------------------------------------
   f <- character()
@@ -430,6 +531,46 @@ for (s in sets) {
   if (length(setdiff(have, want))) f <- c(f, paste("flagged but no stand-in text:", paste(setdiff(have, want), collapse = ",")))
   verdict(id, "flags_stand_in", f)
 }
+
+# ---- tree-resource links: uses_trees (every set) and used_by (tree_resource sets) must be mutually consistent --------------------
+f <- character()
+sid <- vapply(sets, function(s) as.character(s$id), ""); skind <- vapply(sets, function(s) as.character(s$kind), "")
+res_ids <- sid[skind == "tree_resource"]
+for (s in sets) {
+  u <- as.character(unlist(s$uses_trees))
+  if (!all(u %in% res_ids)) f <- c(f, sprintf("%s uses_trees names a non-resource: %s", s$id, paste(setdiff(u, res_ids), collapse = ",")))
+  if (s$id %in% u) f <- c(f, sprintf("%s uses itself", s$id))
+  if (identical(as.character(s$kind), "tree_resource")) {
+    ub <- as.character(unlist(s$used_by)); want <- sid[vapply(sets, function(x) s$id %in% as.character(unlist(x$uses_trees)), TRUE)]
+    if (!setequal(ub, want) || anyDuplicated(ub)) f <- c(f, sprintf("%s used_by (%s) disagrees with the sets that use it (%s)", s$id, paste(ub, collapse = ","), paste(want, collapse = ",")))
+  } else if (!is.null(s$used_by)) f <- c(f, sprintf("%s has used_by but is not a tree resource", s$id))
+}
+verdict("(index)", "tree_resource_links", f)
+
+# ---- pending data: every blocked job of the queue is a catalogue candidate with a waiting_for; pending counts agree; no local paths -----
+f <- character()
+cat_json <- rd(file.path(DATA, "catalogue.json"))
+cand <- cat_json$candidates; cid <- vapply(cand, function(x) as.character(x$id), "")
+WAIT <- c("dryad_login", "publisher_wall", "authors_only", "data_not_deposited", "other")
+state_last <- function(f) { l <- readLines(f, warn = FALSE); l <- l[nzchar(l)]; strsplit(tail(l, 1), "\t", fixed = TRUE)[[1]][1] }
+sf <- list.files("queue/state", "\\.tsv$", full.names = TRUE)
+blocked <- sub("\\.tsv$", "", basename(sf))[vapply(sf, state_last, "") == "blocked"]
+for (j in blocked) {
+  k <- match(j, cid)
+  if (is.na(k)) { f <- c(f, sprintf("blocked job %s is not a catalogue candidate", j)); next }
+  x <- cand[[k]]
+  if (!identical(as.character(x$build_status), "blocked")) f <- c(f, sprintf("blocked job %s has build_status %s", j, x$build_status))
+  if (!as.character(nz(x$waiting_for)) %in% WAIT) f <- c(f, sprintf("blocked job %s has no valid waiting_for", j))
+  if (is.null(x$waiting_detail) || is.na(x$waiting_detail) || !grepl("https?://", x$waiting_detail)) f <- c(f, sprintf("blocked job %s has no waiting_detail with a source URL", j))
+  if (grepl("/home/|cache/|queue/|\\\\", paste(x$waiting_detail, paste(unlist(x$expected_files), collapse = " ")))) f <- c(f, sprintf("blocked job %s: a local path in the output", j))
+}
+bs <- vapply(cand, function(x) as.character(x$build_status), "")
+if (!all(bs %in% c("staged", "blocked", "skipped", "todo"))) f <- c(f, "a candidate has an unknown build_status")
+if (sum(bs == "blocked") != length(blocked)) f <- c(f, sprintf("%d candidates blocked, %d blocked jobs in the queue", sum(bs == "blocked"), length(blocked)))
+wf <- vapply(cand, function(x) as.character(nz(x$waiting_for)), "")
+pend <- unlist(idx$pending)
+if (!identical(names(pend), WAIT) || any(as.numeric(pend) != vapply(WAIT, function(w) sum(wf == w, na.rm = TRUE), 0))) f <- c(f, "index pending disagrees with the catalogue")
+verdict("(catalogue)", "pending_blocked_jobs", f)
 
 rep_df <- do.call(rbind, rows)
 rep_df <- rep_df[order(rep_df$set, rep_df$check), ]

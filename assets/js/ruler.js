@@ -15,7 +15,7 @@ export function buildRuler(sets, { navigate, onAgeFilter }) {
     { class: 'ruler-cap' },
     h('b', null, 'Oldest layer of each set'),
     ', Cambrian to present, log scale (age + 0.01 Ma). Tall tick: open. Short tick: metadata-only.',
-    unplaced ? ` ${unplaced} tree resources have no layers and are not placed.` : null,
+    unplaced ? ` ${unplaced} reference trees have no layers and are not placed.` : null,
   );
   const ticks = h('div', { class: 'ticks' });
   const rw = h('div', {

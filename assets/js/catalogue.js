@@ -1,6 +1,7 @@
-import { h, icon, fetchJSON, isHttp, fmtInt } from './util.js';
+import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js';
+import { WAIT_ORDER, WAIT_LABEL } from './waiting.js';
 
-const state = { q: '', kind: '', time: '', status: '', access: '', built: false, sort: 'id', dir: 1 };
+const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', built: false, sort: 'id', dir: 1 };
 
 function uniq(list, key) {
   return [...new Set(list.map((c) => c[key]).filter(Boolean))].sort();
@@ -14,7 +15,10 @@ function sizeText(c) {
 
 const STATUS_WORD = { built: 'built', ready: 'ready to download', assemble: 'needs assembly', blocked: 'blocked', idea: 'idea' };
 
-export async function renderCatalogue(root, app) {
+export async function renderCatalogue(root, app, query) {
+  // `?waiting=any` or `?waiting=<kind>` opens the catalogue on the candidates that wait for data.
+  const qw = /(?:^|&)waiting=([a-z_]+)/.exec(query || '');
+  if (qw) state.waiting = qw[1] === 'any' || WAIT_ORDER.includes(qw[1]) ? qw[1] : '';
   if (!app.catalogue) {
     root.replaceChildren(h('div', { class: 'page state' }, h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the catalogue'), h('div', { class: 'prog' }, h('i')))));
     try {
@@ -28,7 +32,10 @@ export async function renderCatalogue(root, app) {
   for (const c of cands) {
     c.__hay = [c.id, c.system, c.clade_a, c.clade_b, c.interaction, c.region_biome, c.data_source, c.notes].filter(Boolean).join(' ').toLowerCase();
     c.__staged = (c.staged || []).filter(Boolean);
+    c.__wait = c.waiting_for && !c.__staged.length ? (WAIT_ORDER.includes(c.waiting_for) ? c.waiting_for : 'other') : null;
+    c.__expected = Array.isArray(c.expected_files) ? c.expected_files.filter(Boolean).join(', ') : c.expected_files;
   }
+  const waitCount = (k) => cands.filter((c) => c.__wait && (k === 'any' || c.__wait === k)).length;
 
   const q = h('input', { type: 'search', class: 'find', placeholder: 'Find by name, clade, interaction, source', 'aria-label': 'Find a candidate', value: state.q, autocomplete: 'off', spellcheck: 'false' });
   const sel = (label, key, opts) => {
@@ -48,6 +55,23 @@ export async function renderCatalogue(root, app) {
   const count = h('p', { class: 'count', 'aria-live': 'polite' });
   const clear = h('button', { type: 'button', class: 'linkbtn', hidden: true }, 'Clear filters');
   const bar = h('div', { class: 'filters', role: 'search' }, q, kind, time, status, access, h('label', { class: 'chk' }, built, 'Staged only'), clear, count);
+  // Candidates waiting for their data: one toggle for all, one per kind (Dryad first). The kind is in the label; no colour carries it.
+  const waitBtns = new Map();
+  const waitBar = waitCount('any')
+    ? h(
+        'div',
+        { class: 'wait-filters', role: 'group', 'aria-label': 'Candidates waiting for data' },
+        ...['any', ...WAIT_ORDER.filter((k) => waitCount(k))].map((k) => {
+          const b = h('button', { type: 'button', class: 'tbtn wide' + (k === 'any' ? ' all' : ''), 'aria-pressed': String(state.waiting === k) }, k === 'any' ? 'Waiting for data' : k === 'other' ? 'Other reason' : WAIT_LABEL[k], h('span', { class: 'wn' }, ' ' + waitCount(k)));
+          b.addEventListener('click', () => {
+            state.waiting = state.waiting === k ? '' : k;
+            update();
+          });
+          waitBtns.set(k, b);
+          return b;
+        }),
+      )
+    : null;
 
   const COLS = [
     ['id', 'Candidate'],
@@ -98,13 +122,15 @@ export async function renderCatalogue(root, app) {
       h('td', { class: 'n size' }, size.length ? size.map((t, i) => h('span', { class: 'sz' }, t)) : '–'),
       h('td', { class: 'txt' }, (c.fossil_interactions || '–').replace(/_/g, ' ')),
       h('td', { class: 'txt' }, (c.data_access || '–').replace(/_/g, ' ')),
-      h('td', { class: 'txt' }, STATUS_WORD[c.status] || c.status || '–'),
+      h('td', { class: 'txt status' }, c.__wait ? h('span', { class: 'flag ' + (c.__wait === 'dryad_login' ? 't1' : 't2'), title: c.waiting_detail || '' }, WAIT_LABEL[c.__wait]) : STATUS_WORD[c.status] || c.status || '–'),
       builtCell,
     );
     const dl = h(
       'dl',
       { class: 'facts tight' },
       ...[
+        ['Waiting for', c.__wait ? [WAIT_LABEL[c.__wait], c.waiting_detail ? [': ', ...linkify(c.waiting_detail)] : null] : null],
+        ['Expected files', c.__wait ? c.__expected : null],
         ['Clade a', c.clade_a],
         ['Clade b', c.clade_b],
         ['Interaction', c.interaction],
@@ -147,6 +173,7 @@ export async function renderCatalogue(root, app) {
     if (state.time && c.time_frame !== state.time) return false;
     if (state.status && c.status !== state.status) return false;
     if (state.access && c.data_access !== state.access) return false;
+    if (state.waiting && !(c.__wait && (state.waiting === 'any' || c.__wait === state.waiting))) return false;
     if (state.built && !c.__staged.length) return false;
     if (state.q && !c.__hay.includes(state.q.toLowerCase())) return false;
     return true;
@@ -155,14 +182,17 @@ export async function renderCatalogue(root, app) {
     return state.sort === 'id' ? c.id : c[state.sort] || '';
   }
   function reset() {
-    Object.assign(state, { q: '', kind: '', time: '', status: '', access: '', built: false });
+    Object.assign(state, { q: '', kind: '', time: '', status: '', access: '', waiting: '', built: false });
     q.value = '';
     kind.value = time.value = status.value = access.value = '';
     built.checked = false;
     update();
   }
   function update() {
+    const rank = (c) => (c.__wait ? WAIT_ORDER.indexOf(c.__wait) : 99);
     const list = cands.filter(ok).sort((a, b) => {
+      // among the waiting, Dryad downloads come first
+      if (state.waiting && rank(a) !== rank(b)) return rank(a) - rank(b);
       const va = sortVal(a);
       const vb = sortVal(b);
       if (!va !== !vb) return !va ? 1 : -1;
@@ -178,7 +208,8 @@ export async function renderCatalogue(root, app) {
       body.insertBefore(details.get(c.id), empty);
     }
     empty.hidden = list.length > 0;
-    const active = state.q || state.kind || state.time || state.status || state.access || state.built;
+    const active = state.q || state.kind || state.time || state.status || state.access || state.waiting || state.built;
+    for (const [k, b] of waitBtns) b.setAttribute('aria-pressed', String(state.waiting === k));
     clear.hidden = !active;
     count.textContent = `Showing ${list.length} of ${cands.length} candidates`;
     for (const [key, th] of Object.entries(ths)) {
@@ -202,8 +233,8 @@ export async function renderCatalogue(root, app) {
     h(
       'div',
       { class: 'page catalogue-page' },
-      h('section', { class: 'page-head' }, h('h1', null, 'Catalogue'), h('p', null, `${fmtInt(app.catalogue.n)} candidate datasets that could feed HYRAX, from the survey that planned it. Sizes, licences and access come from that survey; rows checked only by search are leads to verify. Where a candidate has been built, its sets are linked. Nothing listed validates a particular ancient interaction.`)),
-      h('section', { class: 'sets-panel full', 'aria-label': 'Candidates' }, bar, wrap),
+      h('section', { class: 'page-head' }, h('h1', null, 'Catalogue'), h('p', null, `${fmtInt(app.catalogue.n)} candidate datasets that could feed HYRAX, from the survey that planned it. Sizes, licences and access come from that survey; rows checked only by search are leads to verify. Where a candidate has been built, its sets are linked; where its data must still be recovered, the row says what it is waiting for. Nothing listed validates a particular ancient interaction.`)),
+      h('section', { class: 'sets-panel full', 'aria-label': 'Candidates' }, bar, waitBar, wrap),
     ),
   );
   update();

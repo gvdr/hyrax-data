@@ -37,12 +37,42 @@
 # sampling_score          mean of the available terms {link completeness, 1 - mean singleton share, 1 - max(0, rho)};
 #                         NA unless link completeness exists. tree_resource stages (no links) get phylo_score only.
 #
+# ---- partial scores as ranges, and the two weak ingredients (columns added at the end of quality.csv) -------------------
+# phylo_score / sampling_score keep the definitions above: NA when the key ingredient is missing, and they are NEVER filled by
+# anything below, so the headline numbers stay comparable with the original definition.
+# phylo_lo, phylo_hi, sampling_lo, sampling_hi   bounds of each score when its ingredient is missing: the missing term (the
+#     support term of the phylo score, the link-completeness term of the sampling score) is set to 0 and to 1 in the same mean
+#     formula as the score itself. When the score exists, lo = hi = score. tree_resource stages: sampling bounds are NA.
+# phylo_support_kind  posterior (support from a posterior / bootstrap, the phylo_score is defined) | alternative_trees (no
+#     posterior, but the weak support below exists, phylo_score_weak is defined) | none.
+# completeness_kind   incidence (link completeness from counts, sampling_score is defined) | refs_proxy (no counts, but the
+#     weak completeness below exists) | none.
+# withheld_reason     one plain-English phrase per missing ingredient, separated by " | " (NA when nothing is withheld).
+# phylo_score_weak, sampling_score_weak   the same formulas with the weak ingredient added. Equal to the score when the score
+#     exists; NA when neither the ingredient nor its weak substitute exists. Plot these as WEAK, never as the headline score.
+# row_alt_support, col_alt_support, weak_basis   the weak support per side and how the weak ingredients were computed.
+# * WEAK SUPPORT from alternative trees (label alternative_trees): a handful of published trees of the SAME tips (e.g. six
+#   trilobite trees, three BEAST analyses of the weevil tree), not a posterior. For a reference tree without posterior support
+#   the support of each of its clades is the fraction of the OTHER alternatives that contain the clade (rooted, root
+#   excluded; the reference itself is never counted, and a sample of a "three published analyses" posterior that is the
+#   reference itself is dropped). Alternatives are the other published trees of the stage with an identical tip set
+#   (stand-in and grafted/scaffold trees are never alternatives) and, for a posterior of three published analyses, its samples.
+#   With 2-6 trees the frequency takes few values and says little about the evidence: it is only ever used for the *_weak scores.
+# * WEAK COMPLETENESS from references (label refs_proxy): where no link carries n_networks or n_refs, the distinct references
+#   listed on a link (generic database labels dropped) are taken as the link's incidence samples and fed to the same Chao
+#   estimator. Required: >= 20% of the links list a reference, at least two distinct references in the stage, and an incidence
+#   that is not the same on every link; otherwise the estimator is undefined or saturated by construction (one reference
+#   on every link gives f1 = number of links, completeness ~ 0; the same several on every link gives completeness 1), which
+#   is dataset provenance, not per-link evidence. Only used for sampling_score_weak.
+#
 # ---- grafted and scaffold trees ----------------------------------------------------------------------------------------
 # The phylo score is computed on the PUBLISHED trees only. A tree listed in grafted.csv (`<tree>_grafted`, `*_scaffold`) is never
 # scored: its posterior holds random additions, so its clade frequencies would measure the randomisation, not the evidence. Taxa
 # that stand on such a tree, and taxa placed at a node (stem:/crown:/mrca:, drawn as a fan at that node) or without a tip, are
 # surrogates: they lower the phylo score exactly like unplaced taxa, so grafting a tree never raises its score. The basis text
-# states how many surrogates are grafted tips.
+# states how many surrogates are grafted tips. The genus-collapsed trees made by export.R (`<tree>_collapsed`, genus taxa placed by
+# mrca: turned into one tip each) are a display transformation of the published tree: this script does not see them, the genus taxa
+# stay node-placed surrogates here, and the score does not improve through them.
 #
 # ---- what is new: derived trees and unscored posteriors ----------------------------------------------------------------
 # QUALITY.md has no robustness component for a tree that is a stand-in or derived, so this script adds one:
@@ -54,7 +84,8 @@
 #   clade frequencies would measure the randomisation, not the evidence. Such a side has no support value, exactly like a
 #   single published tree.
 # * a tree that is itself a stand-in or derived (UPGMA on distances, a mega-phylogeny rescaled to Myr with one factor, a
-#   tree "STAND-IN built here", an extant-only or MCC-only tree; regex STANDIN_RE on trees.csv source + choice) gets
+#   tree "STAND-IN built here", an extant-only or MCC-only tree, a secondary-calibrated / secondary-dated tree (dates
+#   transferred from another study, e.g. congruification; GTDB-based bacterial trees); regex STANDIN_RE on trees.csv source + choice) gets
 #   `row_tree_penalty` / `col_tree_penalty`: the share of the side's taxa that sit on such a tree and are not already
 #   counted as surrogates. The penalty is added to the surrogate share in phylo_score (capped at 1) and its support, if
 #   any, is not scored. Family-level synthesis trees (Rainford / Open Tree of Life family trees carrying species, genera
@@ -72,7 +103,7 @@ MAX_SAMPLES <- 1000L
 MIN_COVERAGE <- 0.2                 # share of links that must carry an incidence for link completeness to be computed
 HASH_SEED <- 20261218L
 GENERIC_REFS <- c("globi", "fishbase", "sealifebase")   # database labels, not references (pacific_fish rule)
-STANDIN_RE <- "UPGMA|STAND-IN|Not an authors' dated tree|rescaled to Myr|extant[- ]only|MCC[- ]only"
+STANDIN_RE <- "UPGMA|STAND-IN|Not an authors' dated tree|rescaled to Myr|extant[- ]only|MCC[- ]only|(?i:secondary calibration|secondary-dated|congruif)"
 UNSCORED_POST_RE <- paste("random resolution", "resolution uncertainty only", "differ only", "calibration uncertainty only",
                           "calibration-draw", "re-draw the fossil", "re-resolve its polytomies", "^single published",
                           "^single tree", "^3 samples = the three published", sep = "|")
@@ -129,6 +160,25 @@ tree_support <- function(ref, postfile, n_samples, drop = character()) {
   list(sum = sum(hits) / used, nodes = nn, used = used, dropped = length(drop))
 }
 
+# Weak support: frequency of the reference's clades among `alts` (published alternative trees of the same tips). `selfs` = samples
+# of a published-analyses posterior that may contain the reference itself: the first one with the reference's topology is dropped.
+alt_tree_support <- function(ref, alts, selfs = list(), drop = character()) {
+  drop <- intersect(drop, ref$tip.label)
+  if (length(drop)) { keep <- setdiff(ref$tip.label, drop); if (length(keep) < 3) return(NULL); ref <- keep.tip(ref, keep) }
+  n <- Ntip(ref); nn <- ref$Nnode - 1L; if (nn < 1) return(NULL)
+  set.seed(HASH_SEED + n); h1 <- sample.int(2147483646L, n); h2 <- sample.int(2147483646L, n)
+  rs <- node_sums(ref, h1, h2, ref$tip.label); r1 <- rs$s1[-1]; r2 <- rs$s2[-1]
+  hit_of <- function(t) {
+    if (!setequal(t$tip.label, ref$tip.label)) t <- keep.tip(t, ref$tip.label)
+    s <- node_sums(t, h1, h2, ref$tip.label); k <- match(r1, s$s1); as.numeric(!is.na(k) & s$s2[k] == r2)
+  }
+  H <- lapply(c(alts, selfs), hit_of)
+  if (length(selfs)) { same <- which(vapply(H[length(alts) + seq_along(selfs)], function(h) all(h == 1), NA))
+                       if (length(same)) H[[length(alts) + same[1]]] <- NULL }
+  if (!length(H)) return(NULL)
+  list(sum = sum(Reduce(`+`, H)) / length(H), nodes = nn, n_alt = length(H))
+}
+
 ## ---------------------------------------------------------------- README counts (surrogates stated in the READMEs)
 num_last <- function(pat, txt) {   # last number inside the first match of `pat` (NA when absent)
   m <- regmatches(txt, regexpr(pat, txt, perl = TRUE)); if (!length(m)) return(NA_real_)
@@ -161,7 +211,9 @@ na_row <- function(id, kind) data.frame(
   row_surrogate_share = NA_real_, col_surrogate_share = NA_real_, row_tree_penalty = NA_real_, col_tree_penalty = NA_real_,
   polytomies_resolved = NA_real_, link_completeness = NA_real_, completeness_basis = NA_character_, n_sources = NA_real_,
   row_singleton_share = NA_real_, col_singleton_share = NA_real_, effort_degree_rho = NA_real_,
-  phylo_score = NA_real_, sampling_score = NA_real_, notes = NA_character_, basis = NA_character_, stringsAsFactors = FALSE)
+  phylo_score = NA_real_, sampling_score = NA_real_, notes = NA_character_, basis = NA_character_,
+  row_alt_support = NA_real_, col_alt_support = NA_real_, proxy_completeness = NA_real_, weak_basis = NA_character_,
+  phylo_reason = NA_character_, stringsAsFactors = FALSE)
 
 score_stage <- function(id) {
   d <- file.path(STAGED, id); ds <- rd(file.path(d, "dataset.csv")); kind <- ds$kind
@@ -203,9 +255,28 @@ score_stage <- function(id) {
     drop <- tx$tip[flag & !is.na(tx$tip) & tx$tree_id %in% trs$tree_id[i]]
     sup[[trs$tree_id[i]]] <- tree_support(ref, file.path(d, trs$posterior[i]), as.integer(trs$n_samples[i]), drop)
   }
-  pool <- function(ids) {
-    ids <- intersect(ids, names(sup)); nodes <- sum(vapply(sup[ids], `[[`, 1L, "nodes"))
-    if (nodes == 0) NA_real_ else sum(vapply(sup[ids], `[[`, 0, "sum")) / nodes
+  pool <- function(ids, from = sup) {
+    ids <- intersect(ids, names(from)); nodes <- sum(vapply(from[ids], `[[`, 1L, "nodes"))
+    if (nodes == 0) NA_real_ else sum(vapply(from[ids], `[[`, 0, "sum")) / nodes
+  }
+  ## ---- weak support: published alternative trees of the same tips (see header); only for trees without posterior support
+  altsup <- list(); weak_txt <- character()
+  pubs <- which(tclass %in% c("single", "derived", "posterior", "bootstrap"))
+  three <- has_post & grepl("^3 samples = the three published", pstxt, ignore.case = TRUE)
+  trcache <- list()
+  get_tr <- function(i) { k <- trs$tree_id[i]; if (is.null(trcache[[k]])) trcache[[k]] <<- read.tree(file.path(d, trs$file[i])); trcache[[k]] }
+  for (i in which((tclass == "single" | three) & tclass != "standin" & tclass != "graft")) {
+    ref <- get_tr(i); alts <- list()
+    for (j in setdiff(pubs, i)) {
+      if (!is.na(trs$n_tips[i]) && !is.na(trs$n_tips[j]) && trs$n_tips[i] != trs$n_tips[j]) next
+      tj <- get_tr(j); if (setequal(tj$tip.label, ref$tip.label)) alts[[length(alts) + 1L]] <- tj
+    }
+    selfs <- if (three[i] && as.integer(trs$n_samples[i]) <= 10L) {
+      s <- read.tree(gzfile(file.path(d, trs$posterior[i]))); if (inherits(s, "phylo")) s <- list(s)
+      Filter(function(t) setequal(t$tip.label, ref$tip.label), unclass(s)) } else list()
+    drop <- tx$tip[flag & !is.na(tx$tip) & tx$tree_id %in% trs$tree_id[i]]
+    r <- alt_tree_support(ref, alts, selfs, drop)
+    if (!is.null(r)) altsup[[trs$tree_id[i]]] <- r
   }
   side_info <- function(keys, label) {
     t <- tx[match(keys, tx$taxon), ]; n <- nrow(t); tid <- t$tree_id
@@ -219,12 +290,23 @@ score_stage <- function(id) {
            else list(row = side_info(rows, "side a"), col = side_info(cols, "side b"))
   rc <- if (is_tr || web) list(a = 0, b = 0, poly = readme_counts(id, character(), character())$poly) else readme_counts(id, rows, cols)
   drp <- function(x) if (x$dropped) sprintf("; %d surrogate tips pruned first", x$dropped) else ""
-  basis_s <- character()
+  basis_s <- character(); rsn <- list()
   for (s in names(sides)) {
     si <- sides[[s]]
     ids <- if (web) unique(unlist(lapply(sides, `[[`, "tree_ids"))) else si$tree_ids
     sv <- pool(ids)
     res[[paste0(s, "_tree_support")]] <- sv
+    res[[paste0(s, "_alt_support")]] <- if (is.na(sv)) pool(ids, altsup) else NA_real_
+    if (!is.na(res[[paste0(s, "_alt_support")]]))
+      weak_txt <- c(weak_txt, sprintf("%s support from %s: clade frequency among alternative published tree(s) of the same tips (weak, not a posterior)",
+                                      si$label, paste(sprintf("%s (%d alternatives)", intersect(ids, names(altsup)), vapply(altsup[intersect(ids, names(altsup))], `[[`, 1L, "n_alt")), collapse = ", ")))
+    if (is.na(sv)) rsn[[s]] <- if (!length(ids)) "no tree for the linked taxa: no support value"
+      else paste(unique(vapply(ids, function(tid) switch(tclass[[tid]],
+        single = "single published tree: no support value",
+        derived = if (three[match(tid, trs$tree_id)]) "only three published analyses of the tree, no posterior: no support value"
+                  else "samples only re-resolve or re-scale one tree: no support value",
+        standin = "stand-in tree: no support value", graft = "grafted tree is not scored: no support value",
+        "posterior has no scorable clades (all taxa are stand-ins): no support value"), "")), collapse = "; ")
     extra <- if (s == "row") rc$a else rc$b
     res[[paste0(s, "_surrogate_share")]] <- min(1, (si$flag + extra) / si$n)
     res[[paste0(s, "_tree_penalty")]] <- min(1, si$pen / si$n)
@@ -245,6 +327,10 @@ score_stage <- function(id) {
     if (!web || s == "row") basis_s <- c(basis_s, bs)
   }
   res$polytomies_resolved <- rc$poly
+  if (is.na(res$row_tree_support) && is.na(res$col_tree_support)) {
+    r <- unique(unlist(rsn))
+    res$phylo_reason <- if (grepl("^elefant_", id)) "tree of undocumented construction, no posterior: no support value" else paste(r, collapse = "; ")
+  }
   res$support_basis <- sprintf("%s. Support = mean posterior frequency of the reference tree's rooted clades (root excluded). Surrogates = tip-less (unplaced) or node-placed taxa, grafted or scaffold tips, non-exact name matches, AVOTREX grafts, README-stated merges and non-monophyletic groups (a %d, b %d).%s%s",
                                paste(basis_s, collapse = " | "), rc$a, rc$b,
                                if (length(derived)) sprintf(" Grafted and scaffold trees (%s) are not scored: the score uses the published trees only.", paste(derived, collapse = ", ")) else "",
@@ -283,7 +369,18 @@ score_stage <- function(id) {
       src <- if (any(!is.na(nw))) "networks (n_networks)" else "independent references (n_refs, else distinct listed refs when they differ between links; generic database labels such as Globi/FishBase dropped)"
       basis_c <- sprintf("incidence per link (a, b, layer, site) = %s; %.0f%% of %d links carry one (completeness over those)", src, 100 * coverage, nrow(kdt))
       res$n_sources <- if (nrow(all_refs)) uniqueN(all_refs[!ref %in% generic_ids]$ref) else NA_real_  # distinct listed refs (studies, not networks)
-    } else basis_c <- sprintf("no per-link source counts (only %.0f%% of %d links carry n_networks, n_refs or link-specific refs): link completeness not computable", 100 * coverage, nrow(kdt))
+    } else {
+      basis_c <- sprintf("no per-link source counts (only %.0f%% of %d links carry n_networks, n_refs or link-specific refs): link completeness not computable", 100 * coverage, nrow(kdt))
+      ## weak completeness: distinct listed references as incidence samples (see header); same Chao estimator
+      pinc <- data.table(lkey = lk$key, inc = fifelse(rl > 0, pmax(1, as.numeric(nuniq)), NA_real_))[, .(inc = if (all(is.na(inc))) NA_real_ else max(inc, na.rm = TRUE)), by = lkey]
+      pcov <- mean(!is.na(pinc$inc)); pv <- pinc$inc[!is.na(pinc$inc)]
+      nref <- uniqueN(all_refs[!ref %in% generic_ids]$ref)
+      if (pcov >= MIN_COVERAGE && nref >= 2 && length(unique(pv)) > 1) {
+        res$proxy_completeness <- chao(pv)
+        weak_txt <- c(weak_txt, sprintf("link completeness from listed references as incidence (%.0f%% of %d links list one, %d distinct references; weak)", 100 * pcov, nrow(pinc), nref))
+      } else if (pcov >= MIN_COVERAGE)
+        weak_txt <- c(weak_txt, sprintf("references proxy for link completeness not computable (%d distinct reference(s), incidence %s)", nref, if (length(unique(pv)) > 1) "varies" else "the same on every link: provenance, not per-link evidence"))
+    }
     if (nrow(all_refs)) {
       eff <- all_refs[, .(e = uniqueN(ref)), by = a]
       res$effort_degree_rho <- rho(as.vector(deg_r[eff$a]), eff$e)
@@ -299,6 +396,7 @@ score_stage <- function(id) {
     notes <- c(notes, sprintf("only %d listed reference(s) behind the links: link completeness is close to saturated or to zero by construction, read it with care.", res$n_sources))
   if (grepl("^elefant_", id)) notes <- c(notes, "ELEFANT input trees of undocumented construction and no posterior in the store: phylo not scored (viz/quality.R scored them approximately against BirdTree/PHYLACINE posteriors that are outside the store).")
   res$notes <- paste(notes, collapse = " ")
+  res$weak_basis <- if (length(weak_txt)) paste(weak_txt, collapse = " | ") else NA_character_
   res
 }
 
@@ -317,6 +415,22 @@ q$sampling_score <- with(q, mean_av(link_completeness, 1 - mean_av(row_singleton
                                     1 - pmax(0, effort_degree_rho)))
 no_phy <- is.na(q$row_tree_support) & is.na(q$col_tree_support); no_smp <- is.na(q$link_completeness)
 q$phylo_score[no_phy] <- NA; q$sampling_score[no_smp] <- NA
+# Ranges and weak scores. The missing term is set to 0 / 1 (or replaced by its weak substitute) in the same mean formula.
+surr <- with(q, 1 - mean_av(pmin(1, row_surrogate_share + row_tree_penalty), pmin(1, col_surrogate_share + col_tree_penalty)))
+smp_rest <- with(q, cbind(1 - mean_av(row_singleton_share, col_singleton_share), 1 - pmax(0, effort_degree_rho)))
+wsup <- mean_av(q$row_alt_support, q$col_alt_support)
+wsmp <- q$proxy_completeness
+q$phylo_lo <- ifelse(no_phy, mean_av(0, surr), q$phylo_score); q$phylo_hi <- ifelse(no_phy, mean_av(1, surr), q$phylo_score)
+q$sampling_lo <- ifelse(no_smp, mean_av(0, smp_rest), q$sampling_score); q$sampling_hi <- ifelse(no_smp, mean_av(1, smp_rest), q$sampling_score)
+q$sampling_lo[q$kind == "tree_resource"] <- NA; q$sampling_hi[q$kind == "tree_resource"] <- NA
+q$phylo_support_kind <- ifelse(!no_phy, "posterior", ifelse(!is.na(wsup), "alternative_trees", "none"))
+q$completeness_kind <- ifelse(!no_smp, "incidence", ifelse(!is.na(wsmp), "refs_proxy", "none"))
+q$phylo_score_weak <- ifelse(!no_phy, q$phylo_score, ifelse(!is.na(wsup), mean_av(wsup, surr), NA))
+q$sampling_score_weak <- ifelse(!no_smp, q$sampling_score, ifelse(!is.na(wsmp) & q$kind != "tree_resource", mean_av(wsmp, smp_rest), NA))
+q$withheld_reason <- vapply(seq_len(nrow(q)), function(i) {
+  r <- c(if (no_phy[i]) q$phylo_reason[i],
+         if (q$kind[i] == "tree_resource") "no links (tree resource)" else if (no_smp[i]) "links carry no counts")
+  if (length(r)) paste(r, collapse = " | ") else NA_character_ }, "")
 q$basis <- paste0(ifelse(no_phy, "phylo: not scored (no scored posterior on any side). ", "phylo: scored. "),
                   ifelse(q$kind == "tree_resource", "sampling: n/a (tree resource). ", ifelse(no_smp, "sampling: not scored (no per-link source counts). ", "sampling: scored. ")),
                   q$support_basis, " ", q$completeness_basis, ".")
@@ -324,8 +438,15 @@ q$notes <- trimws(paste(ifelse(is.na(q$notes), "", q$notes),
                         ifelse(no_phy, "phylo: no posterior or bootstrap sample of a published/derived tree, not scorable.", ""),
                         ifelse(no_smp & q$kind != "tree_resource", "sampling: no per-link source counts, not scorable.", "")))
 nc <- c("row_tree_support", "col_tree_support", "row_surrogate_share", "col_surrogate_share", "row_tree_penalty",
-        "col_tree_penalty", "link_completeness", "row_singleton_share", "col_singleton_share", "phylo_score", "sampling_score")
+        "col_tree_penalty", "link_completeness", "row_singleton_share", "col_singleton_share", "phylo_score", "sampling_score",
+        "phylo_lo", "phylo_hi", "sampling_lo", "sampling_hi", "phylo_score_weak", "sampling_score_weak", "row_alt_support", "col_alt_support")
 stopifnot(nrow(q) == length(ids), !anyDuplicated(q$dataset), all(is.na(unlist(q[nc])) | (unlist(q[nc]) >= 0 & unlist(q[nc]) <= 1)))
 for (n in c(nc, "effort_degree_rho")) q[[n]] <- round(q[[n]], 4)
+stopifnot(all(is.na(q$phylo_lo) | (q$phylo_lo <= q$phylo_hi + 1e-9)), all(is.na(q$sampling_lo) | (q$sampling_lo <= q$sampling_hi + 1e-9)),
+          all(is.na(q$phylo_score) | q$phylo_lo == q$phylo_score), all(is.na(q$sampling_score) | q$sampling_hi == q$sampling_score))
+# the original columns come first and are unchanged; the new columns are appended
+new_cols <- c("phylo_lo", "phylo_hi", "sampling_lo", "sampling_hi", "phylo_support_kind", "completeness_kind", "withheld_reason",
+              "phylo_score_weak", "sampling_score_weak", "row_alt_support", "col_alt_support", "weak_basis")
+q <- q[c(setdiff(names(q), c(new_cols, "proxy_completeness", "phylo_reason")), new_cols)]
 write.csv(q, OUT, row.names = FALSE, na = "NA", fileEncoding = "UTF-8")
 say("wrote", OUT, nrow(q), "rows")

@@ -28,7 +28,7 @@ CERTAINTY <- c("high", "medium", "low")
 # Fields a non-open stage may carry in index.json. Nothing else.
 META_FIELDS <- c("id", "catalogue_id", "title", "kind", "interaction", "sides", "region", "time_frame", "licence",
                  "redistribution", "open", "citation", "source_url", "counts", "quality", "layers", "evidence",
-                 "set", "download", "set_bytes", "download_bytes", "stand_in", "tree_provenance", "has_grafted", "tree_variants", "basis")
+                 "set", "download", "set_bytes", "download_bytes", "stand_in", "tree_provenance", "has_grafted", "tree_variants", "basis", "collapse_summary", "default_variant", "uses_trees", "used_by")
 PUBLISHABLE <- c("open", "unknown")                                # redistribution values whose data are exported
 BASIS <- c(open = "licence", unknown = "facts_no_licence", restricted = "restricted")
 NO_LICENCE_TEXT <- c("The source states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution.",
@@ -40,7 +40,7 @@ ELEFANT_DERIVED <- function(ids) ids[grepl("^elefant_", ids)  | ids %in% c("sym_
 # graft_tree_id + graft_tip + graft_method, else the taxon's first row of grafted.csv), or from nowhere (a node placement or
 # nothing). tip_source names which.
 GRAFT_METHODS <- c("taxonomic_addition", "pbdb_scaffold", "clade_tree_graft")
-TIP_SOURCES <- c("published", GRAFT_METHODS, "node_placed", "unplaced")
+TIP_SOURCES <- c("published", GRAFT_METHODS, "node_placed", "unplaced", "collapsed_genus")
 GRAFT_LIMIT <- 0.3        # graft fraction up to which grafted-tree sensitivity runs were measured usable (reconstruction/graft-analysis same-mask simulation)
 GRAFT_REASONS <- c(taxonomic_addition = "taxonomic addition (TACT), sensitivity only",
                    pbdb_scaffold = "PBDB taxon tree, not a phylogeny",
@@ -65,14 +65,18 @@ dir.create(OUT, recursive = TRUE)
 
 # ---- read the store ---------------------------------------------------------------------------------------------
 ids <- sort(list.files(STAGED))
+# tree_resource stages (kind tree_resource, the foss_tree_* stages): other sets are linked to them through uses_trees / used_by
+RESOURCE_IDS <- ids[vapply(ids, function(id) rd(file.path(STAGED, id, "dataset.csv"))$kind, "") == "tree_resource"]
 stopifnot(length(ids) > 0)
 quality <- fread("site/build/quality.csv", data.table = FALSE, encoding = "UTF-8")   # written by site/build/quality.R
 QUALITY_NUM <- c("row_tree_support", "col_tree_support", "row_surrogate_share", "col_surrogate_share",
                  "polytomies_resolved", "link_completeness", "n_sources", "row_singleton_share",
                  "col_singleton_share", "effort_degree_rho", "phylo_score", "sampling_score",
-                 "row_tree_penalty", "col_tree_penalty")           # new columns are appended: existing fields keep name and order
-QUALITY_IDX_TXT <- c("basis", "notes")                             # text kept in index.json quality, after the numbers
-QUALITY_TXT <- c(support_basis = "support_basis", completeness_basis = "completeness_basis", notes = "notes", basis = "basis")
+                 "row_tree_penalty", "col_tree_penalty",
+                 "phylo_lo", "phylo_hi", "sampling_lo", "sampling_hi", "phylo_score_weak", "sampling_score_weak",
+                 "row_alt_support", "col_alt_support")             # new columns are appended: existing fields keep name and order
+QUALITY_IDX_TXT <- c("basis", "notes", "phylo_support_kind", "completeness_kind", "withheld_reason", "weak_basis")   # text kept in index.json quality, after the numbers
+QUALITY_TXT <- c(support_basis = "support_basis", completeness_basis = "completeness_basis", notes = "notes", basis = "basis", weak_basis = "weak_basis")
 
 read_stage <- function(id) {
   d <- file.path(STAGED, id); f <- function(n) file.path(d, n)
@@ -85,6 +89,22 @@ read_stage <- function(id) {
   list(id = id, dir = d, ds = ds, taxa = rd(f("taxa.csv")), links = rd(f("links.csv")), trees = rd(f("trees.csv")),
        layers = if (file.exists(f("layers.csv"))) rd(f("layers.csv")) else NULL, grafted = gr,
        validation = if (file.exists(f("graft_validation.csv"))) rd(f("graft_validation.csv")) else NULL)
+}
+
+# A tree that taxa.csv names as a graft tree (graft_tree_id) but grafted.csv has no rows for (e.g. a pre-imputed Fish Tree of Life set)
+# is never typed published: its rows are made up from taxa.csv (taxon, graft tip, graft method) so that role, grafted tips and
+# provenance follow the taxa. The gap is reported on the console and by check.R (the zip's grafted.csv must list every grafted tree).
+augment_grafted <- function(st) {
+  tx <- st$taxa; if (!"graft_tree_id" %in% names(tx)) return(st)
+  gr <- st$grafted; have <- if (is.null(gr)) character() else unique(gr$tree_id)
+  w <- which(!is.na(tx$graft_tree_id) & !tx$graft_tree_id %in% have)
+  if (!length(w)) return(st)
+  meth <- if ("graft_method" %in% names(tx)) tx$graft_method[w] else rep(NA_character_, length(w))
+  stopifnot(tx$graft_tree_id[w] %in% st$trees$tree_id, meth %in% GRAFT_METHODS, !is.na(tx$graft_tip[w]))
+  add <- data.frame(taxon = tx$taxon[w], tree_id = tx$graft_tree_id[w], tip_label = tx$graft_tip[w], method = meth, stringsAsFactors = FALSE)
+  st$grafted <- as.data.frame(rbindlist(list(gr, add), fill = TRUE))
+  message("  note: grafted.csv of ", st$id, " has no rows for ", paste(unique(add$tree_id), collapse = ", "), " (", nrow(add), " taxa); rows made up from taxa.csv")
+  st
 }
 
 # Role of every tree of a stage (named by tree id): a tree listed in grafted.csv is a scaffold (it carries pbdb_scaffold tips and is not
@@ -121,7 +141,159 @@ tip_source <- function(st, gl) {
   tx <- st$taxa
   pub <- !is.na(tx$tree_id) & !is.na(tx$tip)
   node <- !is.na(tx$placement) & !tx$placement %in% c("tip", "unplaced")
-  ifelse(pub, "published", ifelse(!is.na(gl$tree), gl$method, ifelse(node, "node_placed", "unplaced")))
+  col <- tx$taxon %in% st$collapse$taxa
+  ifelse(pub, "published", ifelse(!is.na(gl$tree), gl$method, ifelse(col, "collapsed_genus", ifelse(node, "node_placed", "unplaced"))))
+}
+
+# ---- genus-collapsed variant --------------------------------------------------------------------------------------------
+# A display/export transformation of a PUBLISHED tree, not imputation. A taxon of rank genus without a tip, placed by mrca:/crown:
+# over congeners (or stem: of the single congener), is a node of the tree: its anchor species become empty columns of an interaction
+# matrix. Where the anchor tips are all the congeners of that genus in the tree, carry no taxon of their own and form a monophyletic
+# group, the genus clade is replaced by ONE tip named for the taxon, attached at the clade's stem node (branch running to the
+# present for an extant taxon, to age_ma for a fossil): the genus-level collapse convention of rtrees (Li 2023, Ecography,
+# doi:10.1111/ecog.06643) and V.PhyloMaker (Jin & Qian 2019, Ecography, doi:10.1111/ecog.04434). Anything else stays a fan at its
+# node, with the reason recorded. The collapsed tree is `<tree>_collapsed`; a posterior is collapsed sample by sample.
+tip_genus <- function(x) sub("[_ ].*$", "", x)
+# Per node of tr: tips below it, and the smallest and largest genus code among them (code > 0: a genus of interest; code < 0: a tip of
+# no interest, one code per tip, so any node holding such a tip is impure).
+clade_stats <- function(tr, code) {
+  n <- Ntip(tr); nn <- tr$Nnode
+  e <- tr$edge[ape::postorder(tr), , drop = FALSE]; p <- e[, 1]; ch <- e[, 2]
+  cnt <- c(rep(1L, n), integer(nn)); mn <- c(code, rep(Inf, nn)); mx <- c(code, rep(-Inf, nn))
+  for (i in seq_along(p)) { a <- p[i]; b <- ch[i]; cnt[a] <- cnt[a] + cnt[b]
+    if (mn[b] < mn[a]) mn[a] <- mn[b]; if (mx[b] > mx[a]) mx[a] <- mx[b] }
+  list(cnt = cnt, mn = mn, mx = mx)
+}
+# Node holding exactly the tips of genus g (size[g] tips): NA when the genus is not monophyletic in tr.
+genus_nodes <- function(tr, code, size) {
+  s <- clade_stats(tr, code)
+  vapply(seq_along(size), function(g) { w <- which(s$mn == g & s$mx == g); if (!length(w)) return(NA_integer_)
+    v <- w[which.max(s$cnt[w])]; if (s$cnt[v] == size[g]) as.integer(v) else NA_integer_ }, 1L)
+}
+# Replace each genus clade (tip labels G[[k]], monophyletic in tr) by one tip `label[k]` on the clade's stem: the tip kept is the
+# youngest of the clade, so the branch from the stem node runs to the present; a fossil (age > 0) ends at age Myr before the
+# present (the oldest tip of tr, ultrametric trees only).
+collapse_tree <- function(tr, G, label, age) {
+  n <- Ntip(tr); dep <- node.depth.edgelength(tr)
+  rep1 <- vapply(G, function(g) g[which.max(dep[match(g, tr$tip.label)])], "")
+  drop <- setdiff(unlist(G), rep1)
+  out <- if (length(drop)) drop.tip(tr, drop) else tr
+  out$tip.label[match(rep1, out$tip.label)] <- label
+  if (any(age > 0)) { P <- max(dep[seq_len(n)]); d2 <- node.depth.edgelength(out)
+    for (k in which(age > 0)) { ei <- which(out$edge[, 2] == match(label[k], out$tip.label))
+      out$edge.length[ei] <- (P - age[k]) - d2[out$edge[ei, 1]] } }
+  out
+}
+is_ultra <- function(tr) { d <- node.depth.edgelength(tr)[seq_len(Ntip(tr))]; (max(d) - min(d)) <= 1e-4 * max(max(d), 1e-9) + 1e-9 }
+safe_label <- function(x) gsub("[][ (),:;'\"]", "_", x)
+count_obj <- function(x) { tb <- table(x); v <- as.list(as.integer(tb)); names(v) <- as.character(names(tb)); if (!length(v)) names(v) <- character(); v[order(names(v), method = "radix")] }
+
+# Decide, for every genus-rank taxon without a tip and with a node placement, whether its genus clade is collapsed; build the
+# collapsed tree of every tree that has a collapsed genus (and its posterior). Returns:
+#   taxa, label, tree: the collapsed taxa, their tip label and the id of their collapsed tree;
+#   audit: one row per candidate (tree, taxon, genus, outcome collapsed/fan, reason, n_anchor_tips, anchor_tips);
+#   trees: data.frame of trees.csv rows for the collapsed trees (src_file/src_posterior are files in tempdir);
+#   info: per collapsed tree, the summary of the JSON `collapse` object; summary: counts for the index.
+compute_collapse <- function(st) {
+  none <- list(taxa = character(), label = character(), tree = character(), audit = NULL, trees = NULL, info = list(),
+               summary = list(genera_collapsed = 0L, genera_fan = 0L, anchor_tips_removed = 0L, fan_reasons = count_obj(character())))
+  tx <- st$taxa; trs <- st$trees; roles <- tree_roles(st)
+  pubids <- names(roles)[roles == "published"]
+  p <- ifelse(is.na(tx$placement), "", tx$placement)
+  anc <- regmatches(p, regexec("^(mrca|crown|stem):(.*)$", p))
+  has_tip <- !is.na(tx$tree_id) & !is.na(tx$tip)
+  cand <- which(tx$rank %in% "genus" & !has_tip & lengths(anc) == 3L)
+  if (!length(cand)) return(none)
+  gl <- taxon_graft(st); age <- num(tx$age_ma); age[is.na(age)] <- 0
+  cache <- new.env()
+  get_tree <- function(id) { if (is.null(cache[[id]])) { t <- read.tree(file.path(st$dir, trs$file[match(id, trs$tree_id)])); t$node.label <- NULL
+      d <- node.depth.edgelength(t); cache[[id]] <- list(tr = t, dep = d, ultra = is_ultra(t), taken = tx$tip[!is.na(tx$tree_id) & tx$tree_id == id & !is.na(tx$tip)]) }
+    cache[[id]] }
+  res <- vector("list", length(cand))   # per candidate: list(tree, taxon, genus, G, reason)
+  for (j in seq_along(cand)) {
+    i <- cand[j]; a <- anc[[i]]; tips <- strsplit(a[3], ",", fixed = TRUE)[[1]]
+    g <- tip_genus(if (!is.na(tx$resolved[i])) tx$resolved[i] else tx$taxon[i])
+    pt <- if ("placement_tree" %in% names(tx)) tx$placement_tree[i] else NA_character_
+    if (is.na(pt)) for (id in pubids) if (all(tips %in% get_tree(id)$tr$tip.label)) { pt <- id; break }
+    r <- list(tree = pt, taxon = tx$taxon[i], genus = g, G = character(), reason = NA_character_)
+    fail <- function(why) { r$reason <<- why; NULL }
+    if (is.na(pt) || !pt %in% pubids) fail("placement tree is not a published tree of the set")
+    else if (!is.na(gl$tree[i])) fail("taxon has a graft tip")
+    else {
+      T0 <- get_tree(pt); lab <- T0$tr$tip.label; r$G <- lab[tip_genus(lab) == g]
+      if (!all(tips %in% lab)) fail("anchor tips are not tips of the tree")
+      else if (!all(tip_genus(tips) == g)) fail("anchor tips are not congeners of the genus")
+      else if (a[2] == "stem" && length(r$G) > 1L) fail("stem placement on a genus with several tips")
+      else if (any(r$G %in% T0$taken)) fail("anchor tips carry taxa of their own")
+    }
+    res[[j]] <- r
+  }
+  tid <- vapply(res, function(r) r$tree, ""); tid[is.na(tid)] <- ""
+  key <- paste(tid, vapply(res, `[[`, "", "genus"))
+  for (j in seq_along(res)) if (is.na(res[[j]]$reason) && sum(key == key[j]) > 1L) res[[j]]$reason <- "several taxa on one genus"
+  spec <- list()
+  for (id in unique(tid[vapply(res, function(r) is.na(r$reason), TRUE)])) {
+    T0 <- get_tree(id); js <- which(tid == id & vapply(res, function(r) is.na(r$reason), TRUE)); tr <- T0$tr
+    code <- -seq_len(Ntip(tr)); size <- integer(length(js))
+    for (k in seq_along(js)) { G <- res[[js[k]]]$G; code[match(G, tr$tip.label)] <- k; size[k] <- length(G) }
+    nodes <- genus_nodes(tr, code, size); root <- Ntip(tr) + 1L
+    for (k in seq_along(js)) { r <- res[[js[k]]]; v <- nodes[k]; i <- cand[js[k]]
+      why <- if (is.na(v)) "genus is not monophyletic in the tree" else if (v == root) "genus is the whole tree" else NA_character_
+      if (is.na(why)) { lab <- safe_label(r$taxon)
+        if (lab %in% setdiff(tr$tip.label, r$G)) why <- "tip label clashes with a tree tip"
+        else if (age[i] > 0) { if (!T0$ultra) why <- "fossil genus on a non-ultrametric tree"
+          else { par <- tr$edge[match(v, tr$edge[, 2]), 1]; if (max(T0$dep[seq_len(Ntip(tr))]) - age[i] <= T0$dep[par]) why <- "fossil age is older than the stem node" } } }
+      res[[js[k]]]$reason <- why }
+  }
+  ok <- vapply(res, function(r) is.na(r$reason), TRUE)
+  audit <- data.frame(tree = tid, taxon = vapply(res, `[[`, "", "taxon"), genus = vapply(res, `[[`, "", "genus"),
+                      outcome = ifelse(ok, "collapsed", "fan"), reason = ifelse(ok, "monophyletic genus, anchor tips carry no taxon", vapply(res, function(r) r$reason, "")),
+                      n_anchor_tips = vapply(res, function(r) length(r$G), 0L), anchor_tips = vapply(res, function(r) paste(r$G, collapse = ";"), ""),
+                      stringsAsFactors = FALSE)
+  audit <- audit[order(audit$tree, audit$taxon, method = "radix"), ]; rownames(audit) <- NULL
+  out <- list(taxa = character(), label = character(), tree = character(), audit = audit, trees = NULL, info = list(),
+              summary = list(genera_collapsed = sum(audit$outcome == "collapsed"), genera_fan = sum(audit$outcome == "fan"),
+                             anchor_tips_removed = sum(audit$n_anchor_tips[audit$outcome == "collapsed"]),
+                             fan_reasons = count_obj(audit$reason[audit$outcome == "fan"])))
+  tmp <- file.path(tempdir(), "collapsed", st$id); dir.create(tmp, recursive = TRUE, showWarnings = FALSE)
+  rows <- list()
+  for (id in unique(tid[ok])) {
+    js <- which(ok & tid == id); b <- match(id, trs$tree_id); cid <- paste0(id, "_collapsed"); tr <- get_tree(id)$tr
+    G <- lapply(res[js], `[[`, "G"); lab <- safe_label(vapply(res[js], `[[`, "", "taxon")); ag <- age[cand[js]]
+    ct <- collapse_tree(tr, G, lab, ag)
+    f <- file.path(tmp, paste0(cid, ".tre")); write.tree(ct, f, digits = 8)
+    post <- NA_character_; kept <- 0L; skipped <- 0L; total <- 0L; pf <- NA_character_
+    if (!is.na(trs$posterior[b])) {
+      pf <- file.path(tmp, paste0(cid, ".posterior.tre.gz")); total <- as.integer(trs$n_samples[b])
+      code <- -seq_len(Ntip(tr)); size <- lengths(G); for (k in seq_along(G)) code[match(G[[k]], tr$tip.label)] <- k
+      con <- gzfile(file.path(st$dir, trs$posterior[b]), "rt")
+      oc <- gzfile(pf, "wb"); lines <- character()
+      repeat { l <- readLines(con, n = 50); if (!length(l)) break; l <- l[nzchar(l)]; if (!length(l)) next
+        tt <- read.tree(text = l); if (inherits(tt, "phylo")) tt <- list(tt)
+        for (s in tt) {
+          if (!setequal(s$tip.label, tr$tip.label)) s <- keep.tip(s, tr$tip.label)
+          cs <- code[match(s$tip.label, tr$tip.label)]
+          if (anyNA(genus_nodes(s, cs, size))) { skipped <- skipped + 1L; next }
+          lines <- c(lines, write.tree(collapse_tree(s, G, lab, ag), digits = 8)); kept <- kept + 1L }
+        if (length(lines) >= 200) { writeLines(lines, oc); lines <- character() } }
+      if (length(lines)) writeLines(lines, oc); close(oc); close(con)
+      if (kept == 0L) { unlink(pf); pf <- NA_character_ }
+    }
+    fans <- audit$reason[audit$tree == id & audit$outcome == "fan"]
+    out$info[[cid]] <- list(genera_collapsed = length(js), genera_fan = length(fans), anchor_tips_removed = sum(lengths(G)),
+                            fan_reasons = count_obj(fans), samples_base = total, samples_kept = kept, samples_skipped = skipped)
+    rows[[length(rows) + 1]] <- data.frame(tree_id = cid, file = file.path("trees", paste0(cid, ".tre")), clade = trs$clade[b],
+      source = paste0("HYRAX export: published tree `", id, "` cut at genus (", length(js), " genus clades, ", sum(lengths(G)), " anchor tips, replaced by one tip each on the clade's stem; no taxon added, nothing imputed)"),
+      choice = paste0("genus-level view of `", id, "`: the reference tree with every monophyletic genus whose tips carry no taxon of their own as one tip named for the genus taxon; other genera keep their tips (rtrees / V.PhyloMaker genus convention)"),
+      n_tips = Ntip(ct), ultrametric = toupper(as.character(is_ultra(ct))), root_age_ma = trs$root_age_ma[b],
+      posterior = if (is.na(pf)) NA_character_ else file.path("trees", paste0(cid, ".posterior.tre.gz")), n_samples = as.character(kept),
+      posterior_source = if (is.na(pf)) paste0("none", if (total > 0) paste0(": no sample of the ", total, " base posterior samples has every collapsed genus monophyletic") else ": the base tree has no posterior")
+                         else paste0(kept, " of the ", total, " posterior samples of `", id, "` with the same genus collapse applied to each; ", skipped, " samples skipped because a collapsed genus is not monophyletic in them"),
+      src_file = f, src_posterior = pf, stringsAsFactors = FALSE)
+    out$taxa <- c(out$taxa, tx$taxon[cand[js]]); out$label <- c(out$label, lab); out$tree <- c(out$tree, rep(cid, length(js)))
+  }
+  out$trees <- rows
+  out
 }
 
 # Tree variants offered to the user: published (the source's trees), collapsed (trees whose id ends `_collapsed`: taxa collapsed to a
@@ -145,7 +317,9 @@ variants_of_stage <- function(st) {
       if (k %in% c("published", "collapsed")) return(0)
       g <- sum(tx$side == s & !pub & tx$taxon %in% gt); d <- g + sum(tx$side == s & pub)
       if (d == 0) NA_real_ else round(g / d, 4) })
-    out[[length(out) + 1]] <- list(variant = k, tree_ids = arr(ids), graft_fraction_by_side = frac)
+    e <- list(variant = k, tree_ids = arr(ids), graft_fraction_by_side = frac)
+    if (k == "collapsed") e[c("genera_collapsed", "anchor_tips_removed")] <- st$collapse$summary[c("genera_collapsed", "anchor_tips_removed")]
+    out[[length(out) + 1]] <- e
   }
   I(out)
 }
@@ -161,7 +335,8 @@ STANDIN_REASONS <- list(
   c("Del Risco", "family-level synthesis tree (Open Tree of Life, Del Risco et al. 2024) carrying taxa below family on family stems"),
   c("extant[- ]only|MCC[- ]only", "extant-only or consensus-only stand-in tree"),
   c("re-dated|dated with ape::chronos", "topology re-dated here (chronos) on chosen calibrations, not the authors' dating"),
-  c("read from the drawing|vector PDF", "tree reconstructed here from a published figure"))
+  c("read from the drawing|vector PDF", "tree reconstructed here from a published figure"),
+  c("secondary calibrations", "secondary-dated tree (topology from a taxonomy or supertree, ages from secondary calibrations; deep nodes highly uncertain)"))
 # Grafted, scaffold and clade-grafted trees are listed too (reasons GRAFT_REASONS for the methods their grafted.csv rows use).
 stand_in_trees <- function(st) {
   tr <- st$trees; gr <- st$grafted
@@ -195,8 +370,16 @@ layer_table <- function(st) {
   base
 }
 
+# tree_resource stages a stage draws on: the resource's stage id named in the text of its trees.csv (tree id, clade, source, choice,
+# posterior_source); a resource never uses itself. Sorted; only stages that exist (RESOURCE_IDS).
+uses_trees <- function(st) {
+  tt <- paste(unlist(st$store_trees[intersect(c("tree_id", "clade", "source", "choice", "posterior_source"), names(st$store_trees))]), collapse = " ")
+  r <- setdiff(RESOURCE_IDS[vapply(RESOURCE_IDS, grepl, TRUE, x = tt, fixed = TRUE)], st$id)
+  sort(r, method = "radix")
+}
+
 metadata_entry <- function(st) {
-  ds <- st$ds; tx <- st$taxa; lk <- st$links; tr <- st$trees
+  ds <- st$ds; tx <- st$taxa; lk <- st$links; tr <- st$store_trees
   lt <- layer_table(st)
   tip_placed <- !is.na(tx$tree_id) & !is.na(tx$tip)
   placed <- !is.na(tx$placement) & tx$placement != "unplaced"
@@ -222,7 +405,9 @@ metadata_entry <- function(st) {
       list(layer = lt$layer[i], age_ma = lt$age_ma[i], age_min_ma = lt$age_min_ma[i], age_max_ma = lt$age_max_ma[i],
            n_links = as.integer(ln[[lt$layer[i]]]))),
     evidence = obj(ev), stand_in = stand_in_trees(st), tree_provenance = prov, has_grafted = !is.null(st$grafted),
-    tree_variants = variants_of_stage(st))
+    uses_trees = arr(uses_trees(st)),
+    tree_variants = variants_of_stage(st), collapse_summary = st$collapse$summary,
+    default_variant = if (any(grepl("_collapsed$", st$trees$tree_id))) "collapsed" else "published")   # a collapsed tree exists only if it removes at least one anchor-only tip
 }
 
 # ---- per-set file (open stages only) -----------------------------------------------------------------------------
@@ -230,10 +415,10 @@ metadata_entry <- function(st) {
 # tests: columns <metric>_median with <metric>_q25 / <metric>_q75) and long tables (metric, median, q25 or iqr_lo, q75 or iqr_hi)
 # both read; the n is n_replicates (or n). Rows carrying a graft_tree_id / tree_id column count for that tree only, rows without
 # one for every grafted or scaffold tree of the stage. `test` and `variant` are passed on when the table has them.
-validation_summary <- function(v, tid) {
+validation_summary <- function(v, tid, strict = FALSE) {
   if (is.null(v) || !nrow(v)) return(I(list()))
   tc <- intersect(c("graft_tree_id", "tree_id"), names(v))
-  if (length(tc)) v <- v[is.na(v[[tc[1]]]) | v[[tc[1]]] == tid, , drop = FALSE]
+  if (length(tc)) v <- v[(!strict & is.na(v[[tc[1]]])) | v[[tc[1]]] %in% tid, , drop = FALSE]
   col <- function(nm) if (nm %in% names(v)) num(v[[nm]]) else rep(NA_real_, nrow(v))
   n <- if ("n_replicates" %in% names(v)) col("n_replicates") else col("n")
   rk <- if ("rank" %in% names(v)) v$rank else rep(NA_character_, nrow(v))
@@ -250,6 +435,15 @@ validation_summary <- function(v, tid) {
     for (x in intersect(c("test", "variant"), names(v))) e[[x]] <- v[[x]][i]
     out[[length(out) + 1]] <- e
   }
+  # a row with no metric at all (no hold-out group large enough: n_replicates 0) is kept as a "not_testable" entry, so the tree
+  # shows that validation was attempted and could not be run
+  has_metric <- if ("metric" %in% names(v)) rep(TRUE, nrow(v)) else
+    Reduce(`|`, lapply(metrics, function(m) !is.na(col(paste0(m, "_median")))), rep(FALSE, nrow(v)))
+  for (i in which(!has_metric)) {
+    e <- list(metric = "not_testable", rank = rk[i], median = NA_real_, iqr_lo = NA_real_, iqr_hi = NA_real_, n = if (is.na(n[i])) 0L else as.integer(n[i]))
+    for (x in intersect(c("test", "variant"), names(v))) e[[x]] <- v[[x]][i]
+    out[[length(out) + 1]] <- e
+  }
   I(out)
 }
 
@@ -258,16 +452,22 @@ validation_summary <- function(v, tid) {
 # sit on the scaffold, else null. grafted_tips: tips (0-based) listed in grafted.csv that are not tips of a published tree.
 add_graft_fields <- function(st, trees) {
   roles <- tree_roles(st); tid <- vapply(trees, `[[`, "", "id"); tips_of <- setNames(lapply(trees, `[[`, "tips"), tid)
-  pub_labels <- unique(unlist(tips_of[roles[tid] == "published"]))
+  coll <- grepl("_collapsed$", tid)
+  pub_labels <- unique(unlist(tips_of[roles[tid] == "published" & !coll]))
   for (k in seq_along(trees)) {
     r <- roles[[tid[k]]]; base <- NA_character_
+    trees[[k]]$variant <- unname(variant_of(st)[[tid[k]]])
+    if (coll[k]) { b <- sub("_collapsed$", "", tid[k]); if (b %in% tid) base <- b; trees[[k]]$base <- base; trees[[k]]$collapse <- st$collapse$info[[tid[k]]]; trees[[k]]$role <- r; next }
     if (r == "grafted") { b <- sub("_grafted$", "", tid[k]); if (b != tid[k] && b %in% tid) base <- b }
     if (r == "scaffold") {
-      cand <- tid[roles[tid] == "published" & vapply(tips_of, function(x) all(x %in% tips_of[[k]]), TRUE)]
+      cand <- tid[roles[tid] == "published" & !coll & vapply(tips_of, function(x) all(x %in% tips_of[[k]]), TRUE)]
       if (length(cand)) base <- cand[which.max(lengths(tips_of[cand]))]
     }
     trees[[k]]$role <- r; trees[[k]]$base <- base
-    if (r == "published") next
+    if (r == "published") {      # a published tree validated on its own (graft_validation.csv rows naming it), e.g. leave-one-out calibrated nodes
+      tc <- intersect(c("graft_tree_id", "tree_id"), names(st$validation))
+      if (length(tc) && any(st$validation[[tc[1]]] %in% tid[k])) trees[[k]]$validation <- validation_summary(st$validation, tid[k], strict = TRUE)
+      next }
     g <- st$grafted[st$grafted$tree_id == tid[k], , drop = FALSE]
     j <- match(g$tip_label, tips_of[[k]]); stopifnot(!anyNA(j))
     keep <- which(!g$tip_label %in% pub_labels); keep <- keep[order(j[keep])]
@@ -279,12 +479,12 @@ add_graft_fields <- function(st, trees) {
 
 tree_entry <- function(st, i) {
   tr <- st$trees[i, ]
-  t <- read.tree(file.path(st$dir, tr$file)); t$node.label <- NULL
+  t <- read.tree(if (!is.na(tr$src_file)) tr$src_file else file.path(st$dir, tr$file)); t$node.label <- NULL
   nw <- write.tree(t, digits = 6)
   tips <- read.tree(text = nw)$tip.label               # tips numbered in order of appearance in the Newick
   post <- NULL
   if (!is.na(tr$posterior)) {
-    bytes <- file.size(file.path(st$dir, tr$posterior))
+    bytes <- file.size(if (!is.na(tr$src_posterior)) tr$src_posterior else file.path(st$dir, tr$posterior))
     post <- list(n_samples = as.integer(tr$n_samples), source = tr$posterior_source, file = tr$posterior,
                  bytes = bytes, in_download = bytes <= MAX_POSTERIOR)
   }
@@ -311,6 +511,11 @@ set_json <- function(st, meta) {
   gti <- match(gl$tree, tree_ids); gtipi <- rep(NA_integer_, nrow(tx))
   for (k in seq_along(tree_ids)) { w <- which(gti == k); gtipi[w] <- match(gl$tip[w], tips_of[[k]]) }
   stopifnot(!any(!is.na(gl$tree) & (is.na(gti) | is.na(gtipi))))
+  # collapsed tip: tree index and tip index of the one-tip genus a collapsed genus taxon sits on (tree/tip stay as they are)
+  ci <- match(tx$taxon, st$collapse$taxa)
+  cti <- match(st$collapse$tree[ci], tree_ids); ctipi <- rep(NA_integer_, nrow(tx))
+  for (k in seq_along(tree_ids)) { w <- which(cti == k); ctipi[w] <- match(st$collapse$label[ci[w]], tips_of[[k]]) }
+  stopifnot(!any(!is.na(ci) & (is.na(cti) | is.na(ctipi))), !any(!is.na(ci) & placed))
   # A fossil-only tree pruned from a larger dated tree can reach the store ultrametric with its tips at age 0 and
   # root_age_ma = the root-to-tip height, while its taxa carry fossil ages (Messel, Quercy, Chengjiang). The site
   # draws a tip at root_age_ma - depth, so the tips would sit at 0 Ma. Where every dated tip taxon is a fossil
@@ -325,17 +530,20 @@ set_json <- function(st, meta) {
     shift <- mean(tx_age[w] - (tk$root_age_ma - dep))
     if (abs(shift) > 0.005 * mean(tx_age[w])) trees[[k]]$root_age_ma <- tk$root_age_ma + shift
   }
+  for (k in which(vapply(trees, function(t) grepl("_collapsed$", t$id), TRUE)))   # a collapsed tree keeps the calendar root of its base
+    trees[[k]]$root_age_ma <- trees[[match(trees[[k]]$base, tree_ids)]]$root_age_ma
   # taxon order: tip-placed first by (tree, tip, key), then the rest by (side, key)
   o <- c(which(placed)[ord(ti[placed], tipi[placed], tx$taxon[placed])],
          which(!placed)[ord(tx$side[!placed], tx$taxon[!placed])])
-  tx <- tx[o, , drop = FALSE]; ti <- ti[o]; tipi <- tipi[o]; gti <- gti[o]; gtipi <- gtipi[o]; src <- src[o]
+  tx <- tx[o, , drop = FALSE]; ti <- ti[o]; tipi <- tipi[o]; gti <- gti[o]; gtipi <- gtipi[o]; src <- src[o]; cti <- cti[o]; ctipi <- ctipi[o]
   idx <- setNames(seq_len(nrow(tx)) - 1L, tx$taxon)
   lt <- layer_table(st)
   taxa <- list(taxon = arr(tx$taxon), name = arr(tx$name), resolved = arr(tx$resolved), side = arr(tx$side),
                rank = arr(tx$rank), status = arr(tx$status), age_ma = arr(num(tx$age_ma)),
                tree = arr(ifelse(is.na(ti), -1L, ti - 1L)), tip = arr(ifelse(is.na(tipi), -1L, tipi - 1L)),
                placement = arr(tx$placement), graft_tree = arr(ifelse(is.na(gti), -1L, gti - 1L)),
-               graft_tip = arr(ifelse(is.na(gtipi), -1L, gtipi - 1L)), tip_source = arr(src))
+               graft_tip = arr(ifelse(is.na(gtipi), -1L, gtipi - 1L)), tip_source = arr(src),
+               collapsed_tree = arr(ifelse(is.na(cti), -1L, cti - 1L)), collapsed_tip = arr(ifelse(is.na(ctipi), -1L, ctipi - 1L)))
   if (nrow(lt) > 1) taxa$layers <- lapply(strsplit(ifelse(is.na(tx$layers), "", tx$layers), ";", fixed = TRUE),
                                           function(l) I(match(l, lt$layer) - 1L))
   # links, sorted by (a, b, layer, evidence, interaction); a and b are indices into taxa
@@ -371,6 +579,12 @@ tips_table <- function(st, tr) {
   pub_tax <- setNames(tx$taxon[pub], tx$tip[pub]); pub_tax <- pub_tax[!duplicated(names(pub_tax))]
   g <- if (is.null(gr)) gr else gr[gr$tree_id == tr$id, , drop = FALSE]
   lab <- tr$tips; m <- if (is.null(g)) rep(NA_integer_, length(lab)) else match(lab, g$tip_label)
+  if (grepl("_collapsed$", tr$id)) {                      # genus-collapsed tree: a tip is a published tip or a collapsed genus
+    cl <- st$collapse; k <- match(lab, cl$label); a <- cl$audit[match(cl$taxa[k], cl$audit$taxon), ]
+    return(data.frame(tip = lab, tip_source = ifelse(is.na(k), "published", "collapsed_genus"), taxon = ifelse(is.na(k), unname(pub_tax[lab]), cl$taxa[k]),
+                      anchor = ifelse(is.na(k), NA_character_, paste0("genus clade of ", a$n_anchor_tips, " congener tips: ", a$anchor_tips)),
+                      anchor_rank = ifelse(is.na(k), NA_character_, "genus"), source = NA_character_, n_samples = NA_character_, seed = NA_character_, stringsAsFactors = FALSE))
+  }
   gv <- function(col) if (is.null(g) || !col %in% names(g)) rep(NA_character_, length(lab)) else g[[col]][m]
   data.frame(tip = lab, tip_source = ifelse(is.na(m), "published", gv("method")),
              taxon = ifelse(is.na(m), unname(pub_tax[lab]), gv("taxon")), anchor = gv("anchor"), anchor_rank = gv("anchor_rank"),
@@ -397,6 +611,9 @@ which_tree_md <- function(st, meta, trees) {
     if (length(m)) { if (!m[2] %in% tags) next; ln <- m[3] }
     if (identical(ln, "{{validation}}")) { out <- c(out, val); next }
     ln <- gsub("{{id}}", st$id, ln, fixed = TRUE); ln <- gsub("{{title}}", st$ds$title, ln, fixed = TRUE)
+    cs <- meta$collapse_summary
+    ln <- gsub("{{collapse}}", sprintf("%d genera collapsed to one tip (%d anchor tips replaced), %d genera left as fans%s", cs$genera_collapsed, cs$anchor_tips_removed, cs$genera_fan,
+               if (length(cs$fan_reasons)) paste0(" (", paste(sprintf("%d: %s", unlist(cs$fan_reasons), names(cs$fan_reasons)), collapse = "; "), ")") else ""), ln, fixed = TRUE)
     for (v in vs) {
       ln <- gsub(paste0("{{ids:", v$variant, "}}"), paste0("`", paste(v$tree_ids, collapse = "`, `"), "`"), ln, fixed = TRUE)
       f <- unlist(v$graft_fraction_by_side)
@@ -415,6 +632,10 @@ zip_set <- function(st, meta, trees) {
   ds <- st$ds
   tmp <- file.path(tempdir(), "zip", st$id); unlink(tmp, recursive = TRUE); dir.create(tmp, recursive = TRUE)
   files <- list.files(st$dir, recursive = TRUE)
+  synth <- c(setNames(st$trees$src_file, st$trees$file), setNames(st$trees$src_posterior, st$trees$posterior))   # collapsed trees: files made by this script
+  synth <- synth[!is.na(synth) & !is.na(names(synth))]
+  stopifnot(!any(names(synth) %in% files)); files <- c(files, names(synth))
+  srcpath <- function(f) if (f %in% names(synth)) synth[[f]] else file.path(st$dir, f)
   omitted <- do.call(rbind, lapply(trees, function(t) if (!is.null(t$posterior) && !t$posterior$in_download)
     data.frame(file = t$posterior$file, mb = round(t$posterior$bytes / 1024^2, 1), n = t$posterior$n_samples,
                stringsAsFactors = FALSE)))
@@ -426,13 +647,14 @@ zip_set <- function(st, meta, trees) {
   if (!is.null(omitted)) omitted$file <- unname(dest[omitted$file])
   files <- setdiff(files, names(dest)[dest %in% omitted$file])
   for (f in files) { dir.create(dirname(file.path(tmp, dest[[f]])), recursive = TRUE, showWarnings = FALSE)
-    stopifnot(file.copy(file.path(st$dir, f), file.path(tmp, dest[[f]]))) }
-  tz <- st$trees
+    stopifnot(file.copy(srcpath(f), file.path(tmp, dest[[f]]))) }
+  tz <- st$trees; tz$src_file <- NULL; tz$src_posterior <- NULL
   for (col in c("file", "posterior")) { w <- !is.na(tz[[col]]) & tz[[col]] %in% names(dest); tz[[col]][w] <- unname(dest[tz[[col]][w]]) }
   tz$variant <- unname(vr[tz$tree_id])
   write.csv(tz, file.path(tmp, "trees.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   for (t in trees) { d <- file.path(tmp, "trees", vr[[t$id]]); dir.create(d, recursive = TRUE, showWarnings = FALSE)
     write.csv(tips_table(st, t), file.path(d, paste0(t$id, ".tips.csv")), row.names = FALSE, na = "", fileEncoding = "UTF-8") }
+  if (!is.null(st$collapse$audit)) write.csv(st$collapse$audit, file.path(tmp, "collapse.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   write_text(file.path(tmp, "WHICH_TREE.md"), which_tree_md(st, meta, trees))
   note <- paste0("\n\n## HYRAX site download\n\nThis archive is the staged HYRAX dataset `", st$id,
                  "` as published on the HYRAX site: the CSV tables, the trees, the stage README above, ",
@@ -487,6 +709,13 @@ zip_set <- function(st, meta, trees) {
 entries <- vector("list", length(ids)); names(entries) <- ids
 for (id in ids) {
   st <- read_stage(id)
+  st$store_trees <- st$trees
+  st <- augment_grafted(st)
+  st$collapse <- compute_collapse(st)
+  if (length(st$collapse$trees)) {
+    cr <- as.data.frame(rbindlist(st$collapse$trees, fill = TRUE)); stopifnot(!cr$tree_id %in% st$trees$tree_id)
+    st$trees <- as.data.frame(rbindlist(list(cbind(st$trees, src_file = NA_character_, src_posterior = NA_character_), cr), fill = TRUE))
+  } else st$trees <- cbind(st$trees, src_file = NA_character_, src_posterior = NA_character_)
   meta <- metadata_entry(st)
   meta$set <- NULL; meta$download <- NULL
   if (meta$open) {
@@ -501,6 +730,8 @@ for (id in ids) {
   entries[[id]] <- meta
   message(sprintf("%-70s %-10s %s", id, st$ds$redistribution, if (meta$open) "exported" else "metadata only"))
 }
+for (id in RESOURCE_IDS)                 # reverse link of a tree resource: the sets that draw on it
+  entries[[id]]$used_by <- arr(sort(names(entries)[vapply(entries, function(e) id %in% e$uses_trees, TRUE)], method = "radix"))
 entries <- unname(entries)
 for (i in seq_along(entries)) {        # stable key order and explicit nulls for the metadata-only stages
   e <- entries[[i]]
@@ -508,19 +739,62 @@ for (i in seq_along(entries)) {        # stable key order and explicit nulls for
   if (is.null(e$quality)) e["quality"] <- list(NULL)
   entries[[i]] <- e
 }
-index <- list(schema_version = SCHEMA_VERSION, n_sets = length(entries),
-              n_open = sum(vapply(entries, `[[`, TRUE, "open")),
-              n_metadata_only = sum(!vapply(entries, `[[`, TRUE, "open")),
-              evidence_order = arr(EVIDENCE_ORDER), sets = entries)
-write_text(file.path(OUT, "index.json"), jsonify(index))
-
-# ---- catalogue (metadata only) -----------------------------------------------------------------------------------
+# ---- catalogue: build status of every candidate and what the blocked ones wait for (queue/state, queue/dropbox/manifest.json) --
+# Only public information leaves this script: a status word, a reason class, a plain phrase, the public source URLs and file names
+# of the manifest. Queue notes (they name local folders) are read for classification only and never copied.
 cat_rows <- rd("catalogue/catalogue.csv")
 stage_cat <- rbindlist(lapply(entries, function(e) data.frame(catalogue_id = e$catalogue_id, id = e$id)))
 staged <- lapply(cat_rows$id, function(i) I(sort(stage_cat$id[!is.na(stage_cat$catalogue_id) & stage_cat$catalogue_id == i], method = "radix")))
+stopifnot(dir.exists("queue/state"), file.exists("queue/plan.csv"), file.exists("queue/dropbox/manifest.json"))
+BUILD_STATUS <- c(staged = "staged", ingested = "staged", blocked = "blocked", skipped = "skipped", todo = "todo", active = "todo", failed = "todo")
+WAITING_FOR <- c("dryad_login", "publisher_wall", "authors_only", "data_not_deposited", "other")
+WAITING_PHRASE <- c(dryad_login = "Dryad needs a login to download; the files wait for a manual download",
+                    publisher_wall = "the publisher site blocks automated download; the supplementary files wait for a manual download",
+                    authors_only = "the data are only available from the authors",
+                    data_not_deposited = "the needed table is not in any public deposit (it is only in the paper's supplementary tables)",
+                    other = "the data wait for a manual download")
+job_state <- function(job) { f <- file.path("queue/state", paste0(job, ".tsv")); if (!file.exists(f)) return(NULL)
+  l <- readLines(f, warn = FALSE, encoding = "UTF-8"); l <- l[nzchar(l)]; p <- strsplit(tail(l, 1), "\t", fixed = TRUE)[[1]]
+  list(status = p[1], note = if (length(p) >= 4) p[4] else "") }
+manifest <- fromJSON("queue/dropbox/manifest.json", simplifyVector = FALSE)
+plan <- rd("queue/plan.csv")
+cat_state <- lapply(seq_len(nrow(cat_rows)), function(i) {
+  cid <- cat_rows$id[i]; s <- job_state(cid)
+  if (!is.null(s)) return(list(status = unname(BUILD_STATUS[[s$status]]), note = s$note))
+  if (length(staged[[i]])) return(list(status = "staged", note = ""))
+  list(status = if (any(plan$id == cid & plan$action == "skip")) "skipped" else "todo", note = "") })
+build_status <- vapply(cat_state, `[[`, "", "status")
+waiting_class <- function(cid, note) {
+  m <- manifest[[cid]]; txt <- paste(note, m$hint, paste(unlist(lapply(m$open, `[`, 2)), collapse = " "))
+  if (!is.null(m$later) && grepl("Dryad", m$later)) "dryad_login"
+  else if (isTRUE(m$author)) "authors_only"
+  else if (grepl("bot wall|Cloudflare|Wiley|PNAS|Royal Society|Proc R Soc|rspb|10\\.1098", txt, ignore.case = TRUE)) "publisher_wall"
+  else if (grepl("host table|host-use table|supplementary table|not in any deposited", txt, ignore.case = TRUE)) "data_not_deposited"
+  else "other" }
+waiting <- lapply(seq_len(nrow(cat_rows)), function(i) {
+  if (build_status[i] != "blocked") return(list(waiting_for = NA_character_, waiting_detail = NA_character_, expected_files = NULL))
+  cid <- cat_rows$id[i]; m <- manifest[[cid]]; w <- waiting_class(cid, cat_state[[i]]$note)
+  urls <- vapply(m$open, function(x) as.character(x[[2]]), ""); lab <- vapply(m$open, function(x) as.character(x[[1]]), "")
+  urls <- urls[!grepl("already used", lab)]; if (!length(urls)) urls <- vapply(m$open, function(x) as.character(x[[2]]), "")
+  if (!length(urls)) urls <- regmatches(cat_rows$data_url[i], gregexpr("https?://[^ ;,]+", cat_rows$data_url[i]))[[1]]   # manifest lists no source: the candidate's own data_url
+  stopifnot(all(grepl("^https?://", urls)))
+  list(waiting_for = w, waiting_detail = paste0(WAITING_PHRASE[[w]], ". Source: ", paste(urls, collapse = " ")), expected_files = arr(as.character(unlist(m$files)))) })
+pending <- lapply(setNames(WAITING_FOR, WAITING_FOR), function(w) sum(vapply(waiting, function(x) identical(x$waiting_for, w), TRUE)))
+# every blocked job of the queue must be a catalogue candidate that is flagged blocked
+blocked_jobs <- sub("\\.tsv$", "", list.files("queue/state", "\\.tsv$"))
+blocked_jobs <- blocked_jobs[vapply(blocked_jobs, function(j) identical(job_state(j)$status, "blocked"), TRUE)]
+stopifnot(all(blocked_jobs %in% cat_rows$id[build_status == "blocked"]), sum(build_status == "blocked") == length(blocked_jobs))
+index <- list(schema_version = SCHEMA_VERSION, n_sets = length(entries),
+              n_open = sum(vapply(entries, `[[`, TRUE, "open")),
+              n_metadata_only = sum(!vapply(entries, `[[`, TRUE, "open")),
+              evidence_order = arr(EVIDENCE_ORDER), pending = pending, sets = entries)
+write_text(file.path(OUT, "index.json"), jsonify(index))
+
+# ---- catalogue (metadata only) -----------------------------------------------------------------------------------
 cat_out <- list(schema_version = SCHEMA_VERSION, n = nrow(cat_rows),
                 columns = arr(names(cat_rows)),
-                candidates = lapply(seq_len(nrow(cat_rows)), function(i) c(as.list(cat_rows[i, ]), list(staged = staged[[i]]))))
+                candidates = lapply(seq_len(nrow(cat_rows)), function(i) c(as.list(cat_rows[i, ]), list(staged = staged[[i]], build_status = build_status[i],
+                  waiting_for = waiting[[i]]$waiting_for, waiting_detail = waiting[[i]]$waiting_detail, expected_files = waiting[[i]]$expected_files))))
 write_text(file.path(OUT, "catalogue.json"), jsonify(cat_out))
 
 # ---- licence assertions: re-read the store, check what was written -----------------------------------------------

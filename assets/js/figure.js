@@ -32,6 +32,9 @@ export function buildModel(set, view, treeChoice) {
   const nL = L.a.length;
   const GT = T.graft_tree || null;
   const GP = T.graft_tip || null;
+  // The genus-collapsed tree of a published tree: each taxon's tip in it (the published tree cut at genus).
+  const CT = T.collapsed_tree || null;
+  const CP = T.collapsed_tip || null;
   const role = (t) => trees[t].role || 'published';
   const parsed = new Map();
   let key2idx = null;
@@ -57,7 +60,7 @@ export function buildModel(set, view, treeChoice) {
     let sum = 0;
     let n = 0;
     for (let i = 0; i < nT; i++) {
-      const j = T.tree[i] === t ? T.tip[i] : GT && GT[i] === t ? GP[i] : -1;
+      const j = T.tree[i] === t ? T.tip[i] : GT && GT[i] === t ? GP[i] : CT && CT[i] === t ? CP[i] : -1;
       if (j >= 0 && T.age_ma[i] != null) {
         sum += T.age_ma[i] - P.age[j];
         n++;
@@ -105,16 +108,21 @@ export function buildModel(set, view, treeChoice) {
   for (let i = 0; i < nT; i++) {
     if (T.tree[i] >= 0 && treeSide[T.tree[i]] === undefined) treeSide[T.tree[i]] = T.side[i];
     if (GT && GT[i] >= 0 && treeSide[GT[i]] === undefined) treeSide[GT[i]] = T.side[i];
+    if (CT && CT[i] >= 0 && treeSide[CT[i]] === undefined) treeSide[CT[i]] = T.side[i];
   }
   const idOf = new Map(trees.map((t, i) => [t.id, i]));
+  // A genus-collapsed tree is the published tree cut at genus, named `<tree>_collapsed`.
+  const isCollapsedTree = (t) => trees[t].role === 'collapsed' || /_collapsed$/.test(trees[t].id);
+  const baseOf = (t) => trees[t].base ?? (isCollapsedTree(t) ? trees[t].id.replace(/_collapsed$/, '') : null);
   trees.forEach((t, i) => {
-    if (treeSide[i] === undefined && t.base != null && treeSide[idOf.get(t.base)] !== undefined) treeSide[i] = treeSide[idOf.get(t.base)];
+    const b = baseOf(i);
+    if (treeSide[i] === undefined && b != null && idOf.has(b) && treeSide[idOf.get(b)] !== undefined) treeSide[i] = treeSide[idOf.get(b)];
   });
 
   // A family-level tree that no taxon sits on (its tips stand for whole clades) belongs to the side whose taxa are
   // placed at its nodes. Only a side that has no tree yet takes one, and the tree that holds most of its placements.
   if (!model.treeOnly) {
-    const bare = trees.map((t, i) => i).filter((i) => treeSide[i] === undefined && role(i) === 'published');
+    const bare = trees.map((t, i) => i).filter((i) => treeSide[i] === undefined && role(i) === 'published' && !isCollapsedTree(i));
     for (const sd of new Set(T.side)) {
       if (!bare.length || treeSide.includes(sd)) continue;
       let best = -1;
@@ -137,21 +145,21 @@ export function buildModel(set, view, treeChoice) {
 
   // The trees drawn: those of the variant, and the published trees it leaves alone.
   const drawn = (() => {
-    const want = new Set(view && view.trees ? view.trees : trees.map((t, i) => i).filter((i) => role(i) === 'published'));
+    const want = new Set(view && view.trees ? view.trees : trees.map((t, i) => i).filter((i) => role(i) === 'published' && !isCollapsedTree(i)));
     const variant = view ? view.variant : 'published';
     const replaced = new Set();
     for (const t of want) {
       // a grafted tree stands for the tree it extends, and for the trees that one extends in turn
-      let b = trees[t].base;
+      let b = baseOf(t);
       while (b != null && idOf.has(b) && !replaced.has(idOf.get(b))) {
         replaced.add(idOf.get(b));
-        b = trees[idOf.get(b)].base;
+        b = baseOf(idOf.get(b));
       }
     }
     const covered = new Set([...want].filter((t) => !replaced.has(t)).map((t) => treeSide[t]));
     for (let p = 0; p < trees.length; p++) {
-      if (want.has(p) || replaced.has(p) || role(p) !== 'published') continue;
-      if (variant === 'published' || variant === 'grafted' || !covered.has(treeSide[p])) want.add(p);
+      if (want.has(p) || replaced.has(p) || role(p) !== 'published' || isCollapsedTree(p)) continue;
+      if (variant === 'published' || variant === 'grafted' || variant === 'collapsed' || !covered.has(treeSide[p])) want.add(p);
     }
     for (const r of replaced) want.delete(r);
     return [...want].sort((a, b) => a - b);
@@ -190,9 +198,12 @@ export function buildModel(set, view, treeChoice) {
     const tipOfT = new Int32Array(nT).fill(-1);
     const mine = [];
     for (let i = 0; i < nT; i++) if (sideOk(T.side[i])) mine.push(i);
-    const take = (i, k, j) => {
+    // viaCol: the taxon sits on a genus tip of a collapsed tree (the published tree cut at genus), not on a tip of its own
+    const viaCol = new Uint8Array(nT);
+    const take = (i, k, j, col) => {
       bandOfT[i] = k;
       tipOfT[i] = j;
+      if (col) viaCol[i] = 1;
     };
     if (byKey) {
       const lm = labelMap(treeIdxs[0]);
@@ -207,6 +218,7 @@ export function buildModel(set, view, treeChoice) {
           const n = infos[k].P.nTips;
           if (T.tree[i] === t && T.tip[i] >= 0 && T.tip[i] < n) take(i, k, T.tip[i]);
           else if (GT && GT[i] === t && GP[i] >= 0 && GP[i] < n) take(i, k, GP[i]);
+          else if (CT && CT[i] === t && CP[i] >= 0 && CP[i] < n) take(i, k, CP[i], true);
           else continue;
           break;
         }
@@ -217,6 +229,7 @@ export function buildModel(set, view, treeChoice) {
         const cands = [];
         if (T.tree[i] >= 0 && T.tip[i] >= 0) cands.push(trees[T.tree[i]].tips[T.tip[i]]);
         if (GT && GT[i] >= 0 && GP[i] >= 0) cands.push(trees[GT[i]].tips[GP[i]]);
+        if (CT && CT[i] >= 0 && CP[i] >= 0) cands.push(trees[CT[i]].tips[CP[i]]);
         if (!cands.length) continue;
         for (let k = 0; k < infos.length && bandOfT[i] < 0; k++) {
           const lm = labelMap(infos[k].tree);
@@ -269,7 +282,7 @@ export function buildModel(set, view, treeChoice) {
         }
         markGrafted(P2, codes);
       }
-      const band = { tree, start: pos, n, parsed: P2, labels: lab, codes, graftTips, fanTaxon: aug ? aug.fanTaxon : null, nFan: aug ? aug.fanTaxon.reduce((s, x) => s + (x >= 0 ? 1 : 0), 0) : 0 };
+      const band = { tree, start: pos, n, parsed: P2, labels: lab, codes, graftTips, members: new Int32Array(n), fanTaxon: aug ? aug.fanTaxon : null, nFan: aug ? aug.fanTaxon.reduce((s, x) => s + (x >= 0 ? 1 : 0), 0) : 0 };
       bands.push(band);
       placedAt.push(aug);
       pos += n;
@@ -279,6 +292,9 @@ export function buildModel(set, view, treeChoice) {
     let off = 0;
     for (const i of mine) if (bandOfT[i] === -1 && linked[i]) off++;
     const taxonAt = new Int32Array(treeEnd + off).fill(-1);
+    let tipTaxa = 0;
+    let collapsedTaxa = 0;
+    let collapsedTips = 0;
     for (const i of mine) {
       const k = bandOfT[i];
       if (k >= 0) {
@@ -287,6 +303,10 @@ export function buildModel(set, view, treeChoice) {
         taxonAt[p] = i;
         posOf[i] = p;
         if (linked[i]) linkedTips++;
+        if (viaCol[i]) {
+          collapsedTaxa++;
+          if (bands[k].members[p - bands[k].start]++ === 0) collapsedTips++;
+        } else tipTaxa++;
       } else if (k === -1 && linked[i]) {
         taxonAt[pos] = i;
         posOf[i] = pos++;
@@ -304,7 +324,7 @@ export function buildModel(set, view, treeChoice) {
         }
       }
     });
-    return finishAxis({ bands, taxonAt, treeEnd, linkedTips, offTree: off });
+    return finishAxis({ bands, taxonAt, treeEnd, linkedTips, offTree: off, tipTaxa, collapsedTaxa, collapsedTips });
   }
 
   if (model.treeOnly) {
@@ -386,8 +406,10 @@ export function buildModel(set, view, treeChoice) {
 
 function nameAt(model, axis, pos) {
   const i = axis.taxonAt[pos];
-  if (i >= 0) return model.T.name[i] || model.T.taxon[i];
   const b = axis.bandOf(pos);
+  // a collapsed genus tip is named by its genus, not by the one taxon the row happens to hold
+  if (i >= 0 && b && b.members[pos - b.start] > 0 && b.labels[pos - b.start]) return b.labels[pos - b.start];
+  if (i >= 0) return model.T.name[i] || model.T.taxon[i];
   if (b) return b.labels[pos - b.start] ?? '';
   return '';
 }
@@ -1015,14 +1037,20 @@ export function buildFigure(model, opts = {}) {
     const b = axis.bandOf(pos);
     const out = [];
     if (i >= 0) {
-      out.push(h('div', { class: 'tn' }, role ? h('span', { class: 'role' }, role + ' ') : null, h('b', null, T.name[i] || T.taxon[i])));
+      out.push(h('div', { class: 'tn' }, role ? h('span', { class: 'role' }, role + ' ') : null, h('b', null, nameAt(model, axis, pos))));
       const bits = [];
-      if (T.resolved[i] && T.resolved[i] !== T.name[i]) bits.push('as ' + T.resolved[i]);
-      if (T.rank[i]) bits.push(T.rank[i]);
-      if (T.status[i]) bits.push(T.status[i] + (T.age_ma[i] ? ' ' + fmtAge(T.age_ma[i]) : ''));
+      if (!(b && b.members[pos - b.start] > 0)) {
+        if (T.resolved[i] && T.resolved[i] !== T.name[i]) bits.push('as ' + T.resolved[i]);
+        if (T.rank[i]) bits.push(T.rank[i]);
+        if (T.status[i]) bits.push(T.status[i] + (T.age_ma[i] ? ' ' + fmtAge(T.age_ma[i]) : ''));
+      }
       if (bits.length) out.push(h('div', { class: 'tm' }, bits.join(' · ')));
       const q = b ? pos - b.start : -1;
-      if (b && b.fanTaxon && b.fanTaxon[q] >= 0) {
+      if (b && b.members[q] > 0) {
+        const nm = b.members[q];
+        out.push(h('div', { class: 'tm' }, `Genus: the published tree cut at its stem. ${nm > 1 ? `Holds ${nm} taxa of this set.` : 'Holds 1 taxon of this set.'}`));
+        out.push(h('div', { class: 'tm' }, `tree ${model.trees[b.tree].id}`));
+      } else if (b && b.fanTaxon && b.fanTaxon[q] >= 0) {
         out.push(h('div', { class: 'tm' }, 'Placed at a node; position within it unknown.'));
         out.push(h('div', { class: 'tm' }, `${model.fanText[i] || T.placement[i]} · tree ${model.trees[b.tree].id}`));
       } else if (b && b.codes[q]) {
@@ -1334,6 +1362,8 @@ export function buildFigure(model, opts = {}) {
       svg('line', { x1: 1, y1: 6, x2: fanMark ? 20 : 29, y2: 6, 'stroke-dasharray': dash ? dash.join(' ') : null }),
       fanMark ? svg('circle', { cx: 24, cy: 6, r: 3.2, class: 'hollow' }) : null,
     );
+  const nGenus = (rows.collapsedTips || 0) + (cols && cols !== rows ? cols.collapsedTips : 0);
+  if (nGenus) key.append(h('span', { class: 'key-chip' }, glyph(null, false), h('span', null, 'Genus tip: the published tree cut at genus'), h('span', { class: 'lc' }, fmtInt(nGenus))));
   if (nFan) key.append(h('span', { class: 'key-chip' }, glyph([2.5, 2], true), h('span', null, 'Placed at a node; position within it unknown'), h('span', { class: 'lc' }, fmtInt(nFan))));
   for (let m = 1; m < 4; m++) {
     if (gTips[m]) key.append(h('span', { class: 'key-chip' }, glyph(METHOD_DASH[m], false), h('span', null, METHOD_LABEL[GRAFT_METHODS[m - 1]]), h('span', { class: 'lc' }, fmtInt(gTips[m]))));

@@ -1,10 +1,11 @@
 import { h, icon, fmtInt, fmtScore, fmtAge } from './util.js';
 import { ageColour, fmtAgeFull } from './ics.js';
 import { register, bindHot, setVisible } from './linked.js';
+import { treeCell, treeChip, treeCover, STATE_RANK } from './treemark.js';
 
 export const FILTER = { kind: '', age: '', open: false, scored: false, q: '', ageEq: null, sort: 'oldest', dir: -1 };
 
-const KINDS = ['bipartite', 'foodweb', 'multitime', 'tree_resource'];
+const KINDS = ['bipartite', 'foodweb', 'multitime'];
 const AGE_OPTS = [
   ['', 'Any age'],
   ['present', 'Present only'],
@@ -12,7 +13,7 @@ const AGE_OPTS = [
   ['pleistocene', 'Reaches Pleistocene'],
   ['deep', 'Older than 2.58 Ma'],
   ['mesozoic', 'Older than 66 Ma'],
-  ['none', 'No layers (tree resources)'],
+  ['none', 'No layers (reference trees)'],
 ];
 
 function ageOk(key, a) {
@@ -27,9 +28,17 @@ function ageOk(key, a) {
   }
 }
 
+/** The default table lists interaction sets; "Reference trees" lists the dated trees with no interaction data; "Everything" lists both. */
+function inKind(s) {
+  const k = FILTER.kind;
+  if (k === 'all') return true;
+  if (!k) return s.kind !== 'tree_resource';
+  return s.kind === k;
+}
+
 export function matches(s) {
   const f = FILTER;
-  if (f.kind && s.kind !== f.kind) return false;
+  if (!inKind(s)) return false;
   if (f.age && !ageOk(f.age, s.oldest)) return false;
   if (f.ageEq != null && s.oldest !== f.ageEq) return false;
   if (f.open && !s.open) return false;
@@ -61,9 +70,10 @@ const COLS = {
     label: 'Set',
     get: (s) => s.id,
     cell: (s, mode) =>
-      h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.id), mode === 'full' ? h('span', { class: 'ttl' }, s.title) : null, h('span', { class: 'sub-sm' }, `${s.kind} · ${fmtInt(s.counts.taxa)} taxa`)),
+      h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.id), mode === 'full' ? h('span', { class: 'ttl' }, s.title) : null, h('span', { class: 'sub-sm' }, treeChip(s), ` ${s.kind} · ${fmtInt(s.counts.taxa)} taxa`)),
   },
   kind: { label: 'Kind', get: (s) => s.kind, cell: (s) => h('td', { class: 'kind' }, s.kind) },
+  trees: { label: 'Trees', get: (s) => STATE_RANK[treeCover(s).state], cell: (s) => treeCell(s) },
   interaction: { label: 'Interaction', get: (s) => s.interaction || '', cell: (s) => h('td', { class: 'txt' }, s.interaction || '–') },
   region: { label: 'Region', get: (s) => s.region || '', cell: (s) => h('td', { class: 'txt' }, s.region || '–') },
   taxa: { label: 'Taxa', num: true, get: (s) => s.counts.taxa, cell: (s) => h('td', { class: 'n' }, fmtInt(s.counts.taxa)) },
@@ -75,14 +85,14 @@ const COLS = {
   access: { label: 'Access', get: (s) => (s.open ? 0 : 1), cell: (s, mode) => h('td', { class: 'accc' }, access(s, mode)) },
 };
 
-const SORT_WORDS = { oldest: 'oldest first', id: 'by name', kind: 'by kind', taxa: 'by taxa', links: 'by links', layers: 'by layers', phylo: 'by phylogeny score', samp: 'by sampling score', access: 'open first', interaction: 'by interaction', region: 'by region' };
+const SORT_WORDS = { trees: 'trees first', oldest: 'oldest first', id: 'by name', kind: 'by kind', taxa: 'by taxa', links: 'by links', layers: 'by layers', phylo: 'by phylogeny score', samp: 'by sampling score', access: 'open first', interaction: 'by interaction', region: 'by region' };
 
 export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
-  const cols = mode === 'full' ? ['id', 'kind', 'interaction', 'region', 'taxa', 'links', 'layers', 'oldest', 'phylo', 'samp', 'access'] : ['id', 'kind', 'taxa', 'links', 'layers', 'oldest', 'access'];
+  const cols = mode === 'full' ? ['id', 'kind', 'trees', 'interaction', 'region', 'taxa', 'links', 'layers', 'oldest', 'phylo', 'samp', 'access'] : ['id', 'kind', 'trees', 'taxa', 'links', 'layers', 'oldest', 'access'];
 
   // Toolbar
   const q = h('input', { type: 'search', placeholder: 'Find by name, region, interaction', 'aria-label': 'Find a set', value: FILTER.q, class: 'find', autocomplete: 'off', spellcheck: 'false' });
-  const kind = h('select', { 'aria-label': 'Kind' }, h('option', { value: '' }, 'All kinds'), KINDS.map((k) => h('option', { value: k }, k)));
+  const kind = h('select', { 'aria-label': 'Kind' }, h('option', { value: '' }, 'Interaction sets'), KINDS.map((k) => h('option', { value: k }, k)), h('option', { value: 'tree_resource' }, 'Reference trees'), h('option', { value: 'all' }, 'Everything'));
   const age = h('select', { 'aria-label': 'Age reached by the oldest layer' }, AGE_OPTS.map(([v, l]) => h('option', { value: v }, l)));
   const open = h('input', { type: 'checkbox' });
   const scored = h('input', { type: 'checkbox' });
@@ -188,7 +198,7 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
       chip.setAttribute('aria-label', `Oldest layer ${fmtAge(FILTER.ageEq)}. Remove this filter`);
     }
     const words = FILTER.sort === 'oldest' ? (FILTER.dir < 0 ? 'oldest first' : 'youngest first') : `${SORT_WORDS[FILTER.sort] || ''}, ${FILTER.dir > 0 ? 'ascending' : 'descending'}`;
-    count.textContent = `Showing ${list.length} of ${sets.length}, ${words}`;
+    count.textContent = `Showing ${list.length} of ${sets.filter(inKind).length}, ${words}`;
     for (const [key, th] of Object.entries(ths)) {
       const on = key === FILTER.sort;
       th.classList.toggle('sorted', on);

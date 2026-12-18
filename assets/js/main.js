@@ -74,7 +74,7 @@ async function route() {
       const { renderCatalogue } = await import('./catalogue.js');
       if (token !== routeToken) return;
       document.title = 'Catalogue · HYRAX';
-      result = await renderCatalogue(view, app);
+      result = await renderCatalogue(view, app, query);
     } else if (name === 'about') {
       const { renderAbout } = await import('./about.js');
       if (token !== routeToken) return;
@@ -106,7 +106,8 @@ async function boot() {
     errorView('The collection did not load', `data/index.json could not be read (${e.message}). Check your connection and try again.`, () => location.reload());
     return;
   }
-  $('#totals').textContent = `${fmtInt(app.index.n_sets)} sets · ${fmtInt(app.index.n_open)} with data · ${fmtInt(app.index.n_metadata_only)} metadata-only`;
+  const nRef = app.sets.filter((x) => x.kind === 'tree_resource').length;
+  $('#totals').textContent = `${fmtInt(app.index.n_sets - nRef)} interaction sets · ${fmtInt(nRef)} reference trees · ${fmtInt(app.index.n_open)} with data · ${fmtInt(app.index.n_metadata_only)} metadata-only`;
   window.addEventListener('hashchange', route);
   route();
 }

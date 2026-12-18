@@ -1,0 +1,86 @@
+// Which sides of a set have a tree. A user decision (2026-12-18) makes this the one place where colour is not time: a
+// fill says whether the rows (side a), the columns (side b), both or neither are on a tree. The colours are muted, tested
+// for deuteranopia and protanopia (see DESIGN.md), and every use carries a text label, so colour is never the only channel.
+
+import { h } from './util.js';
+
+/** A side counts as "on a tree" when at least this share of its taxa can be drawn on one. */
+export const TREE_MIN = 0.25;
+/** tip_source values drawable in the default variant: a tip of the published tree, a collapsed genus tip, or a fan at a node. */
+const DRAWABLE = ['published', 'collapsed_genus', 'node_placed'];
+
+export const TREE_COLOURS = { none: '#b8bec6', both: '#3d4651', rows: '#62803a', cols: '#3a64a8', ref: '#ffffff' };
+/** Text on each fill: white where the fill is dark enough (4.5:1 or more), ink on the light grey and on white. */
+export const TREE_TEXT = { none: '#1d2733', both: '#ffffff', rows: '#ffffff', cols: '#ffffff', ref: '#1d2733' };
+export const STATE_SHORT = { both: 'both', rows: 'rows', cols: 'columns', none: 'none', ref: 'reference tree' };
+export const STATE_WORD = { both: 'Tree on both sides', rows: 'Tree on rows only', cols: 'Tree on columns only', none: 'No tree', ref: 'Reference tree' };
+/** Sort rank of a state, most trees first. */
+export const STATE_RANK = { both: 3, rows: 2, cols: 1, none: 0, ref: -1 };
+
+const SIDE_WORD = { a: 'Rows (side a)', b: 'Columns (side b)', web: 'All taxa' };
+
+/** { sides: { a: { share, n, total, has }, ... }, split, state } from the index `tree_provenance`; state is both, rows, cols, none or ref. */
+export function treeCover(s) {
+  const prov = s.tree_provenance;
+  const sides = {};
+  const keys = prov ? Object.keys(prov) : [];
+  for (const k of keys) {
+    const row = prov[k] || {};
+    const total = Object.values(row).reduce((n, v) => n + (Number(v) || 0), 0);
+    const n = DRAWABLE.reduce((m, d) => m + (Number(row[d]) || 0), 0);
+    sides[k] = { total, n, share: total ? n / total : 0, has: total > 0 && n / total >= TREE_MIN };
+  }
+  if (!keys.length) {
+    // no provenance in the data: judge the set by the share of its taxa that have a tip
+    const total = s.counts ? s.counts.taxa || 0 : 0;
+    const n = s.counts ? s.counts.tip_placed || 0 : 0;
+    sides.web = { total, n, share: total ? n / total : 0, has: total > 0 && n / total >= TREE_MIN };
+  }
+  // a bipartite set has a row side and a column side; a food web (one tree on both axes) is both or none
+  const split = s.kind !== 'foodweb' && s.kind !== 'tree_resource' && !('web' in sides) && ('a' in sides || 'b' in sides);
+  if (split) {
+    sides.a = sides.a || { total: 0, n: 0, share: 0, has: false };
+    sides.b = sides.b || { total: 0, n: 0, share: 0, has: false };
+  }
+  let state;
+  if (s.kind === 'tree_resource') state = 'ref';
+  else if (split) state = sides.a.has && sides.b.has ? 'both' : sides.a.has ? 'rows' : sides.b.has ? 'cols' : 'none';
+  else state = Object.values(sides).some((x) => x.has) ? 'both' : 'none';
+  return { sides, split, state };
+}
+
+const pc = (v) => (v > 0 && v < 0.005 ? '<1%' : Math.round(v * 100) + '%');
+
+/** The exact shares, in words, for tooltips, the header fact and aria labels. */
+export function coverText(s) {
+  const c = treeCover(s);
+  const part = (k) => {
+    const x = c.sides[k];
+    return `${SIDE_WORD[k] || k}: ${pc(x.share)} of ${x.total} taxa on a tree${x.has ? '' : ` (under ${Math.round(TREE_MIN * 100)}%)`}`;
+  };
+  const keys = c.split ? ['a', 'b'] : Object.keys(c.sides);
+  if (c.state === 'ref') return `${STATE_WORD.ref}: a dated tree with no interaction data`;
+  return `${STATE_WORD[c.state]}. ${keys.map(part).join(' · ')}`;
+}
+
+/** Inline style of a state's fill. */
+export const fillStyle = (state) => ({ background: TREE_COLOURS[state], color: TREE_TEXT[state] });
+
+/** A table cell: the state's fill with its short label. */
+export function treeCell(s, extraClass = '') {
+  const c = treeCover(s);
+  const td = h('td', { class: 'tcover ' + extraClass, title: coverText(s), style: fillStyle(c.state) }, STATE_SHORT[c.state]);
+  if (c.state === 'ref') td.classList.add('ref');
+  return td;
+}
+
+/** A small inline chip (header fact, sub-lines): the fill and its label. */
+export function treeChip(s) {
+  const c = treeCover(s);
+  return h('span', { class: 'tchip' + (c.state === 'ref' ? ' ref' : ''), style: fillStyle(c.state) }, STATE_SHORT[c.state]);
+}
+
+/** A round swatch for the plot key. */
+export function keySwatch(state) {
+  return h('span', { class: 'tsw', style: { background: TREE_COLOURS[state] }, 'aria-hidden': 'true' });
+}

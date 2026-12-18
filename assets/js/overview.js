@@ -2,6 +2,7 @@ import { h, fmtInt } from './util.js';
 import { resetLinked } from './linked.js';
 import { buildRuler } from './ruler.js';
 import { buildPlot } from './plot.js';
+import { pendingCounts, pendingText } from './waiting.js';
 import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js';
 
 export function renderOverview(root, app) {
@@ -44,7 +45,7 @@ export function renderOverview(root, app) {
       h(
         'p',
         null,
-        `${idx.n_sets} sets: ${kinds.bipartite || 0} bipartite, ${kinds.foodweb || 0} food webs, ${kinds.multitime || 0} multi-time and ${kinds.tree_resource || 0} tree resources. Each pairs links with dated trees for the clades that interact. ${multi.length} sets carry more than one time layer, and ${deep.length} reach back beyond the Quaternary.`,
+        `${idx.n_sets - (kinds.tree_resource || 0)} interaction sets: ${kinds.bipartite || 0} bipartite, ${kinds.foodweb || 0} food webs and ${kinds.multitime || 0} multi-time, plus ${kinds.tree_resource || 0} reference trees (dated phylogenies with no interaction data, used to place taxa). Each pairs links with dated trees for the clades that interact. ${multi.length} sets carry more than one time layer, and ${deep.length} reach back beyond the Quaternary.`,
       ),
       h(
         'p',
@@ -55,7 +56,9 @@ export function renderOverview(root, app) {
     ),
   );
 
-  root.replaceChildren(h('div', { class: 'page overview' }, ruler.el, question, work, read));
+  const pend = pendingCounts(idx.pending);
+  const pendLine = pend ? h('p', { class: 'pending' }, pendingText(pend), '. ', h('a', { href: '#/catalogue?waiting=any' }, 'See them in the catalogue'), '.') : null;
+  root.replaceChildren(h('div', { class: 'page overview' }, pendLine, ruler.el, question, work, read));
   table.update();
   return () => {
     ruler.destroy();
@@ -80,7 +83,7 @@ export function renderSets(root, app, query) {
     'section',
     { class: 'page-head' },
     h('h1', null, 'Sets'),
-    h('p', null, `${fmtInt(app.index.n_sets)} sets: ${fmtInt(app.index.n_open)} with data, ${fmtInt(app.index.n_metadata_only)} metadata-only. Filter by kind, age or openness, sort any column, and open a set for its tree, matrix, layers, licence and download.`),
+    h('p', null, `${fmtInt(app.index.n_sets)} sets in all (interaction sets and reference trees): ${fmtInt(app.index.n_open)} with data, ${fmtInt(app.index.n_metadata_only)} metadata-only. The table lists interaction sets; the kind filter also lists the reference trees. Filter by kind, age or openness, sort any column, and open a set for its tree, matrix, layers, licence and download.`),
   );
   root.replaceChildren(h('div', { class: 'page sets-page' }, ruler.el, head, h('section', { class: 'sets-panel full', 'aria-label': 'Sets table' }, table.bar, table.wrap)));
   table.update();

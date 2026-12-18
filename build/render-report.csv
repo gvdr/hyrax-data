@@ -1,112 +1,112 @@
 id,ok,errors,canvas_ok,axis_min,axis_max,expected_min,expected_max,load_ms,notes
-#/,true,0,n/a,,,,,343,"h1 ""How much can present-day interaction networks and "", 108 table rows, 214 set links | overview states 64 open and 43 metadata-only sets (107)"
-#/sets,true,0,n/a,,,,,403,"h1 ""Sets"", 108 table rows, 107 set links | 108 rows = 107 sets + header row"
-#/catalogue,true,0,n/a,,,,,333,"h1 ""Catalogue"", 345 table rows, 103 set links | 172 catalogue candidates (345 rows = 172 + 172 detail rows + header)"
-#/about,true,0,n/a,,,,,186,"h1 ""How much can present-day interaction networks plus"", 0 table rows, 0 set links"
-birds_plants,true,0,n/a,,,,,211,
-elefant_bats,true,0,n/a,,,,,200,
-elefant_birds_am,true,0,n/a,,,,,199,
-elefant_birds_pal,true,0,n/a,,,,,201,
-elefant_glomero,true,0,n/a,,,,,193,
-foss_tree_avotrex_sayol2024,true,0,n/a,,,,,207,
-foss_tree_aze_forams,true,0,true,0,69.2,0,69.2,232,canvas 1392x684 nonblank 10.09% | tree foram_morphospecies: 0.00-69.20 ok
-foss_tree_cetacea_metatree_dangerous,true,0,true,0,54.6,0,54.599,209,canvas 1392x684 nonblank 15.70% | tree cetacea_dangerous: 0.00-54.60 ok
-foss_tree_cetacea_metatree_risky,true,0,true,0,53.2,0,53.208,225,canvas 1392x684 nonblank 11.08% | tree cetacea_risky: 0.00-53.20 ok
-foss_tree_cetacea_metatree_safe,true,0,true,0,53.1,0,53.117,226,canvas 1392x684 nonblank 9.70% | tree cetacea_safe: 0.00-53.10 ok
-foss_tree_dinosauria_benson2014,true,0,true,67.9,249,67.95,249.3,266,canvas 1392x684 nonblank 12.10% | tree dino_composite1: 67.90-249.00 ok | tree dino_composite2: 67.90-249.00 ok
-foss_tree_hymenoptera_ronquist2012,true,0,true,0,351,0,350.594,225,canvas 1392x684 nonblank 10.75% | tree ronquist2012_hymenoptera_figS2: 0.00-351.00 ok
-foss_tree_phylacine,true,0,true,0,218,0,217.84,224,canvas 1392x684 nonblank 11.87% | tree phylacine_mcc: 0.00-218.00 ok
-foss_tree_trilobites_paterson2019,true,0,true,486,542,485.915,541.592,239,canvas 1392x684 nonblank 4.92% | tree trilo_epoch_root522: 486.00-522.00 ok | tree trilo_epoch_rootfree: 486.00-535.00 ok | tree trilo_ucln: 486.00-529.00 ok | tree trilo_strict: 486.00-538.00 ok | tree trilo_bdss: 486.00-541.00 ok | tree trilo_sabd: 486.00-542.00 ok
-frugivory_bats_neo,true,0,n/a,,,,,206,
-frugivory_bats_pal,true,0,n/a,,,,,195,
-frugivory_birds_afr,true,0,n/a,,,,,196,
-frugivory_birds_aus,true,0,n/a,,,,,215,
-frugivory_birds_ind,true,0,n/a,,,,,199,
-frugivory_primates,true,0,n/a,,,,,199,
-globi_hummingbirds_neo_moist,true,0,n/a,,,,,200,
-globi_tetrapods_nearctic_desert,true,0,true,0,335,0,334.7,243,layer present has an empty description | canvas 1392x684 nonblank 5.77%
-herb_chazot2019_genera_hosts,true,0,true,0,401,0,400.788,223,layer present has an empty description | canvas 1392x684 nonblank 8.94%
-herb_colias_wang2025,true,0,true,0,124,0,123.734,225,layer present has an empty description | canvas 1392x684 nonblank 10.83%
-herb_gaytan2026_europe,true,0,true,0,391,0,390.703,240,layer present has an empty description | canvas 1392x684 nonblank 7.95%
-herb_hosts_lepidoptera,true,0,true,0,391,0,390.703,430,layer present has an empty description | canvas 1392x684 nonblank 19.81%
-herb_nepticulidae_mines,true,0,n/a,,,,,224,
-herb_permafrost_faeces_polling2021,true,0,true,0,401,0,400.788,232,canvas 1392x684 nonblank 10.41%
-herb_strutzenberger_fiedler2021,true,0,true,0,391,0,390.703,240,layer present has an empty description | canvas 1392x684 nonblank 8.94%
-herb_weevils_letsch2018,true,0,true,0,325,0,325.05,241,layer present has an empty description | canvas 1392x684 nonblank 8.61%
-herb_willerslev2014_megafauna,true,0,n/a,,,,,193,
-mammal_predation_multitime,true,0,n/a,,,,,201,
-mammals_plants,true,0,n/a,,,,,199,
-mut_batbase_global,true,0,n/a,,,,,200,
-mut_frug_atlantic_bello2017,true,0,true,0,325,0,325.05,229,layer present has an empty description | canvas 1392x684 nonblank 6.64%
-mut_frug_fricke2020_other_vertebrates,true,0,true,0,325,0,325.05,238,layer present has an empty description | canvas 1392x684 nonblank 12.47%
-mut_frug_megafauna_sa_pires,true,0,n/a,,,,,193,
-mut_frug_messel_birds_mayr2026,true,0,true,0,124,0,123.734,243,canvas 1392x684 nonblank 13.78%
-mut_myrmecochory_penn2018,true,0,true,0,391,0,390.703,266,layer present has an empty description | canvas 1392x684 nonblank 7.39%
-mut_poll_atlantic_flower_invertebrates,true,0,true,0,325,0,325.05,229,layer present has an empty description | canvas 1392x684 nonblank 6.75%
-mut_poll_euglossine_orchids_ramirez2011,true,0,n/a,,,,,204,
-mut_poll_euppollnet_bees,true,0,true,0,325,0,325.05,233,layer present has an empty description | canvas 1392x684 nonblank 9.41%
-mut_poll_euppollnet_syrphids_lepidoptera_papilionoidea,true,0,true,0,136,0,135.912,242,layer present has an empty description | canvas 1392x684 nonblank 5.82%
-mut_poll_euppollnet_syrphids_lepidoptera_syrphidae,true,0,true,0,325,0,325.05,226,layer present has an empty description | canvas 1392x684 nonblank 4.58%
-mut_poll_frug_neobat,true,0,true,0,136,0,135.912,226,layer present has an empty description | canvas 1392x684 nonblank 6.55%
-mut_poll_global_compilations_wol_families,true,0,n/a,,,,,191,
-mut_poll_hummingbirds_maruyama2024,true,0,n/a,,,,,199,
-mut_poll_hummingbirds_sonne2020,true,0,true,0,136,0,135.758,232,layer present has an empty description | canvas 1392x684 nonblank 6.66%
-mut_poll_messel_bees_wappler2015,true,0,n/a,,,,,191,
-mut_poll_robertson_burkle_carlinville,true,0,true,0,136,0,135.758,227,canvas 1392x684 nonblank 14.33%
-mut_poll_sunbirds_newmark2020,true,0,true,0,325,0,325.05,243,layer present has an empty description | canvas 1392x684 nonblank 6.80%
-mut_seeddisp_moa_coprolites_wood,true,0,n/a,,,,,205,
-nymphalini,true,0,true,0,113,0,112.913,239,layer present has an empty description | canvas 1392x684 nonblank 13.99%
-pacific_fish,true,0,n/a,,,,,204,
-papilionoidea_genera,true,0,n/a,,,,,214,
-pieridae,true,0,n/a,,,,,202,
-serengeti,true,0,n/a,,,,,197,
-serengeti_herbivory,true,0,n/a,,,,,212,
-sym_am_fungi_plants_maarjam,true,0,true,0,505,0,505,229,canvas 1392x684 nonblank 14.11%
-sym_ancient_oral_microbiome_fellowsyates2021,true,0,true,0,30.1,0,30.13,225,canvas 1392x684 nonblank 26.67%
-sym_aphid_parasitoid_symbiont_ye2018,true,0,true,,,,,239,layer present has an empty description | canvas 1392x684 nonblank 29.31% | no tree in this set
-sym_aphid_parasitoid_symbiont_ye2018_symbiont,true,0,true,,,,,226,layer present has an empty description | canvas 1392x684 nonblank 61.99% | no tree in this set
-sym_batfly_bats,true,0,n/a,,,,,201,
-sym_chalcidoidea_ucd_hosts,true,0,n/a,,,,,189,
-sym_coral_symbiodiniaceae,true,0,true,0,365,0,365.298,249,canvas 1392x684 nonblank 2.88%
-sym_darwin_wasps_pimpliformes_spasojevic2021,true,0,true,0,390,0,389.691,225,canvas 1392x684 nonblank 14.21%
-sym_ecm_russula_looney2016,true,0,true,0,325,0,325.05,225,canvas 1392x684 nonblank 12.68%
-sym_fungalroot_mycorrhizal_types,true,0,true,0,401,0,400.788,254,canvas 1392x684 nonblank 32.12%
-sym_gmpd2_mammal_parasites,true,0,n/a,,,,,192,
-sym_helminth_nhm_helminthr,true,0,true,0,368,0,368.027,505,canvas 1392x684 nonblank 16.98%
-sym_lice_birds_mammals,true,0,n/a,,,,,194,
-sym_lichen_lecanoromycetes_nelsen2020,true,0,n/a,,,,,195,
-sym_malavi_avian_haemosporidia_clock1p2,true,0,n/a,,,,,209,
-sym_mammal_gut_microbiota_groussin2017,true,0,n/a,,,,,208,
-sym_nz_plant_herbivore_parasitoid_peralta2015_herbivore_parasitoid,true,0,true,,,,,231,layer present has an empty description | canvas 1392x684 nonblank 16.68% | no tree in this set
-sym_nz_plant_herbivore_parasitoid_peralta2015_plant_herbivore,true,0,true,0,391,0,390.703,243,layer present has an empty description | canvas 1392x684 nonblank 17.85%
-sym_parasitoid_flypupae_quercy_vandekamp2018,true,0,true,37,46.8,37,46.797,226,canvas 1392x684 nonblank 17.20%
-sym_rust_hosts_mctaggart2016,true,0,true,0,325,0,325.05,243,canvas 1392x684 nonblank 7.79%
-sym_tachinidae_hosts,true,0,n/a,,,,,210,
-sym_trematode_bivalve_pits_holocene,true,0,true,,,,,260,canvas 1392x684 nonblank 69.13% | no tree in this set
-sym_usda_fungus_host_plant_pathogens,true,0,true,0,325,0,325.05,242,canvas 1392x684 nonblank 4.28%
-tetraeu,true,0,true,0,319,0,318.989,252,layer present has an empty description | canvas 1392x684 nonblank 10.71%
-web_albouy_marine_fish_metaweb_barnes2008,true,0,true,0,265,0,265.436,225,canvas 1392x684 nonblank 4.78%
-web_avian_diet_database,true,0,true,0,325,0,325.05,442,canvas 1392x684 nonblank 13.67%
-web_barents_planque2014,true,0,n/a,,,,,193,
-web_cambrian_burgess_dunne2008,true,0,true,503,522,503,521.928,223,canvas 1392x684 nonblank 3.26%
-web_cambrian_chengjiang_dunne2008,true,0,true,517,520,517,520.32,221,canvas 1392x684 nonblank 11.17%
-web_cambrian_chengjiang_dunne2008_multitime,true,0,true,503,522,503,521.928,227,canvas 1392x684 nonblank 2.78%
-web_cenozoic_mammal_carnidiet_phylacine,true,0,true,0,218,0,217.84,224,canvas 1392x684 nonblank 6.16%
-web_cheddar_classic_webs,true,0,true,0,193,0,192.783,226,layer present has an empty description | canvas 1392x684 nonblank 5.33%
-web_coastal_parasite_dunne2013,true,0,true,0,265,0,265.436,243,layer present has an empty description | canvas 1392x684 nonblank 7.66%
-web_egypt_yeakel2014_phylacine_mass,true,0,n/a,,,,,209,
-web_elasmobranch_diets,true,0,true,0,349,0,349.02,229,canvas 1392x684 nonblank 9.48%
-web_gateway_brose2019,true,0,true,0,333,0,333.37,322,layer present has an empty description | canvas 1392x684 nonblank 16.04%
-web_mammothsteppe_yeakel2013_beringia,true,0,n/a,,,,,194,
-web_marine_six_cirtwill2018,true,0,true,0,252,0,252.245,257,layer present has an empty description | canvas 1392x684 nonblank 10.24%
-web_messel_dunne2014,true,0,true,47.5,442,47.499,441.604,256,canvas 1392x684 nonblank 9.55%
-web_nz_streams,true,0,true,,,,,241,layer present has an empty description | canvas 1392x684 nonblank 10.76% | no tree in this set
-web_pleist_megafauna_pires2015,true,0,n/a,,,,,192,
-web_pyrenees_canada_caron2024,true,0,n/a,,,,,197,
-web_raptor_osprey,true,0,true,0,333,0,333.37,276,canvas 1392x684 nonblank 10.82%
-web_sanak_dunne2016_intertidal,true,0,true,0,162,0,161.88,226,canvas 1392x684 nonblank 4.61%
-web_sanak_dunne2016_nearshore,true,0,true,0,177,0,177.477,226,canvas 1392x684 nonblank 6.89%
-web_spider_prey_wst,true,0,true,0,478,0,478.089,243,layer present has an empty description | canvas 1392x684 nonblank 4.98%
-web_squamatabase_snakes,true,0,n/a,,,,,193,
-web_trophich_switzerland,true,0,true,0,333,0,333.37,487,layer present has an empty description | canvas 1392x684 nonblank 4.94%
-web_trophish_freshwater_fish,true,0,true,0,4290,0,4290,424,canvas 1392x684 nonblank 8.77%
+#/,true,0,n/a,,,,,463,"h1 ""How much can present-day interaction networks and "", 108 table rows, 205 set links | overview states 104 open and 3 metadata-only sets"
+#/sets,true,0,n/a,,,,,410,"h1 ""Sets"", 108 table rows, 107 set links | 107 sets listed (108 rows incl. header)"
+#/catalogue,true,0,n/a,,,,,375,"h1 ""Catalogue"", 345 table rows, 103 set links | 172 candidates stated"
+#/about,true,0,n/a,,,,,201,"h1 ""How much can present-day interaction networks plus"", 3 table rows, 0 set links"
+birds_plants,true,0,true,0,401,0,400.788,475,default variant published: canvas 1392x684 nonblank 18.9%
+elefant_bats,true,0,true,0,136,0,135.912,226,default variant published: canvas 1392x684 nonblank 11.9%
+elefant_birds_am,true,0,true,0,325,0,325.05,272,default variant published: canvas 1392x684 nonblank 26.5%
+elefant_birds_pal,true,0,true,0,325,0,325.05,225,default variant published: canvas 1392x684 nonblank 32.3%
+elefant_glomero,true,0,true,0,505,0,505,240,default variant published: canvas 1392x684 nonblank 14.1%
+foss_tree_avotrex_sayol2024,true,0,true,0,103,0,102.818,279,default variant published: canvas 1392x684 nonblank 26.3%
+foss_tree_aze_forams,true,0,true,0,69.2,0,69.2,225,default variant published: canvas 1392x684 nonblank 10.1%
+foss_tree_cetacea_metatree_dangerous,true,0,true,0,54.6,0,54.599,239,default variant published: canvas 1392x684 nonblank 15.7%
+foss_tree_cetacea_metatree_risky,true,0,true,0,53.2,0,53.208,227,default variant published: canvas 1392x684 nonblank 11.1%
+foss_tree_cetacea_metatree_safe,true,0,true,0,53.1,0,53.117,242,default variant published: canvas 1392x684 nonblank 9.7%
+foss_tree_dinosauria_benson2014,true,0,true,67.9,249,67.95,249.3,246,default variant published: canvas 1392x684 nonblank 12.1%
+foss_tree_hymenoptera_ronquist2012,true,0,true,0,351,0,350.594,225,default variant published: canvas 1392x684 nonblank 8.8%
+foss_tree_phylacine,true,0,true,0,218,0,217.84,241,default variant published: canvas 1392x684 nonblank 11.9%
+foss_tree_trilobites_paterson2019,true,0,true,486,542,485.915,541.592,226,default variant published: canvas 1392x684 nonblank 4.9%
+frugivory_bats_neo,true,0,true,0,136,0,135.912,247,default variant published: canvas 1392x684 nonblank 12.6%
+frugivory_bats_pal,true,0,true,0,136,0,135.912,240,default variant published: canvas 1392x684 nonblank 15.1%
+frugivory_birds_afr,true,0,true,0,325,0,325.05,240,default variant published: canvas 1392x684 nonblank 14.5%
+frugivory_birds_aus,true,0,true,0,325,0,325.05,238,default variant published: canvas 1392x684 nonblank 13.7%
+frugivory_birds_ind,true,0,true,0,325,0,325.05,240,default variant published: canvas 1392x684 nonblank 13.0%
+frugivory_primates,true,0,true,0,325,0,325.05,253,default variant published: canvas 1392x684 nonblank 10.1%
+globi_hummingbirds_neo_moist,true,0,true,0,136,0,135.758,241,default variant published: canvas 1392x684 nonblank 9.0%
+globi_tetrapods_nearctic_desert,true,0,true,0,335,0,334.7,253,default variant published: canvas 1392x684 nonblank 5.8%
+herb_chazot2019_genera_hosts,true,0,true,0,401,0,400.788,239,default variant published: canvas 1392x684 nonblank 8.9%
+herb_colias_wang2025,true,0,true,0,124,0,123.734,240,default variant published: canvas 1392x684 nonblank 10.8%
+herb_gaytan2026_europe,true,0,true,0,391,0,390.703,318,"default variant collapsed: canvas 1392x684 nonblank 8.8% | variants ok: published 0.0-391.0, grafted 0.0-391.0"
+herb_hosts_lepidoptera,true,0,true,0,401,0,400.788,539,"default variant collapsed: canvas 1392x684 nonblank 19.1% | variants ok: published 0.0-401.0, grafted 0.0-401.0"
+herb_nepticulidae_mines,true,0,true,0,138,0,137.694,273,default variant published: canvas 1392x684 nonblank 7.8%
+herb_permafrost_faeces_polling2021,true,0,true,0,401,0,400.788,282,"default variant collapsed: canvas 1392x684 nonblank 11.8% | variants ok: published 0.0-401.0, grafted 0.0-401.0"
+herb_strutzenberger_fiedler2021,true,0,true,0,391,0,390.703,271,default variant published: canvas 1392x684 nonblank 9.5% | variants ok: grafted 0.0-391.0
+herb_weevils_letsch2018,true,0,true,0,325,0,325.05,258,default variant published: canvas 1392x684 nonblank 8.6%
+herb_willerslev2014_megafauna,true,0,true,0,136,0,135.758,242,default variant collapsed: canvas 1392x684 nonblank 15.2% | variants ok: published 0.0-136.0
+mammal_predation_multitime,true,0,true,0,218,0,217.84,494,default variant collapsed: canvas 1392x684 nonblank 6.9% | variants ok: published 0.0-218.0
+mammals_plants,true,0,true,0,401,0,400.788,258,default variant published: canvas 1392x684 nonblank 10.2%
+mut_batbase_global,true,0,true,0,401,0,400.788,267,default variant collapsed: canvas 1392x684 nonblank 7.2% | variants ok: published 0.0-401.0
+mut_frug_atlantic_bello2017,true,0,true,0,325,0,325.05,266,default variant published: canvas 1392x684 nonblank 7.2%
+mut_frug_fricke2020_other_vertebrates,true,0,true,0,325,0,325.05,256,default variant published: canvas 1392x684 nonblank 12.4%
+mut_frug_megafauna_sa_pires,true,0,true,0,136,0,135.912,243,default variant collapsed: canvas 1392x684 nonblank 12.6% | variants ok: published 0.0-136.0
+mut_frug_messel_birds_mayr2026,true,0,true,0,124,0,123.734,241,default variant published: canvas 1392x684 nonblank 13.8%
+mut_myrmecochory_penn2018,true,0,true,0,391,0,390.703,263,default variant collapsed: canvas 1392x684 nonblank 8.2% | variants ok: published 0.0-391.0
+mut_poll_atlantic_flower_invertebrates,true,0,true,0,325,0,325.05,469,"default variant collapsed: canvas 1392x684 nonblank 7.8% | variants ok: published 0.0-325.0, grafted 0.0-325.0"
+mut_poll_euglossine_orchids_ramirez2011,true,0,true,0,80.7,0,80.719,241,default variant collapsed: canvas 1392x684 nonblank 11.8% | variants ok: published 0.0-80.7
+mut_poll_euppollnet_bees,true,0,true,0,325,0,325.05,270,default variant published: canvas 1392x684 nonblank 10.0%
+mut_poll_euppollnet_syrphids_lepidoptera_papilionoidea,true,0,true,0,136,0,135.912,264,default variant published: canvas 1392x684 nonblank 6.0% | variants ok: grafted 0.0-136.0
+mut_poll_euppollnet_syrphids_lepidoptera_syrphidae,true,0,true,0,478,0,478.089,264,default variant published: canvas 1392x684 nonblank 9.2% | variants ok: grafted 0.0-478.0
+mut_poll_frug_neobat,true,0,true,0,136,0,135.912,265,"default variant collapsed: canvas 1392x684 nonblank 7.1% | variants ok: published 0.0-136.0, grafted 0.0-136.0"
+mut_poll_global_compilations_wol_families,true,0,true,0,478,0,478.089,241,default variant published: canvas 1392x684 nonblank 12.5%
+mut_poll_hummingbirds_maruyama2024,true,0,true,0,136,0,135.912,270,default variant collapsed: canvas 1392x684 nonblank 10.4% | variants ok: published 0.0-136.0
+mut_poll_hummingbirds_sonne2020,true,0,true,0,136,0,135.758,267,default variant collapsed: canvas 1392x684 nonblank 7.2% | variants ok: published 0.0-136.0
+mut_poll_messel_bees_wappler2015,true,0,true,0,136,0,135.758,241,default variant published: canvas 1392x684 nonblank 10.5%
+mut_poll_robertson_burkle_carlinville,true,0,true,0,136,0,135.758,240,default variant published: canvas 1392x684 nonblank 14.2%
+mut_poll_sunbirds_newmark2020,true,0,true,0,325,0,325.05,263,"default variant collapsed: canvas 1392x684 nonblank 7.6% | variants ok: published 0.0-325.0, grafted 0.0-325.0"
+mut_seeddisp_moa_coprolites_wood,true,0,true,0,401,0,400.788,241,default variant collapsed: canvas 1392x684 nonblank 14.4% | variants ok: published 0.0-401.0
+nymphalini,true,0,true,0,113,0,112.913,243,default variant published: canvas 1392x684 nonblank 14.0%
+pacific_fish,true,0,n/a,,,,,208,
+papilionoidea_genera,true,0,true,0,401,0,400.788,235,default variant published: canvas 1392x684 nonblank 9.2%
+pieridae,true,0,n/a,,,,,207,
+serengeti,true,0,true,0,1773,0,1772.5,241,default variant published: canvas 1392x684 nonblank 4.3%
+serengeti_herbivory,true,0,true,0,391,0,390.703,243,default variant published: canvas 1392x684 nonblank 13.1%
+sym_am_fungi_plants_maarjam,true,0,true,0,505,0,505,242,default variant published: canvas 1392x684 nonblank 14.1%
+sym_ancient_oral_microbiome_fellowsyates2021,true,0,true,0,3091,0,3091.214,240,default variant published: canvas 1392x684 nonblank 23.9%
+sym_aphid_parasitoid_symbiont_ye2018,true,0,true,0,224,0,223.548,242,default variant published: canvas 1392x684 nonblank 15.5%
+sym_aphid_parasitoid_symbiont_ye2018_symbiont,true,0,true,0,224,0,223.548,240,default variant published: canvas 1392x684 nonblank 45.4%
+sym_batfly_bats,true,0,true,0,66.5,0,66.52,246,default variant published: canvas 1392x684 nonblank 4.4%
+sym_chalcidoidea_ucd_hosts,true,0,true,0,442,0,441.604,240,default variant published: canvas 1392x684 nonblank 15.0%
+sym_coral_symbiodiniaceae,true,0,true,0,365,0,365.298,240,default variant published: canvas 1392x684 nonblank 2.9%
+sym_darwin_wasps_pimpliformes_spasojevic2021,true,0,true,0,390,0,389.691,241,default variant published: canvas 1392x684 nonblank 14.2%
+sym_ecm_russula_looney2016,true,0,true,0,325,0,325.05,251,default variant published: canvas 1392x684 nonblank 12.8%
+sym_fungalroot_mycorrhizal_types,true,0,true,0,401,0,400.788,303,default variant published: canvas 1392x684 nonblank 32.1%
+sym_gmpd2_mammal_parasites,true,0,true,0,4290,0,4290,243,default variant published: canvas 1392x684 nonblank 6.7%
+sym_helminth_nhm_helminthr,true,0,true,0,2101,0,2101,632,default variant published: canvas 1392x684 nonblank 16.0% | variants ok: grafted 0.0-2101.0
+sym_lice_birds_mammals,true,0,true,0,190,0,189.95,322,default variant published: canvas 1392x684 nonblank 7.9%
+sym_lichen_lecanoromycetes_nelsen2020,true,0,true,0,249,0,248.619,259,default variant published: canvas 1392x684 nonblank 27.9%
+sym_malavi_avian_haemosporidia_clock1p2,true,0,true,0,96.5,0,96.464,285,default variant published: canvas 1392x684 nonblank 10.1%
+sym_mammal_gut_microbiota_groussin2017,true,0,true,0,3801,0,3801.1,523,default variant published: canvas 1392x684 nonblank 33.3%
+sym_nz_plant_herbivore_parasitoid_peralta2015_herbivore_parasitoid,true,0,true,0,390,0,389.691,258,default variant published: canvas 1392x684 nonblank 13.6%
+sym_nz_plant_herbivore_parasitoid_peralta2015_plant_herbivore,true,0,true,0,391,0,390.703,289,"default variant collapsed: canvas 1392x684 nonblank 11.4% | variants ok: published 0.0-391.0, grafted 0.0-391.0"
+sym_parasitoid_flypupae_quercy_vandekamp2018,true,0,true,37,46.8,37,46.797,243,default variant published: canvas 1392x684 nonblank 17.2%
+sym_rust_hosts_mctaggart2016,true,0,true,0,325,0,325.05,242,default variant published: canvas 1392x684 nonblank 7.8%
+sym_tachinidae_hosts,true,0,true,0,431,0,430.841,235,default variant published: canvas 1392x684 nonblank 13.4%
+sym_trematode_bivalve_pits_holocene,true,0,true,0,478,0,477.681,227,default variant published: canvas 1392x684 nonblank 7.6%
+sym_usda_fungus_host_plant_pathogens,true,0,true,0,325,0,325.05,259,default variant published: canvas 1392x684 nonblank 4.3%
+tetraeu,true,0,true,0,319,0,318.989,273,default variant published: canvas 1392x684 nonblank 10.7%
+web_albouy_marine_fish_metaweb_barnes2008,true,0,true,0,265,0,265.436,411,"default variant collapsed: canvas 1392x684 nonblank 4.7% | variants ok: published 0.0-265.0, grafted 0.0-265.0"
+web_avian_diet_database,true,0,true,0,325,0,325.05,405,"default variant collapsed: canvas 1392x684 nonblank 13.3% | variants ok: published 0.0-325.0, grafted 0.0-325.0"
+web_barents_planque2014,true,0,n/a,,,,,224,
+web_cambrian_burgess_dunne2008,true,0,true,503,522,503,521.928,262,"default variant published: canvas 1392x684 nonblank 3.4% | variants ok: grafted 503.0-3201.0, scaffold 503.0-3201.0"
+web_cambrian_chengjiang_dunne2008,true,0,true,517,520,517,520.32,276,"default variant published: canvas 1392x684 nonblank 11.2% | variants ok: grafted 517.0-723.0, scaffold 517.0-723.0"
+web_cambrian_chengjiang_dunne2008_multitime,true,0,true,503,522,503,521.928,274,"default variant published: canvas 1392x684 nonblank 2.9% | variants ok: grafted 503.0-3201.0, scaffold 503.0-3201.0"
+web_cenozoic_mammal_carnidiet_phylacine,true,0,true,0,218,0,217.84,270,default variant collapsed: canvas 1392x684 nonblank 6.8% | variants ok: published 0.0-218.0
+web_cheddar_classic_webs,true,0,true,0,193,0,192.783,268,default variant collapsed: canvas 1392x684 nonblank 5.3% | variants ok: published 0.0-193.0
+web_coastal_parasite_dunne2013,true,0,true,0,265,0,265.436,263,default variant published: canvas 1392x684 nonblank 7.6%
+web_egypt_yeakel2014_phylacine_mass,true,0,true,0,101,0,101.35,295,default variant published: canvas 1392x684 nonblank 16.9%
+web_elasmobranch_diets,true,0,true,0,349,0,349.02,320,"default variant collapsed: canvas 1392x684 nonblank 9.9% | variants ok: published 0.0-349.0, grafted 0.0-349.0"
+web_gateway_brose2019,true,0,true,0,333,0,333.37,377,"default variant collapsed: canvas 1392x684 nonblank 15.8% | variants ok: published 0.0-333.0, grafted 0.0-333.0"
+web_mammothsteppe_yeakel2013_beringia,true,0,true,0,101,0,101.35,240,default variant published: canvas 1392x684 nonblank 14.4%
+web_marine_six_cirtwill2018,true,0,true,0,252,0,252.245,488,"default variant collapsed: canvas 1392x684 nonblank 10.4% | variants ok: published 0.0-252.0, grafted 0.0-252.0"
+web_messel_dunne2014,true,0,true,47.5,442,47.499,441.604,270,default variant published: canvas 1392x684 nonblank 9.6%
+web_nz_streams,true,0,true,0,193,0,192.783,241,default variant collapsed: canvas 1392x684 nonblank 10.4% | variants ok: published Infinity--Infinity
+web_pleist_megafauna_pires2015,true,0,true,0,101,0,101.35,265,default variant collapsed: canvas 1392x684 nonblank 5.4% | variants ok: published 0.0-101.0
+web_pyrenees_canada_caron2024,true,0,true,0,297,0,297.062,269,default variant published: canvas 1392x684 nonblank 6.1%
+web_raptor_osprey,true,0,true,0,333,0,333.37,338,default variant collapsed: canvas 1392x684 nonblank 10.9% | variants ok: published 0.0-333.0
+web_sanak_dunne2016_intertidal,true,0,true,0,162,0,161.88,281,"default variant collapsed: canvas 1392x684 nonblank 4.7% | variants ok: published 0.0-162.0, grafted 0.0-162.0"
+web_sanak_dunne2016_nearshore,true,0,true,0,177,0,177.477,300,"default variant collapsed: canvas 1392x684 nonblank 6.8% | variants ok: published 0.0-177.0, grafted 0.0-177.0"
+web_spider_prey_wst,true,0,true,0,478,0,478.089,243,default variant published: canvas 1392x684 nonblank 5.8%
+web_squamatabase_snakes,true,0,true,0,312,0,312.107,323,default variant collapsed: canvas 1392x684 nonblank 9.3% | variants ok: published 0.0-312.0
+web_trophich_switzerland,true,0,true,0,333,0,333.37,376,"default variant collapsed: canvas 1392x684 nonblank 5.1% | variants ok: published 0.0-333.0, grafted 0.0-333.0"
+web_trophish_freshwater_fish,true,0,true,0,4290,0,4290,337,"default variant collapsed: canvas 1392x684 nonblank 9.5% | variants ok: published 0.0-4290.0, grafted 0.0-4290.0"

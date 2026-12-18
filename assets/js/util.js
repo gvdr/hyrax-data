@@ -126,6 +126,11 @@ export function debounce(fn, ms) {
   };
 }
 
+/** The reasons a score is withheld come joined with " | "; read them as one sentence. */
+export function joinReasons(r) {
+  return typeof r === 'string' ? r.replace(/\s*\|\s*/g, '; ').trim() : '';
+}
+
 /** True when the quality notes of a set warn of a few listed references (link completeness is then near-saturated by construction). */
 export function fewRefs(q) {
   return !!q && Object.values(q).some((v) => typeof v === 'string' && /only \d+ listed reference|few reference|read it with care/i.test(v));

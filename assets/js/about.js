@@ -54,6 +54,7 @@ export function renderAbout(root, app, query) {
       h('li', null, h('b', null, 'Unplaced taxa. '), 'Taxa that cannot be given a tip are kept and drawn after the tree, because the store records what exists, not only what an export can use.'),
       h('li', null, h('b', null, 'Stand-in trees. '), 'Some trees are stand-ins: a clock tree built here, a rescaled tree, a topology re-dated on chosen calibrations. The store names them, and the set page flags each one with its reason. Trees whose tips are families, or that hold only extant tips, get a plain note beside the tree.'),
     ),
+    h('p', null, h('b', null, 'Sets waiting for data. '), 'The catalogue marks candidates whose data must still be recovered: a download from Dryad that needs a login, a paper behind a publisher wall, data that only the authors can send, or a table that was never deposited. These sets will be added when their data are recovered.'),
   );
 
   const nBasis = (b) => sets.filter((s) => s.basis === b).length;
@@ -73,10 +74,11 @@ export function renderAbout(root, app, query) {
   section(
     'trees',
     'How trees are assembled',
-    h('p', null, 'A tree on this site is one of four things. The set page says which, and the published tree is always the default view. This section follows the HYRAX grafting review (', h('code', null, 'datasets/methods/grafting-review.md'), '), which collects the evidence behind each choice.'),
+    h('p', null, 'A tree on this site is one of five things. The set page says which. A set opens on its genus-collapsed view where it has one, and on the published tree otherwise; grafted and taxon trees are always opt-in. This section follows the HYRAX grafting review (', h('code', null, 'datasets/methods/grafting-review.md'), '), which collects the evidence behind each choice.'),
     h('ul', null,
       h('li', null, h('b', null, 'Published trees. '), 'The tree and its posterior sample as the authors released them, never replaced or edited. A taxon\u2019s tip in the data table is always a tip of a published tree.'),
       h('li', null, h('b', null, 'Node placement. '), 'A taxon that the source resolved only to a clade (a genus, a family, or a stem or ancestor position) has no tip. It is not given one. The figure draws it as a short fan of dashed, hollow-ended branches hanging from the node where it was placed, so that no position inside the clade is implied. Its row or column in the matrix sits beside that node. Nothing is imputed.'),
+      h('li', null, h('b', null, 'Genus collapse. '), 'Where species are missing from genera that the tree samples, the published tree can be cut at genus: one tip per genus, and the taxa of that genus share it. This is the genus-level convention of rtrees and V.PhyloMaker. Nothing is imputed: every genus tip is the published tree\u2019s own lineage, and each genus is checked for monophyly in the published tree before it is cut. Sets that have this view open on it, and the species tree is the other choice; genus tips are drawn as ordinary solid tips, and their tooltips say they are the published tree cut at its stem.'),
       h('li', null, h('b', null, 'Taxonomic addition. '), 'For modern species missing from genera that the tree samples, the site uses a published pre-imputed set where one exists (BirdTree, Upham et al. 2019 for mammals, the Fish Tree of Life), always beside its sequenced-only version. Otherwise it runs TACT (', DOI('10.1093/sysbio/syz081', 'Chang, Rabosky & Alfaro 2020'), ') with 100 or more seeded samples paired to the posterior samples of the backbone, a crown-capture probability of 0.8 and one taxonomy from a pinned backbone. The result is a separate tree, named like the published one with \u201C_grafted\u201D, and its grafted tips are drawn dashed and lighter. Whole missing genera are not grafted: the set gets a collapsed view instead, and those taxa are drawn at their family.'),
       h('li', null, h('b', null, 'Taxon trees. '), 'Cambrian multi-phylum sets have no phylogeny for most of their taxa. They get a taxon tree built from the Paleobiology Database classification with the paleotree package (', DOI('10.1111/j.2041-210X.2012.00223.x', 'Bapst 2012'), '). It is a classification drawn as a tree, not a phylogeny: node ages are first-appearance bounds, not divergence times, and ranks are not comparable between phyla.'),
       h('li', null, h('b', null, 'Clade grafts. '), 'Where a real tree exists for one clade (the tip-dated trilobite tree of Paterson et al. 2019), it is grafted into the taxon tree in place of that clade\u2019s classification, and the figure keeps its branches solid.'),
@@ -87,7 +89,7 @@ export function renderAbout(root, app, query) {
     h('div', { class: 'tbl-scroll' },
       h('table', { class: 'plain compact suit' },
         h('caption', { class: 'sr' }, 'Which tree variant suits which analysis'),
-        h('thead', null, h('tr', null, ['Analysis', 'Published', 'Collapsed', 'Grafted', 'Taxon tree'].map((t, i) => h('th', { scope: 'col' }, t)))),
+        h('thead', null, h('tr', null, ['Analysis', 'Species tree (published)', 'Genus-collapsed', 'Grafted', 'Taxon tree'].map((t, i) => h('th', { scope: 'col' }, t)))),
         h('tbody', null,
           [
             ['Interaction signal (Mantel-type) and ancestral-network reconstruction', 'Headline', 'Unit-level means', 'Sensitivity, up to about 30% grafted tips', 'No'],
@@ -110,6 +112,13 @@ export function renderAbout(root, app, query) {
     ),
     h('p', null, 'A score is withheld unless its key ingredient exists: robustness needs a posterior support value and sampling needs a completeness estimate. Without them the remaining terms are the easy ones, and a single published tree or a single compilation would outscore sets that can really be checked.'),
     h('p', null, h('b', null, 'These are screening scores, not validated quality measures. '), `They mix different evidence across sets and say nothing about whether any ancient interaction is right. Use them to rank and to spot gaps. ${fmtInt(scored.length)} of ${fmtInt(idx.n_sets)} sets have both scores now; the rest are counted on the overview and will be scored as the work extends.`),
+  );
+
+  section(
+    'who',
+    'Who',
+    h('p', null, 'HYRAX is curated by ', h('a', { href: 'https://gvdallariva.net', rel: 'noopener', target: '_blank' }, 'Giulio Valentino Dalla Riva'), '. The site code is under the MIT licence; each set keeps its own licence, given on its page.'),
+    h('p', null, h('b', null, 'To cite the collection: '), 'Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies. ', h('a', { href: 'https://gvdr.github.io/hyrax-data/', rel: 'noopener', target: '_blank' }, 'https://gvdr.github.io/hyrax-data/'), '. For the data you use, cite the original sources as well (see the next section).'),
   );
 
   section(

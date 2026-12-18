@@ -6,6 +6,8 @@ fossil, Pleistocene, Holocene and historical layers.
 
 Browse it at **https://gvdr.github.io/hyrax-data/**.
 
+Curated by [Giulio Valentino Dalla Riva](https://gvdallariva.net). Site and build code: MIT licence.
+
 The question behind it: how much can present-day interaction networks plus dated phylogenies say about past
 interactions? The sets are inputs for that question. None of them validates any particular ancient interaction.
 The approach was inspired by ELEFANT, a method that reconstructs ancestral interactions from one present-day network

@@ -1,6 +1,6 @@
 ---
 name: HYRAX
-description: A deep-time data portal. Slate shell, white chart-ruled ground, ICS period colours for time and nothing else.
+description: A deep-time data portal. Slate shell, white chart-ruled ground, ICS period colours for time, with one user-chosen exception: tree coverage.
 colors:
   slate: "#1d2733"
   slate-raised: "#2b3a4a"
@@ -20,6 +20,10 @@ colors:
   paper: "#ffffff"
   tree-line: "#aebccb"
   tree-muted: "#93a5b7"
+  tree-none: "#b8bec6"
+  tree-both: "#3d4651"
+  tree-rows: "#62803a"
+  tree-cols: "#3a64a8"
   ics-quaternary: "#F9F97F"
   ics-pleistocene: "#FFF2AE"
   ics-holocene: "#FEF2EC"
@@ -197,8 +201,19 @@ Official ICS RGBs, held in `assets/js/ics.js` as the single source. Frontmatter 
 - A set with no layers takes neutral #cfd6de on dots and squares.
 - Text laid on a period colour is whichever of ink or white has the higher contrast; period-bar labels print only when that ratio reaches 4.5:1, otherwise the segment stays unlabelled.
 
+### Tree coverage (the exception)
+A side counts as on a tree when at least 25% of its taxa are drawable in the default variant (a tip of the published tree, a collapsed genus tip, or a fan at a node, from `tree_provenance`). A food web has one tree on both axes, so it is both or none.
+- **No tree** #b8bec6 (light grey, ink text, 8.1:1)
+- **Both sides** #3d4651 (dark grey, white text, 9.6:1)
+- **Rows only, side a** #62803a (muted green, white text, 4.5:1)
+- **Columns only, side b** #3a64a8 (muted blue, white text, 5.9:1)
+- **Reference tree** white with an ink label.
+Colour-blind check, Machado 2009 simulation at full severity, CIELAB distance between every pair of the four: at least 37 in normal vision, 37 in deuteranopia and 35 in protanopia (the weakest pair is both against columns, dark grey against blue); in tritanopia, which is rare, the weakest pair (dark grey against green) is still 21. The first suggestion (#4f7f52 green) fell to 36 against grey in deuteranopia and 13 against blue in tritanopia, so the green was made warmer and lighter and the blue more saturated. The labels carry the answer where colour cannot.
+
 ### Named Rules
 **The Time-Only Rule.** ICS colour answers "how old" and nothing else. Openness, quality, kind, status and emphasis never borrow a period hue; they are carried by form, weight, position or ink.
+
+**The one exception (a user decision, 2026-12-18): tree coverage.** Which sides of a set have a tree is the only non-time meaning that takes a colour. The four fills are muted, none is an ICS hue, and each always comes with a text label, so colour is never the only channel. See Tree coverage under Colors.
 
 **The Form-Not-Colour Rule.** Open versus metadata-only is carried by the mark's form (solid, or dashed outline). A mark keeps its period tint either way. The filled (open) mark covers every set that has data, whether its licence is open or the source states none; the second case is said in one quiet line of text by the download, not by a different mark.
 
@@ -260,17 +275,21 @@ Square by default. Controls, chips, flags and buttons take a 2px radius; marks t
 - **Swatches** (`.sw`): 12px squares with a 1px ink outline, always carrying a period colour.
 - **Layer band** (`.band`): 62px by 12px (48px in the full table, 44px small) ink-outlined strip, divided equally among the set's layers, one period colour each.
 - **Open versus metadata-only mark** (metadata-only means the source restricts redistribution):
-  - Plot dots: open is solid period fill with a 1.5px ink outline; metadata-only is a white disc with a period-coloured inner ring and a **dashed** ink outline (`3 2`). A dot whose quality notes warn of few listed references is faded to 50% and carries a bold ink asterisk at its upper right; it is left out of the top-right reading.
+  - Plot dots: fill is the tree coverage colour (below); a 1.5px ink outline, solid for open and **dashed** (`3 2`) for metadata-only; a 2px outer ring in the oldest period's ICS colour. A dot whose quality notes warn of few listed references is faded to 50% and carries a bold ink asterisk at its upper right; it is left out of the top-right reading.
   - Not-yet-scored squares (12px): open is solid fill with 1px ink border; metadata-only is white with an inset period ring and a dashed 1.5px ink border.
   - Key and chart legend: the same two forms at 10px.
   - Tables: a hollow ring (white fill, ink border) beside the text "Metadata-only" in ink-3; open is a solid ink dot beside semibold "Open".
   - Ruler ticks: tall (26px) for open, short (11px) for metadata-only. A tick has no fill choice, so height carries it.
+- **Tree coverage** (see the exception under Colors): the table's Trees cell is the state's fill with its label (both, rows, columns, none) in 12px/600; the set header carries the same chip beside the exact shares; the plot key shows four 10px swatches with ink outline. A reference tree (`tree_resource`) has its own neutral mark: white with an ink label, "reference tree".
 - **Tree marks** (drawn on the canvas and repeated as 30px by 12px glyphs in the tree key):
   - Fan stub: 10px long, dashed `2.5 2`, tree-muted, ending in a 1.4 to 2.6px circle filled slate and outlined on-slate (hollow); the stubs share a dashed vertical bar at the node's age.
   - Grafted branch: tree-muted, dashed by method (`4 3`, `1.5 3`, `6 2 1.5 2`); a vertical bar between a grafted branch and its neighbour is dashed too.
 - **Icons:** 16px stroke SVGs at 1.6px, round caps, `currentColor`; used only beside text or inside labelled buttons.
 
 ## Components
+
+### Footer
+One quiet line at the foot of every route, after the page: "HYRAX · curated by <name> · site code MIT licence · data: see each set's licence", 12.5px in ink-3 on white, 1px `rule` above, 40px of space over it, left-aligned on the page padding. Links take the link colour. No slate, no columns, no icons; the line wraps on small screens.
 
 ### Top bar
 Slate, 48px, brand left at 20px/700, navigation beside it, totals right in on-slate-2 at 13px (live region). Nav links: 16px side padding, #b9c4d0 at rest; hover white on slate-raised; current page white with a 3px inset white underline. Focus ring on slate is white.
@@ -283,7 +302,7 @@ Slate band: caption (12.5px, bold lead in on-slate), then a 68px strip holding t
 - A smaller **mini ruler** on the set page repeats the strip for one set's layers, with ticks at layer ages and labels stacked above.
 
 ### Quality plot
-White frame with 25% grids, axes 0 to 1: sampling completeness across, phylogeny robustness up. One dot per set with both scores; radius 6 to 13px by taxa; fill is the period of the oldest layer. Labels are always on for pre-Quaternary dots (placed to a free side, otherwise below the cluster on a 1px leader) and appear on hover or focus for the rest. Hot: a 2.5px link-blue halo and the label. Unscored sets sit in a bordered box beneath as 12px squares, oldest first, with their own roving group. Keys for form and for the periods in use follow the plot.
+White frame with 25% grids, axes 0 to 1: sampling completeness across, phylogeny robustness up. One dot per set with both scores; radius 6 to 13px by taxa; fill is the period of the oldest layer. Labels are always on for pre-Quaternary dots (placed to a free side, otherwise below the cluster on a 1px leader) and appear on hover or focus for the rest. Hot: a 2.5px link-blue halo and the label. A set with **one ingredient missing** is drawn as a **range**: a segment over the range that ingredient could take, at the known value of the other axis, 3.6px ink-3 with a 1.8px period-colour core and an 8px ink-3 tick at each end (dashed edge when metadata-only), drawn **under** the dots. A **weak estimate** (alternative trees or a reference proxy) is a hollow circle (white fill, 1.5px ink) on the range. Headline dots stay complete-only, and a range is never read in the top-right corner. Sets with both ingredients missing, and tree resources (which take no sampling score and are not counted), are not drawn. Those with scores withheld sit in a bordered box beneath, headed "Scores withheld: an ingredient is missing", as 12px squares grouped by the reason in `quality.withheld_reason` (largest group first, oldest first inside it), each group with its own roving group; the tooltip gives the reason. Keys follow the plot for form, for the range mark ("Range: one ingredient missing"), for the hollow mark ("weak estimate (alternative trees / reference proxy)") and for the periods in use.
 
 ### Sets table
 Sortable columns with sticky `wash` header, 1px grid on every cell, sorted column in `wash-2`. Header buttons are full-cell. Rows are clickable; hot rows take `hot` background and a 2px inset link outline. Each row carries a layer band and the oldest age. Empty result: a single row with a message and a clear-filters link button.
@@ -300,10 +319,10 @@ Two forms, 38px, 14px/600, 2px radius, 1px ink border, icon left at 8px gap. **P
 ### Tree-matrix figure
 Canvas on slate (#1d2733) with the dated trees on the margins in tree-line, cells coloured by the time layer of the link, faint white grid at 7.5% and band separators at 30%. Hover and focus on the plate show a slate tooltip; the plate has a 3px link-blue focus ring (white on slate surfaces). Pan and zoom by pointer, wheel and toolbar. Loading shows a 6px progress track with an ink bar and an error title in semibold.
 
-Taxa that have a node placement and no tip are drawn at their node as a fan (see Tree marks); their rows and columns sit at the end of that clade's tips, and a 10px margin is kept at the young end of the tree so the stubs never run into the matrix. The legend chip "Placed at a node; position within it unknown" (with its count) sits in a **tree key** under the layer chips, beside one chip per grafted-tip method present in the drawn trees. Tooltips say "Placed at a node; position within it unknown" or "Grafted tip: <method>, not a tip of the published tree".
+Taxa that have a node placement and no tip are drawn at their node as a fan (see Tree marks); their rows and columns sit at the end of that clade's tips, and a 10px margin is kept at the young end of the tree so the stubs never run into the matrix. The legend chip "Placed at a node; position within it unknown" (with its count) sits in a **tree key** under the layer chips, beside one chip per grafted-tip method present in the drawn trees. Genus tips of a collapsed tree are drawn as ordinary solid tips, since they are on the published tree; the tree key counts them ("Genus tip: the published tree cut at genus", solid glyph), the row or column is named by its genus, and the tooltip says "Genus: the published tree cut at its stem" with the number of taxa it holds. Tooltips say "Placed at a node; position within it unknown" or "Grafted tip: <method>, not a tip of the published tree".
 
 ### Tree variants: toggle, chooser, provenance
-Above the figure, where a set has more than the published tree, a segmented toggle (`tbtn` buttons, joined, pressed is slate) chooses **Published tree** (default), **Collapsed tree**, **With grafted tips** or **Taxon tree (scaffold)**. Under it, a bordered `details` "Which tree should I use?" (closed at rest, a one-line gloss in ink-3) holds a plain table: what each variant is, its graft share per side (a grafted tree above 30% on a side is flagged in semibold ink as beyond the range the same-mask simulation tested), the age error when tested on known tips, and the analyses it suits, as measured in that simulation; the variant name in each row switches the figure. The caption under it names the variant in force. Grafted and taxon trees are never the default and always carry the tier-2 flag "Grafted tree: sensitivity only" or "Taxon tree, not a phylogeny" on their tree card. The stand-in banner lists them with the reasons from `stand_in` and adds that the published tree stays the default.
+Above the figure, where a set has more than the published tree, a segmented toggle (`tbtn` buttons, joined, pressed is slate) chooses, in this order, **Genus-collapsed (published tree cut at genus)**, **Published tree** (called **Species tree** when a collapsed view exists), **With grafted tips** or **Taxon tree (scaffold)**. The figure opens on the set's `default_variant` (the collapsed view where there is one, else the published tree); grafted and taxon trees are never the default. Under it, a bordered `details` "Which tree should I use?" (closed at rest, a one-line gloss in ink-3) holds a plain table: what each variant is, its graft share per side (a grafted tree above 30% on a side is flagged in semibold ink as beyond the range the same-mask simulation tested), the age error when tested on known tips, and the analyses it suits, as measured in that simulation; the variant name in each row switches the figure. The caption under it names the variant in force. Grafted and taxon trees always carry the tier-2 flag "Grafted tree: sensitivity only" or "Taxon tree, not a phylogeny" on their tree card. The stand-in banner lists them with the reasons from `stand_in` and adds that the published tree stays the default.
 
 The **Tree provenance** block (1px grid table, counts and shares of each tip source per side) follows the evidence block. Under it each grafted or scaffold tree has a bordered note with its tests in plain words ("Grafted attachment ages are off by a median of ... Myr when tested on known tips") and the files in the download that hold the provenance.
 
@@ -319,10 +338,16 @@ Bordered card per tree, title 15px/600, clade in ink-2, flag row. **Tier-1 flag*
 Bordered boxes with a 16px icon: the stand-in banner (2px ink), the quality caveat (1.5px ink), the About framing and licence rule (2px ink). Nothing is coloured; weight of border is the emphasis.
 
 ### Quality meters and evidence bars
-Meters: 10px wash track with a 1px rule border and an ink fill; value 18px/500 beside the label. Evidence rows: a four-column grid (name, 10px bar, count, share), 1px `rule-2` between rows. Bars are ink, never period-coloured.
+Meters: 10px wash track with a 1px rule border and an ink fill; value 18px/500 beside the label. A withheld score shows an en dash, the reason in the data's words, the range it could take, and any weak estimate with a plain-words explanation of its kind. Evidence rows: a four-column grid (name, 10px bar, count, share), 1px `rule-2` between rows. Bars are ink, never period-coloured.
 
 ### Facts, tables and tooltips
 `dl.facts`: two columns (140px terms in ink-3 at 12.5px, then values), single column under 700px. `table.plain`: collapsed 1px grid, `wash` header, 13px. Tooltips are slate, 12.5px/1.4, max 360px, 2px radius.
+
+### Reference trees
+A set of kind `tree_resource` is a **reference tree**: a dated phylogeny with no interaction data by design. Its page opens, under the title, with one statement in 14px/500 ink ("A reference tree: dated phylogeny with no interaction data by design. Interaction sets use it to place their taxa.") and a "Used by" line of links in ink-2, or "Not yet used by any interaction set; published as a standalone dated tree."; it has no time-layers block and its sampling meter reads "Not applicable". An interaction set lists "Reference trees used" with links in its header facts. The totals read "N interaction sets · N reference trees · ...", the Sets table lists interaction sets by default (a kind filter lists the reference trees or everything), and reference trees are never counted among sets with scores withheld.
+
+### Waiting for data
+Candidates whose data must still be recovered are told by **form and words**, never by a colour. On the overview a quiet one-line strip (wash ground, 1px rule below, ink-2 at 13px) above the ruler reads "N more sets are waiting for data: 2 Dryad downloads, 5 publisher walls, ..." and links to the catalogue filtered to them. In the catalogue a row of toggles (`tbtn`, pressed is slate) filters to "Waiting for data" and to each kind with its count, Dryad first; a waiting row shows its kind as a flag in the status column: "Awaiting Dryad download" is the solid ink tier-1 flag, the others ("Behind a publisher wall", "Needs a request to the authors", "Table not deposited", "Waiting for data") the outlined tier-2 flag. The expandable row gives the detail, the expected files and the source link. While a kind is filtered, Dryad rows sort first.
 
 ### Catalogue rows
 Fixed-layout table; each id cell has a 22px disclosure square (`field` border) that expands a detail row in `wash` with 46px left inset.
@@ -347,13 +372,14 @@ Ages are formatted by magnitude, in `fmtAgeNum`: whole Ma from 100; one decimal 
 - **Do** keep 1px `rule` and `rule-2` hairlines around every cell and panel, and a 2px radius at most.
 - **Do** format ages by magnitude through `fmtAge` and keep the exact value in a title.
 - **Do** show "Stand-in" only for trees listed in `stand_in`, and use plain notes ("Family-level tips") for everything inferred from text.
-- **Do** keep the published tree as the default view, draw grafted branches dashed and lighter, and draw a taxon placed at a node as a fan with no position inside its clade.
+- **Do** keep the published tree one click away in every set, make grafted and taxon trees opt-in, draw grafted branches dashed and lighter, and draw a taxon placed at a node as a fan with no position inside its clade.
 - **Do** say, in the plot tooltip, key and set page, that a metadata-only set is restricted by its source, and that a faded asterisk dot has few listed references.
 - **Do** honour `prefers-reduced-motion` for any animation, and keep tick and dot targets reachable by keyboard.
 - **Do** drop secondary columns before the time encoding when width runs out.
 
 ### Don't:
 - **Don't** use an ICS hue for anything but time, and don't use a colour to mean open or metadata-only.
+- **Don't** use the four tree coverage colours for anything but which sides of a set have a tree, and don't show them without their text label.
 - **Don't** colour graft method, grafted status or node placement; use dash pattern and the hollow end.
 - **Don't** use a dashed mark for anything but "restricted by its source" in tables, dots and squares.
 - **Don't** put young-period colour on white as a fill without an ink outline; Holocene (#FEF2EC) is near-white and cannot carry a mark alone.

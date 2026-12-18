@@ -1624,7 +1624,8 @@ button.lay-chip {
 }
 
 /* Quality plot: dots whose notes warn of a few listed references are faded and carry a mark. */
-.dot.few circle:not(.halo) {
+.dot.few .dot-fill,
+.dot.few .ring-time {
   opacity: 0.5;
 }
 .plot-svg .caveat-mark {
@@ -1797,4 +1798,184 @@ table.suit td {
 .chooser .over {
   font-weight: 600;
   color: var(--ink);
+}
+
+/* Quality plot: a set with one ingredient missing is a segment over its range, with end ticks; a weak estimate is a hollow mark on it. */
+.dot.rng .hit {
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+}
+.dot.rng .rng-ink {
+  stroke: var(--ink-3);
+  stroke-width: 3.6;
+}
+.dot.rng.meta .rng-ink {
+  stroke-dasharray: 3 2;
+}
+.dot.rng .rng-fill {
+  stroke-width: 1.8;
+}
+.dot.rng .rng-tick {
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+.dot.rng .weak-mark,
+.k-hollow {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.kg-r {
+  flex: none;
+}
+.kg-r .k-ink {
+  stroke: var(--ink-3);
+  stroke-width: 3.6;
+}
+.kg-r .k-fill {
+  stroke: var(--field);
+  stroke-width: 1.8;
+}
+.kg-r .k-tick {
+  stroke: var(--ink-3);
+  stroke-width: 1.2;
+}
+.sq-groups {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ns-group .sub {
+  margin: 0 0 3px;
+}
+.ns-group .squares {
+  margin-top: 0;
+}
+
+/* Candidates that wait for their data: a quiet line on the overview, toggles in the catalogue, a label on each row. */
+.pending {
+  margin: 0;
+  padding: 7px var(--pad);
+  background: var(--wash);
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.wait-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.wait-filters .tbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+}
+.wait-filters .wn {
+  font-weight: 600;
+}
+table.cat td.status .flag {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+/* Footer: quiet, on every route */
+.foot {
+  margin-top: 40px;
+  padding: 14px var(--pad) 22px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.foot p {
+  margin: 0;
+  max-width: 120ch;
+}
+
+/* Reference trees: what they are, and which sets use them */
+.ref-note {
+  margin: 10px 0 4px;
+  max-width: 70ch;
+  font-weight: 500;
+}
+.ref-used {
+  margin: 0 0 8px;
+  max-width: 70ch;
+  color: var(--ink-2);
+}
+
+
+/* Tree coverage: the one place where colour is not time (user decision, 2026-12-18). Fill says which sides have a tree; every use carries a label. */
+td.tcover {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+td.tcover.ref {
+  font-weight: 500;
+}
+.tchip {
+  display: inline-block;
+  padding: 0 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(29, 39, 51, 0.35);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.tchip.ref {
+  font-weight: 500;
+}
+.sub-sm .tchip {
+  margin-right: 6px;
+  padding: 0 6px;
+  line-height: 16px;
+  font-size: 11px;
+}
+.tsw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  flex: none;
+}
+table.sets.full th.col-id { width: 17%; }
+table.sets.full th.col-trees { width: 7.5%; }
+table.sets.full th.col-interaction { width: 9%; }
+table.sets.full th.col-region { width: 9.5%; }
+table.sets.full th.col-taxa { width: 5.5%; }
+table.sets.full th.col-links { width: 6%; }
+table.sets.full th.col-phylo { width: 6.5%; }
+table.sets.full th.col-samp { width: 6.5%; }
+table.sets.full th.col-access { width: 9.5%; }
+@media (max-width: 1180px) {
+  table.sets.full th.col-id { width: 20%; }
+  table.sets.full th.col-kind { width: 8%; }
+  table.sets.full th.col-trees { width: 9%; }
+  table.sets.full th.col-taxa { width: 7%; }
+  table.sets.full th.col-links { width: 8%; }
+  table.sets.full th.col-layers { width: 10%; }
+  table.sets.full th.col-oldest { width: 10%; }
+  table.sets.full th.col-phylo { width: 9%; }
+  table.sets.full th.col-samp { width: 9%; }
+  table.sets.full th.col-access { width: 10%; }
+}
+@media (max-width: 700px) {
+  .col-trees {
+    display: none;
+  }
+}
+table.sets.compact td.tcover,
+table.sets.compact td.kind {
+  padding: 0 6px;
+}
+table.sets.compact td.id {
+  max-width: 215px;
+}
+table.sets.compact td {
+  padding: 0 6px;
 }
