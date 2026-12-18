@@ -29,15 +29,14 @@ export function buildModel(set, treeChoice) {
   let key2idx = null;
   const keyMap = () => key2idx || (key2idx = new Map(T.taxon.map((k, i) => [k, i])));
   // A tree that is not ultrametric stores the height from its root to its youngest tip as root age.
-  // The taxa carry the age of each tip, so the whole tree is shifted onto calendar age.
+  // The taxa placed on its tips carry their ages, so the whole tree is shifted onto calendar age.
+  // Taxa are matched to tips through their own tree/tip indices: taxon keys are not tip labels.
   function shiftToCalendar(P, t) {
-    const labels = trees[t].tips;
-    const km = keyMap();
     let sum = 0;
     let n = 0;
-    for (let j = 0; j < P.nTips; j++) {
-      const i = km.get(labels[j]);
-      if (i !== undefined && T.age_ma[i] != null) {
+    for (let i = 0; i < T.tree.length; i++) {
+      const j = T.tip[i];
+      if (T.tree[i] === t && j >= 0 && T.age_ma[i] != null) {
         sum += T.age_ma[i] - P.age[j];
         n++;
       }

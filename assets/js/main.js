@@ -10,7 +10,9 @@ function navigate(path) {
 
 function prepare(index) {
   for (const s of index.sets) {
-    s.oldest = s.layers.length ? Math.max(...s.layers.map((l) => l.age_ma)) : null;
+    // The oldest layer that holds links: layers with fossil taxa but no links do not date the interactions.
+    const linked = s.layers.filter((l) => l.n_links > 0);
+    s.oldest = linked.length ? Math.max(...linked.map((l) => l.age_ma)) : null;
     const q = s.quality;
     s.scored = !!(q && q.phylo_score != null && q.sampling_score != null);
     s.haystack = [s.id, s.title, s.kind, s.interaction, s.region, s.time_frame, s.licence].filter(Boolean).join(' ').toLowerCase();

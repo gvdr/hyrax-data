@@ -264,7 +264,14 @@ function treeCards(set, s) {
 }
 
 function figureCaption(model) {
-  const tail = ' Cells are coloured by the time layer of the link.';
+  const T = model.T;
+  const n = T.taxon.length;
+  const onTip = T.tip.filter((j) => j >= 0).length;
+  const atNode = T.placement.filter((p, i) => p !== 'unplaced' && T.tip[i] < 0).length;
+  const cover = onTip < n
+    ? ` Only ${fmtInt(onTip)} of ${fmtInt(n)} taxa are tips of a dated tree${atNode ? `; ${fmtInt(atNode)} more are placed at a stem or ancestor node, which this figure does not draw` : ''}. The rest have no open dated tree.`
+    : '';
+  const tail = ' Cells are coloured by the time layer of the link.' + cover;
   if (model.isWeb) {
     return (model.rows.hasTree ? 'One tree on both axes, drawn to scale in Ma; tips in tree order.' : 'This set has no tree for its taxa, so rows and columns are listed without one.') + ' Rows are consumers, columns are what they eat.' + tail;
   }
