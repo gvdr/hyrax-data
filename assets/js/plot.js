@@ -1,9 +1,21 @@
-import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth } from './util.js';
+import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs } from './util.js';
 import { ageColour, periodOf, UNITS, PRESENT } from './ics.js';
 import { register, unregister, bindHot } from './linked.js';
 
 const INK = '#1d2733';
 const NO_AGE = '#cfd6de';
+const META_WHY = 'Metadata only: the source restricts redistribution.';
+const FEW_REFS = 'Few listed references: completeness is near-saturated by construction, so this set is left out of the top-right reading.';
+
+/** Tooltip lines of a set on the plot: scores, size, and the two caveats that change how the dot reads. */
+function dotLines(x, scores) {
+  const out = [h('b', null, x.id)];
+  if (scores) out.push(h('br'), `Phylogeny ${fmtScore(x.quality.phylo_score)} · sampling ${fmtScore(x.quality.sampling_score)}`);
+  out.push(h('br'), `${fmtInt(x.counts.taxa)} taxa · oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}`);
+  if (!x.open) out.push(h('br'), META_WHY);
+  if (scores && fewRefs(x.quality)) out.push(h('br'), FEW_REFS);
+  return out;
+}
 
 /** Quality plot: phylogeny robustness against sampling completeness, one dot per set with both scores. */
 export function buildPlot(sets, { navigate }) {
@@ -27,7 +39,8 @@ export function buildPlot(sets, { navigate }) {
     'ul',
     { class: 'key' },
     h('li', null, h('span', { class: 'mk open', 'aria-hidden': 'true' }), 'Open'),
-    h('li', null, h('span', { class: 'mk meta', 'aria-hidden': 'true' }), 'Metadata-only'),
+    h('li', null, h('span', { class: 'mk meta', 'aria-hidden': 'true' }), 'Metadata only: the source restricts redistribution'),
+    scored.some((x) => fewRefs(x.quality)) ? h('li', null, h('span', { class: 'mk caveat', 'aria-hidden': 'true' }, '*'), 'Few listed references: faded, and left out of the top-right reading') : null,
   );
   // Period key: the chart units that the oldest layers of these sets fall in, oldest first.
   const used = new Set(sets.filter((x) => x.oldest != null).map((x) => periodOf(x.oldest).name));
@@ -49,8 +62,9 @@ export function buildPlot(sets, { navigate }) {
     });
     register(x.id, a);
     bindHot(a, () => [x.id]);
-    a.addEventListener('pointerenter', (e) => t.show([h('b', null, x.id), h('br'), `Not scored · oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}`], e.clientX, e.clientY));
-    a.addEventListener('pointermove', (e) => t.show([h('b', null, x.id), h('br'), `Not scored · oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}`], e.clientX, e.clientY));
+    const sqTip = () => [h('b', null, x.id), h('br'), `Not scored · oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}`, x.open ? null : [h('br'), META_WHY]];
+    a.addEventListener('pointerenter', (e) => t.show(sqTip(), e.clientX, e.clientY));
+    a.addEventListener('pointermove', (e) => t.show(sqTip(), e.clientX, e.clientY));
     a.addEventListener('pointerleave', () => t.hide());
     a.addEventListener('blur', () => t.hide());
     return a;
@@ -90,7 +104,7 @@ export function buildPlot(sets, { navigate }) {
     }
     root.append(svg('text', { x: m.l + iw / 2, y: H - 6, 'text-anchor': 'middle', class: 'ax' }, 'Sampling completeness (0 to 1)'));
     root.append(svg('text', { transform: `translate(13 ${m.t + ih / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'ax' }, 'Phylogeny robustness (0 to 1)'));
-    root.append(svg('text', { x: m.l + iw, y: m.t - 8, 'text-anchor': 'end', class: 'corner' }, 'top right: robust tree, well sampled'));
+    root.append(svg('text', { x: m.l + iw, y: m.t - 8, 'text-anchor': 'end', class: 'corner' }, W < 520 ? 'top right: robust tree, well sampled' : 'top right: robust tree, well sampled (not read from dots marked *)'));
 
     dots = [];
     // Largest first so small dots stay on top, and the pre-Quaternary dots are painted last of all.
@@ -142,8 +156,9 @@ export function buildPlot(sets, { navigate }) {
     for (const q of pts) {
       const { x, cx, cy, r } = q;
       const col = x.oldest == null ? NO_AGE : ageColour(x.oldest);
-      const label = `${x.id}: phylogeny ${fmtScore(x.quality.phylo_score)}, sampling ${fmtScore(x.quality.sampling_score)}, ${fmtInt(x.counts.taxa)} taxa, oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}, ${x.open ? 'open' : 'metadata-only'}`;
-      const g = svg('a', { href: '#/set/' + x.id, class: 'dot ' + (x.open ? 'open' : 'meta') + (deep(x) ? ' deep' : ''), 'aria-label': label, tabindex: -1 });
+      const few = fewRefs(x.quality);
+      const label = `${x.id}: phylogeny ${fmtScore(x.quality.phylo_score)}, sampling ${fmtScore(x.quality.sampling_score)}, ${fmtInt(x.counts.taxa)} taxa, oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}, ${x.open ? 'open' : 'metadata only, the source restricts redistribution'}${few ? ', few listed references, not read in the top-right corner' : ''}`;
+      const g = svg('a', { href: '#/set/' + x.id, class: 'dot ' + (x.open ? 'open' : 'meta') + (deep(x) ? ' deep' : '') + (few ? ' few' : ''), 'aria-label': label, tabindex: -1 });
       g.append(svg('circle', { class: 'halo', cx, cy, r: r + 6 }));
       if (x.open) {
         g.append(svg('circle', { cx, cy, r, fill: col, stroke: INK, 'stroke-width': 1.5 }));
@@ -151,6 +166,7 @@ export function buildPlot(sets, { navigate }) {
         g.append(svg('circle', { cx, cy, r: r - 2, fill: '#fff', stroke: col, 'stroke-width': 4 }));
         g.append(svg('circle', { cx, cy, r: r - 0.75, fill: 'none', stroke: INK, 'stroke-width': 1.5, 'stroke-dasharray': '3 2' }));
       }
+      if (few) g.append(svg('text', { x: cx + r * 0.72, y: cy - r * 0.55, class: 'caveat-mark', 'aria-hidden': 'true' }, '*'));
       // Names are always on for the pre-Quaternary dots, and appear on hover or focus for the rest.
       const lab = deep(x) ? labelAt(q) : null;
       const flip = cx > m.l + iw * 0.55 || cx + r + 6 + x.id.length * 6.9 > W - 4;
@@ -159,12 +175,12 @@ export function buildPlot(sets, { navigate }) {
       g.append(svg('text', { x: near.x, y: near.y, 'text-anchor': near.anchor, class: 'dlabel' }, near.text));
       register(x.id, g);
       bindHot(g, () => [x.id]);
-      g.addEventListener('pointermove', (e) => t.show([h('b', null, x.id), h('br'), `Phylogeny ${fmtScore(x.quality.phylo_score)} · sampling ${fmtScore(x.quality.sampling_score)}`, h('br'), `${fmtInt(x.counts.taxa)} taxa · oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}`], e.clientX, e.clientY));
+      g.addEventListener('pointermove', (e) => t.show(dotLines(x, true), e.clientX, e.clientY));
       g.addEventListener('pointerleave', () => t.hide());
       g.addEventListener('blur', () => t.hide());
       g.addEventListener('focus', () => {
         const b = g.getBoundingClientRect();
-        t.show([h('b', null, x.id), h('br'), `Phylogeny ${fmtScore(x.quality.phylo_score)} · sampling ${fmtScore(x.quality.sampling_score)}`], b.right, b.top);
+        t.show(dotLines(x, true), b.right, b.top);
       });
       root.append(g);
       dots.push({ g, x });

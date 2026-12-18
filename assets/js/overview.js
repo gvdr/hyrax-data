@@ -49,7 +49,7 @@ export function renderOverview(root, app) {
       h(
         'p',
         null,
-        `Full data are published for the ${idx.n_open} sets whose licence allows redistribution. The other ${idx.n_metadata_only} appear with counts, quality and, where the source is a web page, a link to it, and say why nothing more is shown.`,
+        `Full data are published for the ${idx.n_open} sets that may be redistributed: those under an open licence, and those whose source states no licence, which are shared as factual data with the source to cite. The other ${idx.n_metadata_only} are restricted by their source and appear with counts, quality and a link to it, and say why nothing more is shown.`,
       ),
       h('p', null, h('a', { href: '#/sets' }, 'All sets'), ' · ', h('a', { href: '#/catalogue' }, 'Candidates not yet built'), ' · ', h('a', { href: '#/about' }, 'About HYRAX')),
     ),
@@ -80,7 +80,7 @@ export function renderSets(root, app, query) {
     'section',
     { class: 'page-head' },
     h('h1', null, 'Sets'),
-    h('p', null, `${fmtInt(app.index.n_sets)} sets: ${fmtInt(app.index.n_open)} open, ${fmtInt(app.index.n_metadata_only)} metadata-only. Filter by kind, age or openness, sort any column, and open a set for its tree, matrix, layers, licence and download.`),
+    h('p', null, `${fmtInt(app.index.n_sets)} sets: ${fmtInt(app.index.n_open)} with data, ${fmtInt(app.index.n_metadata_only)} metadata-only. Filter by kind, age or openness, sort any column, and open a set for its tree, matrix, layers, licence and download.`),
   );
   root.replaceChildren(h('div', { class: 'page sets-page' }, ruler.el, head, h('section', { class: 'sets-panel full', 'aria-label': 'Sets table' }, table.bar, table.wrap)));
   table.update();

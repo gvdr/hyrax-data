@@ -79,7 +79,7 @@ async function route() {
       const { renderAbout } = await import('./about.js');
       if (token !== routeToken) return;
       document.title = 'About · HYRAX';
-      result = renderAbout(view, app);
+      result = renderAbout(view, app, query);
     } else {
       document.title = 'Not found · HYRAX';
       errorView('This page does not exist', `There is no page at "#${path}".`, null);
@@ -106,7 +106,7 @@ async function boot() {
     errorView('The collection did not load', `data/index.json could not be read (${e.message}). Check your connection and try again.`, () => location.reload());
     return;
   }
-  $('#totals').textContent = `${fmtInt(app.index.n_sets)} sets · ${fmtInt(app.index.n_open)} open · ${fmtInt(app.index.n_metadata_only)} metadata-only`;
+  $('#totals').textContent = `${fmtInt(app.index.n_sets)} sets · ${fmtInt(app.index.n_open)} with data · ${fmtInt(app.index.n_metadata_only)} metadata-only`;
   window.addEventListener('hashchange', route);
   route();
 }

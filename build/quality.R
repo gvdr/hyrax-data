@@ -16,7 +16,9 @@
 #                         several trees pools the nodes of its scored trees.
 # row_/col_surrogate_share share of the side's linked taxa that are stand-ins rather than the taxon itself: placed on a
 #                         node instead of a tip (placement stem:/crown:/mrca:), unplaced (no tip), a stand-in or non-exact
-#                         name match (`match`, `stand_in` columns), an AVOTREX-grafted tip, plus the counts the README
+#                         name match (`match`, `stand_in` columns), an AVOTREX-grafted tip, a grafted or scaffold tip (a taxon
+#                         of grafted.csv / with graft_tree_id and no tip on a published tree: taxonomic addition, PBDB scaffold
+#                         or clade-tree graft), plus the counts the README
 #                         states (tree ids merging several source species, non-monophyletic families or genera
 #                         represented by their largest pure subclade). Unplaced taxa therefore lower the phylo score.
 # link_completeness       Chao1 completeness L_obs / (L_obs + f1^2 / (2 f2)) (f1 (f1 - 1) / 2 when f2 = 0) of the link
@@ -34,6 +36,13 @@
 #                         NA unless a support value exists (partial scores are withheld, as before).
 # sampling_score          mean of the available terms {link completeness, 1 - mean singleton share, 1 - max(0, rho)};
 #                         NA unless link completeness exists. tree_resource stages (no links) get phylo_score only.
+#
+# ---- grafted and scaffold trees ----------------------------------------------------------------------------------------
+# The phylo score is computed on the PUBLISHED trees only. A tree listed in grafted.csv (`<tree>_grafted`, `*_scaffold`) is never
+# scored: its posterior holds random additions, so its clade frequencies would measure the randomisation, not the evidence. Taxa
+# that stand on such a tree, and taxa placed at a node (stem:/crown:/mrca:, drawn as a fan at that node) or without a tip, are
+# surrogates: they lower the phylo score exactly like unplaced taxa, so grafting a tree never raises its score. The basis text
+# states how many surrogates are grafted tips.
 #
 # ---- what is new: derived trees and unscored posteriors ----------------------------------------------------------------
 # QUALITY.md has no robustness component for a tree that is a stand-in or derived, so this script adds one:
@@ -157,6 +166,7 @@ na_row <- function(id, kind) data.frame(
 score_stage <- function(id) {
   d <- file.path(STAGED, id); ds <- rd(file.path(d, "dataset.csv")); kind <- ds$kind
   tx <- rd(file.path(d, "taxa.csv")); trs <- rd(file.path(d, "trees.csv"))
+  gf <- file.path(d, "grafted.csv"); gr <- if (file.exists(gf)) rd(gf) else NULL
   res <- na_row(id, kind); notes <- character()
   is_tr <- kind == "tree_resource"
   lk <- if (is_tr) NULL else rd(file.path(d, "links.csv"))
@@ -170,6 +180,13 @@ score_stage <- function(id) {
   if ("match" %in% nm) flag <- flag | (!is.na(tx$match) & !tx$match %in% c("exact", "synonym", "spelling"))
   if ("stand_in" %in% nm) flag <- flag | tx$stand_in %in% "TRUE"
   if ("source_placement" %in% nm) flag <- flag | grepl("^avotrex", tx$source_placement)
+  ## grafted / scaffold tips: a taxon on a grafted or scaffold tree and with no tip on a published tree is a surrogate
+  grafted_tip <- rep(FALSE, nrow(tx)); derived <- character()
+  if (!is.null(gr)) {
+    derived <- unique(gr$tree_id)
+    grafted_tip <- (tx$taxon %in% gr$taxon | (if ("graft_tree_id" %in% nm) !is.na(tx$graft_tree_id) else FALSE)) & (is.na(tx$tree_id) | is.na(tx$tip))
+    flag <- flag | grafted_tip
+  }
   ## trees: class per tree
   has_post <- !is.na(trs$posterior)
   pstxt <- ifelse(is.na(trs$posterior_source), "", trs$posterior_source)
@@ -177,6 +194,7 @@ score_stage <- function(id) {
   standin <- grepl(STANDIN_RE, paste(trs$source, trs$choice), perl = TRUE)
   boot <- has_post & grepl("bootstrap", pstxt, ignore.case = TRUE)
   tclass <- ifelse(standin, "standin", ifelse(!has_post, "single", ifelse(unscored, "derived", ifelse(boot, "bootstrap", "posterior"))))
+  tclass[trs$tree_id %in% derived] <- "graft"            # grafted / scaffold trees: never scored, never read by a side
   names(tclass) <- trs$tree_id
   ## ---- support per tree that is scored
   sup <- list()
@@ -193,7 +211,8 @@ score_stage <- function(id) {
     t <- tx[match(keys, tx$taxon), ]; n <- nrow(t); tid <- t$tree_id
     on_standin <- !is.na(tid) & tclass[tid] %in% "standin"
     list(n = n, tree_ids = unique(na.omit(tid)), flag = sum(flag[match(keys, tx$taxon)]),
-         pen = sum(on_standin & !flag[match(keys, tx$taxon)]), unplaced = sum(is.na(tid)), label = label)
+         pen = sum(on_standin & !flag[match(keys, tx$taxon)]), unplaced = sum(is.na(tid)), label = label,
+         grafted = sum(grafted_tip[match(keys, tx$taxon)]))
   }
   sides <- if (web) list(row = side_info(rows, "web consumers"), col = side_info(cols, "web resources"))
            else if (is_tr) list(row = side_info(rows, "taxa"))
@@ -221,12 +240,14 @@ score_stage <- function(id) {
         single = sprintf("%s: single published tree, no posterior", tid))
     }, "")
     bs <- sprintf("%s (%d taxa): %s%s", si$label, si$n, if (length(ids)) paste(desc, collapse = "; ") else "no tree",
-                  if (si$unplaced) sprintf("; %d unplaced", si$unplaced) else "")
+                  paste0(if (si$unplaced) sprintf("; %d unplaced", si$unplaced) else "",
+                         if (si$grafted) sprintf("; %d grafted or scaffold tips counted as surrogates", si$grafted) else ""))
     if (!web || s == "row") basis_s <- c(basis_s, bs)
   }
   res$polytomies_resolved <- rc$poly
-  res$support_basis <- sprintf("%s. Support = mean posterior frequency of the reference tree's rooted clades (root excluded). Surrogates = tip-less (unplaced) or node-placed taxa, non-exact name matches, AVOTREX grafts, README-stated merges and non-monophyletic groups (a %d, b %d).%s",
+  res$support_basis <- sprintf("%s. Support = mean posterior frequency of the reference tree's rooted clades (root excluded). Surrogates = tip-less (unplaced) or node-placed taxa, grafted or scaffold tips, non-exact name matches, AVOTREX grafts, README-stated merges and non-monophyletic groups (a %d, b %d).%s%s",
                                paste(basis_s, collapse = " | "), rc$a, rc$b,
+                               if (length(derived)) sprintf(" Grafted and scaffold trees (%s) are not scored: the score uses the published trees only.", paste(derived, collapse = ", ")) else "",
                                if (web) " Food web: one value pooled over the web's scored trees, row and col carry it." else "")
 
   ## ---- sampling

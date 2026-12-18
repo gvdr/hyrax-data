@@ -4,6 +4,9 @@
 # Calendar maths mirrors assets/js/newick.js (age = rootAge - depth from root) and assets/js/figure.js
 # (shiftToCalendar: a non-ultrametric tree is shifted by the mean of age_ma - age over its dated tip-placed taxa).
 # The "oldest layer" rule mirrors assets/js/main.js (oldest age among layers with n_links > 0).
+# Grafting checks (section 6 of the per-set loop; contract in site/build/README.md): tree roles and bases, grafted_tips against the
+# taxa's graft_tree/graft_tip, no published tip listed as grafted, tree_provenance equal to the taxa's tip_source, validation on every
+# grafted or scaffold tree, >= 100 samples on grafted trees, and the zip's extra files and variant folders.
 
 suppressMessages({ library(ape); library(jsonlite) })
 
@@ -29,6 +32,11 @@ verdict <- function(set, check, fails = character(), warns = character()) {
 nz <- function(x) if (is.null(x)) NA else x
 num1 <- function(x) { x <- nz(x); if (length(x) == 0) NA_real_ else as.numeric(x) }
 rd <- function(f) fromJSON(f, simplifyVector = TRUE, simplifyDataFrame = FALSE, simplifyMatrix = FALSE)
+TIP_SOURCES <- c("published", "taxonomic_addition", "pbdb_scaffold", "clade_tree_graft", "node_placed", "unplaced")
+GRAFT_METHODS <- TIP_SOURCES[2:4]
+MIN_GRAFT_SAMPLES <- 100
+zip_text <- function(zip, member) tryCatch(system2("unzip", c("-p", shQuote(zip), shQuote(member)), stdout = TRUE, stderr = FALSE), error = function(e) character())
+zip_lines <- function(zip, member) as.integer(system(sprintf("unzip -p %s %s | gzip -dc | wc -l", shQuote(zip), shQuote(member)), intern = TRUE))
 
 RENDER <- if (file.exists("site/build/render-report.csv")) read.csv("site/build/render-report.csv", stringsAsFactors = FALSE) else data.frame(id = character(), expected_min = numeric(), expected_max = numeric(), axis_min = numeric(), axis_max = numeric())
 idx <- rd(file.path(DATA, "index.json"))
@@ -64,6 +72,16 @@ for (s in sets) {
     if (file.exists(fzip)) f <- c(f, "metadata-only set has a zip")
     if (!is.null(s$set) || !is.null(s$download)) f <- c(f, "metadata-only set points at a file")
   }
+  if (!isTRUE(s$basis %in% c("licence", "facts_no_licence", "restricted")) ||
+      !identical(isTRUE(s$open), s$basis != "restricted") ||
+      !identical(s$basis, c(open = "licence", unknown = "facts_no_licence", restricted = "restricted")[[s$redistribution]]))
+    f <- c(f, paste("basis", paste(s$basis, collapse = ""), "missing or inconsistent with redistribution", s$redistribution, "/ open", s$open))
+  if (identical(s$basis, "facts_no_licence") && file.exists(fzip)) {   # no licence may be asserted for a set whose source states none
+    lt <- paste(zip_text(fzip, file.path(id, "LICENCE.txt")), collapse = "\n")
+    if (!grepl("The source states no licence.", lt, fixed = TRUE) || !grepl("https://github.com/gvdr/hyrax-data/issues", lt, fixed = TRUE))
+      f <- c(f, "LICENCE.txt of a no-licence set lacks the no-licence statement or the removal contact")
+    if (grepl("CC[ -]BY|CC0|Creative Commons|licensed under", lt, ignore.case = FALSE)) f <- c(f, "LICENCE.txt of a no-licence set asserts a licence")
+  }
   verdict(id, "structure_files", f)
 
   # layers: n_links per layer and oldest layer (main.js rule) are index-only, so also for metadata-only sets.
@@ -78,6 +96,10 @@ for (s in sets) {
     f <- character(); w <- character()
     if (!is.na(num1(cn$links)) && sum(ln, na.rm = TRUE) != cn$links) f <- c(f, sprintf("layer n_links sum %d != counts.links %d", sum(ln, na.rm = TRUE), cn$links))
     if (length(il) != cn$layers) f <- c(f, sprintf("index lists %d layers, counts.layers=%d", length(il), cn$layers))
+    tp <- s$tree_provenance; sd <- unlist(cn$by_side)
+    if (is.null(tp) || !identical(names(tp), names(sd))) f <- c(f, "tree_provenance sides differ from counts.by_side")
+    else for (sdn in names(sd)) if (sum(unlist(tp[[sdn]])) != sd[[sdn]]) f <- c(f, sprintf("tree_provenance side %s sums to %d, counts.by_side has %d", sdn, sum(unlist(tp[[sdn]])), sd[[sdn]]))
+    if (!is.logical(s$has_grafted)) f <- c(f, "has_grafted is not a bool")
     verdict(id, "structure_index", f)
     w <- c(if (!is.null(oldest_note)) oldest_note, if (cn$links > 0 && !any(linked)) "links but no layer has n_links")
     verdict(id, "links_oldest_layer", character(), w)
@@ -93,7 +115,7 @@ for (s in sets) {
 
   # ---- 1. structure ---------------------------------------------------------------------------------------------
   f <- character()
-  lens <- vapply(T[c("taxon", "name", "side", "age_ma", "tree", "tip", "placement")], length, 0L)
+  lens <- vapply(T[c("taxon", "name", "side", "age_ma", "tree", "tip", "placement", "graft_tree", "graft_tip", "tip_source")], length, 0L)
   if (any(lens != nT)) f <- c(f, "taxa arrays differ in length")
   if (nL) {
     la_ <- as.integer(L$a); lb_ <- as.integer(L$b); ll <- as.integer(L$layer)
@@ -277,13 +299,132 @@ for (s in sets) {
   if (any(low)) add(id, "coverage", "warn", paste(c("under 10% on a tip:", lines), collapse = " | "))
   else add(id, "coverage", "pass", paste(lines, collapse = " | "))
 
+  # ---- 6. grafting ----------------------------------------------------------------------------------------------
+  tid_all <- vapply(tr, function(x) as.character(x$id), ""); ntips <- vapply(tr, function(x) as.integer(x$n_tips), 0L)
+  role <- vapply(tr, function(x) if (is.null(x$role)) NA_character_ else as.character(x$role), "")
+  tbase <- vapply(tr, function(x) if (is.null(x$base) || is.na(x$base)) NA_character_ else as.character(x$base), "")
+  tipsOf <- lapply(tr, function(x) as.character(x$tips))
+  deriv <- which(role %in% c("grafted", "scaffold"))
+  gtip_of <- lapply(tr, function(x) as.integer(x$grafted_tips))
+  gt <- as.integer(T$graft_tree); gp <- as.integer(T$graft_tip); src <- as.character(T$tip_source)
+  # 6a. roles, base, parallel arrays
+  f <- character()
+  if (any(is.na(role) | !role %in% c("published", "grafted", "scaffold"))) f <- c(f, "a tree has no valid role")
+  for (k in seq_len(nTr)) {
+    x <- tr[[k]]
+    if (!is.na(tbase[k]) && !tbase[k] %in% tid_all) f <- c(f, sprintf("tree %s: base %s is not a tree of the set", tid_all[k], tbase[k]))
+    if (identical(role[k], "published")) {
+      if (!is.na(tbase[k]) || !is.null(x$grafted_tips) || !is.null(x$validation)) f <- c(f, sprintf("published tree %s carries base/grafted_tips/validation", tid_all[k]))
+    } else if (!is.na(role[k])) {
+      if (is.null(x$grafted_tips) || length(x$grafted_method) != length(x$grafted_tips)) f <- c(f, sprintf("tree %s: grafted_tips and grafted_method differ", tid_all[k]))
+      else if (!all(as.character(x$grafted_method) %in% GRAFT_METHODS)) f <- c(f, sprintf("tree %s: unknown grafted_method", tid_all[k]))
+      if (identical(role[k], "grafted") && is.na(tbase[k])) f <- c(f, sprintf("grafted tree %s has no base", tid_all[k]))
+    }
+  }
+  if (!identical(isTRUE(s$has_grafted), length(deriv) > 0)) f <- c(f, sprintf("has_grafted=%s but the set has %d grafted/scaffold trees", s$has_grafted, length(deriv)))
+  verdict(id, "graft_roles", f)
+
+  # 6b. base present, tips unchanged (every base tip kept, except a family placeholder replaced by its grafted taxa; every other
+  #     tip of the grafted tree comes from the base or is listed as grafted)
+  f <- character(); w <- character()
+  zf_graft <- if (length(deriv)) zip_text(fzip, file.path(id, "grafted.csv")) else character()
+  anchors <- if (length(zf_graft)) { g <- tryCatch(read.csv(text = zf_graft, stringsAsFactors = FALSE), error = function(e) NULL); if (is.null(g) || !"anchor" %in% names(g)) character() else sub("^stem:", "", g$anchor[grepl("^stem:", g$anchor)]) } else character()
+  for (k in deriv) {
+    if (is.na(tbase[k]) || !tbase[k] %in% tid_all) next
+    bt <- tipsOf[[match(tbase[k], tid_all)]]; dt <- tipsOf[[k]]; gl <- dt[gtip_of[[k]] + 1]
+    miss <- setdiff(bt, dt); un <- setdiff(miss, anchors)
+    if (length(un)) f <- c(f, sprintf("tree %s: %d tips of base %s are gone and are not stem anchors (e.g. %s)", tid_all[k], length(un), tbase[k], un[1]))
+    ex <- setdiff(dt, c(bt, gl))
+    if (length(ex)) f <- c(f, sprintf("tree %s: %d tips are neither in base %s nor listed as grafted (e.g. %s)", tid_all[k], length(ex), tbase[k], ex[1]))
+  }
+  verdict(id, "graft_base", f, w)
+
+  # 6c. grafted_tips: in range, never a published tip, each pointed to by a taxon (its graft_tip, on this tree or on its base chain)
+  f <- character()
+  ok <- gt >= 0 & gp >= 0
+  if (any((gt >= 0) != (gp >= 0))) f <- c(f, "graft_tree and graft_tip are not both set or both -1")
+  if (any(gt[ok] >= nTr) || any(gp[ok] >= ntips[pmin(gt[ok], nTr - 1) + 1] & gt[ok] < nTr)) f <- c(f, "taxon graft_tree/graft_tip out of range")
+  else {
+    glab <- rep(NA_character_, nT); if (any(ok)) glab[ok] <- mapply(function(t, p) tipsOf[[t + 1]][p + 1], gt[ok], gp[ok])
+    pubL <- unique(unlist(tipsOf[which(role == "published")]))
+    for (k in deriv) {
+      gi <- gtip_of[[k]]
+      if (any(is.na(gi) | gi < 0 | gi >= ntips[k])) { f <- c(f, sprintf("tree %s: grafted_tips index out of range", tid_all[k])); next }
+      if (anyDuplicated(gi)) f <- c(f, sprintf("tree %s: duplicated grafted_tips", tid_all[k]))
+      gl <- tipsOf[[k]][gi + 1]
+      if (length(inter <- intersect(gl, pubL))) f <- c(f, sprintf("tree %s: %d published tips listed as grafted (e.g. %s)", tid_all[k], length(inter), inter[1]))
+      chain <- k - 1; b <- tbase[k]; while (!is.na(b) && b %in% tid_all) { chain <- c(chain, match(b, tid_all) - 1); b <- tbase[match(b, tid_all)] }
+      has_taxon <- vapply(seq_along(gl), function(i) any(ok & !is.na(glab) & glab == gl[i] & gt %in% chain), TRUE)
+      if (any(!has_taxon)) f <- c(f, sprintf("tree %s: %d grafted tips with no taxon pointing at them (e.g. %s)", tid_all[k], sum(!has_taxon), gl[!has_taxon][1]))
+    }
+    for (i in which(ok)) {
+      if (!role[gt[i] + 1] %in% c("grafted", "scaffold")) f <- c(f, sprintf("taxon %s: graft_tree %s is a published tree", T$taxon[i], tid_all[gt[i] + 1]))
+      else if (!(gp[i] %in% gtip_of[[gt[i] + 1]])) f <- c(f, sprintf("taxon %s: graft_tip %d is not in grafted_tips of %s", T$taxon[i], gp[i], tid_all[gt[i] + 1]))
+      if (ttree[i] >= 0 && ttip[i] >= 0) f <- c(f, sprintf("taxon %s has both a published and a graft tip", T$taxon[i]))
+    }
+    f <- unique(f)
+  }
+  verdict(id, "graft_tips", f)
+
+  # 6d. tip_source of every taxon and tree_provenance of the index
+  f <- character()
+  pubt <- ttree >= 0 & ttip >= 0; nodep <- !pubt & !ok & !is.na(place) & !place %in% c("tip", "unplaced")
+  exp_src <- ifelse(pubt, "published", ifelse(ok, NA_character_, ifelse(nodep, "node_placed", "unplaced")))
+  bad <- which(!(src %in% TIP_SOURCES) | (!is.na(exp_src) & src != exp_src) | (!pubt & ok & !src %in% GRAFT_METHODS))
+  if (length(bad)) f <- c(f, sprintf("%d taxa with an inconsistent tip_source (e.g. %s: %s)", length(bad), T$taxon[bad[1]], src[bad[1]]))
+  tp <- s$tree_provenance
+  for (sdn in unique(as.character(T$side))) {
+    have <- tabulate(match(src[T$side == sdn], TIP_SOURCES), length(TIP_SOURCES)); names(have) <- TIP_SOURCES
+    got <- unlist(tp[[sdn]])
+    if (is.null(got) || !identical(names(got), TIP_SOURCES) || any(as.numeric(got) != have))
+      f <- c(f, sprintf("tree_provenance side %s differs from the taxa (index %s vs taxa %s)", sdn, paste(got, collapse = "/"), paste(have, collapse = "/")))
+  }
+  if (!setequal(unlist(lapply(tp, names)), TIP_SOURCES) || length(setdiff(names(tp), as.character(T$side)))) f <- c(f, "tree_provenance has sides or keys the taxa do not")
+  verdict(id, "graft_provenance", f)
+
+  # 6e. validation, samples
+  f <- character(); w <- character()
+  for (k in deriv) {
+    x <- tr[[k]]
+    if (!length(x$validation)) f <- c(f, sprintf("tree %s has no validation summary", tid_all[k]))
+    else {
+      bad <- !vapply(x$validation, function(e) all(c("metric", "rank", "median", "iqr_lo", "iqr_hi", "n") %in% names(e)), TRUE)
+      if (any(bad)) f <- c(f, sprintf("tree %s: validation entries lack metric/rank/median/iqr/n", tid_all[k]))
+    }
+    n <- if (is.null(x$posterior)) 0 else num1(x$posterior$n_samples)
+    msg <- sprintf("tree %s has %s posterior samples (< %d)", tid_all[k], n, MIN_GRAFT_SAMPLES)
+    if (is.na(n) || n < MIN_GRAFT_SAMPLES) { if (identical(role[k], "grafted")) f <- c(f, msg) else w <- c(w, msg) }
+  }
+  verdict(id, "graft_validation", f, w)
+
+  # 6f. zip: extra files, variant folders, posterior lines of grafted trees
+  f <- character()
+  zm <- if (file.exists(fzip)) system2("unzip", c("-Z1", shQuote(fzip)), stdout = TRUE) else character()
+  need <- file.path(id, "WHICH_TREE.md")
+  if (length(deriv)) need <- c(need, file.path(id, c("grafted.csv", "graft_review.csv", "graft_validation.csv")))
+  vdir <- ifelse(role == "published" & grepl("_collapsed$", tid_all), "collapsed", role)
+  need <- c(need, file.path(id, "trees", vdir, paste0(tid_all, ".tre")), file.path(id, "trees", vdir, paste0(tid_all, ".tips.csv")))
+  if (length(setdiff(need, zm))) f <- c(f, sprintf("zip lacks %s", paste(head(setdiff(need, zm), 3), collapse = ", ")))
+  for (k in deriv) { x <- tr[[k]]
+    if (!is.null(x$posterior) && isTRUE(x$posterior$in_download)) {
+      m <- file.path(id, "trees", vdir[k], basename(x$posterior$file))
+      if (!m %in% zm) f <- c(f, sprintf("zip lacks the posterior %s", m))
+      else { nl <- zip_lines(fzip, m); if (!identical(nl, as.integer(x$posterior$n_samples))) f <- c(f, sprintf("tree %s: posterior has %s lines, n_samples=%s", tid_all[k], nl, x$posterior$n_samples)) }
+    }
+  }
+  tv <- s$tree_variants
+  tvids <- unlist(lapply(tv, function(v) as.character(v$tree_ids)))
+  if (!setequal(tvids, tid_all) || anyDuplicated(tvids)) f <- c(f, "tree_variants do not list every tree exactly once")
+  else for (v in tv) if (!all(vdir[match(as.character(v$tree_ids), tid_all)] == v$variant)) f <- c(f, sprintf("tree_variants: variant %s disagrees with the tree roles", v$variant))
+  verdict(id, "graft_zip", f)
+
   # ---- 5. flags -------------------------------------------------------------------------------------------------
   f <- character()
   hit <- vapply(tr, function(x) {
     txt <- paste(nz(x$source) %||% "", nz(x$choice) %||% "", nz(x$posterior$source) %||% "")
     any(vapply(STAND_IN_RE, grepl, NA, x = txt, perl = TRUE))
   }, NA)
-  want <- vapply(tr, function(x) as.character(x$id), "")[hit]
+  want <- vapply(tr, function(x) as.character(x$id), "")[hit | role %in% c("grafted", "scaffold")]   # grafted and scaffold trees are always flagged
   have <- vapply(s$stand_in, function(x) as.character(x$tree_id), "")
   if (length(setdiff(want, have))) f <- c(f, paste("stand-in text but not flagged:", paste(setdiff(want, have), collapse = ",")))
   if (length(setdiff(have, want))) f <- c(f, paste("flagged but no stand-in text:", paste(setdiff(have, want), collapse = ",")))

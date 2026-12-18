@@ -3,7 +3,8 @@
 
 import { parseNewick } from './newick.js';
 import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js';
-import { h, icon, clamp, fmtInt, tip, observeWidth } from './util.js';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted } from './place.js';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
@@ -18,28 +19,46 @@ function packColour(hex) {
   return (255 << 24) | (b << 16) | (g << 8) | r;
 }
 
-/** Build the data model: axes with tip order, link positions, colours. */
-export function buildModel(set, treeChoice) {
+/**
+ * Build the data model: axes with tip order, link positions, colours.
+ * view: { variant, trees } as from treeVariants() (the published trees when absent). For a set without links,
+ * treeChoice picks one tree of the view.
+ */
+export function buildModel(set, view, treeChoice) {
   const T = set.taxa;
   const nT = T.taxon.length;
   const trees = set.trees;
   const L = set.links;
   const nL = L.a.length;
+  const GT = T.graft_tree || null;
+  const GP = T.graft_tip || null;
+  const role = (t) => trees[t].role || 'published';
   const parsed = new Map();
   let key2idx = null;
   const keyMap = () => key2idx || (key2idx = new Map(T.taxon.map((k, i) => [k, i])));
+  const labelMaps = new Map();
+  const labelMap = (t) => {
+    if (!labelMaps.has(t)) {
+      const m = new Map();
+      trees[t].tips.forEach((l, j) => {
+        if (!m.has(l)) m.set(l, j);
+      });
+      labelMaps.set(t, m);
+    }
+    return labelMaps.get(t);
+  };
   // A tree that is not ultrametric stores the height from its root to its youngest tip as root age.
   // The taxa placed on its tips carry their ages, so the whole tree is shifted onto calendar age.
   // Taxa are matched to tips through their own tree/tip indices: taxon keys are not tip labels.
-  // Alternative trees of the same taxa (several dating runs of one topology) carry no taxa of their own; their
-  // tips are aged through the tip labels they share with a tree that does.
+  // Alternative trees of the same taxa (several dating runs of one topology, or a grafted tree beside its published tree)
+  // carry no taxa of their own; their tips are aged through the tip labels they share with a tree that does.
   let labelAge = null;
   function shiftToCalendar(P, t) {
     let sum = 0;
     let n = 0;
-    for (let i = 0; i < T.tree.length; i++) {
-      const j = T.tip[i];
-      if (T.tree[i] === t && j >= 0 && T.age_ma[i] != null) {
+    for (let i = 0; i < nT; i++) {
+      const j = T.tree[i] === t ? T.tip[i] : GT && GT[i] === t ? GP[i] : -1;
+      if (j >= 0 && T.age_ma[i] != null) {
         sum += T.age_ma[i] - P.age[j];
         n++;
       }
@@ -47,7 +66,7 @@ export function buildModel(set, treeChoice) {
     if (!n) {
       if (!labelAge) {
         labelAge = new Map();
-        for (let i = 0; i < T.tree.length; i++) {
+        for (let i = 0; i < nT; i++) {
           if (T.tree[i] >= 0 && T.tip[i] >= 0 && T.age_ma[i] != null) labelAge.set(trees[T.tree[i]].tips[T.tip[i]], T.age_ma[i]);
         }
       }
@@ -78,43 +97,221 @@ export function buildModel(set, treeChoice) {
     return parsed.get(t);
   };
 
-  const model = { set, nL, T, trees, parse, treeOnly: nL === 0 };
+  const model = { set, nL, T, trees, parse, treeOnly: nL === 0, view: view || null, fanText: new Array(nT).fill(null), unresolved: 0 };
   const posOf = new Int32Array(nT).fill(-1);
 
-  function bandOf(axis, pos) {
-    for (const b of axis.bands) if (pos >= b.start && pos < b.start + b.n) return b;
-    return null;
+  // The side of every tree: the side of the taxa on its tips, else that of the published tree it extends.
+  const treeSide = new Array(trees.length);
+  for (let i = 0; i < nT; i++) {
+    if (T.tree[i] >= 0 && treeSide[T.tree[i]] === undefined) treeSide[T.tree[i]] = T.side[i];
+    if (GT && GT[i] >= 0 && treeSide[GT[i]] === undefined) treeSide[GT[i]] = T.side[i];
   }
+  const idOf = new Map(trees.map((t, i) => [t.id, i]));
+  trees.forEach((t, i) => {
+    if (treeSide[i] === undefined && t.base != null && treeSide[idOf.get(t.base)] !== undefined) treeSide[i] = treeSide[idOf.get(t.base)];
+  });
+
+  // A family-level tree that no taxon sits on (its tips stand for whole clades) belongs to the side whose taxa are
+  // placed at its nodes. Only a side that has no tree yet takes one, and the tree that holds most of its placements.
+  if (!model.treeOnly) {
+    const bare = trees.map((t, i) => i).filter((i) => treeSide[i] === undefined && role(i) === 'published');
+    for (const sd of new Set(T.side)) {
+      if (!bare.length || treeSide.includes(sd)) continue;
+      let best = -1;
+      let bestN = 0;
+      for (const t of bare) {
+        const res = makeResolver([{ P: parse(t), labels: trees[t].tips }]);
+        let n = 0;
+        for (let i = 0; i < nT; i++) if (T.side[i] === sd && T.tree[i] < 0 && isNodePlacement(T.placement[i]) && res(T.placement[i])) n++;
+        if (n > bestN) {
+          best = t;
+          bestN = n;
+        }
+      }
+      if (best >= 0) {
+        treeSide[best] = sd;
+        bare.splice(bare.indexOf(best), 1);
+      }
+    }
+  }
+
+  // The trees drawn: those of the variant, and the published trees it leaves alone.
+  const drawn = (() => {
+    const want = new Set(view && view.trees ? view.trees : trees.map((t, i) => i).filter((i) => role(i) === 'published'));
+    const variant = view ? view.variant : 'published';
+    const replaced = new Set();
+    for (const t of want) {
+      // a grafted tree stands for the tree it extends, and for the trees that one extends in turn
+      let b = trees[t].base;
+      while (b != null && idOf.has(b) && !replaced.has(idOf.get(b))) {
+        replaced.add(idOf.get(b));
+        b = trees[idOf.get(b)].base;
+      }
+    }
+    const covered = new Set([...want].filter((t) => !replaced.has(t)).map((t) => treeSide[t]));
+    for (let p = 0; p < trees.length; p++) {
+      if (want.has(p) || replaced.has(p) || role(p) !== 'published') continue;
+      if (variant === 'published' || variant === 'grafted' || !covered.has(treeSide[p])) want.add(p);
+    }
+    for (const r of replaced) want.delete(r);
+    return [...want].sort((a, b) => a - b);
+  })();
+  model.viewTrees = drawn;
 
   function finishAxis(axis) {
     axis.n = axis.taxonAt.length;
     axis.hasTree = axis.bands.length > 0;
     axis.fullMax = 0;
     axis.fullMin = Infinity;
+    axis.nFan = 0;
+    axis.graftTips = [0, 0, 0, 0];
     for (const b of axis.bands) {
       axis.fullMax = Math.max(axis.fullMax, b.parsed.rootAge);
       axis.fullMin = Math.min(axis.fullMin, b.parsed.minTipAge[b.parsed.root]);
+      axis.nFan += b.nFan;
+      for (let k = 1; k < 4; k++) axis.graftTips[k] += b.graftTips[k];
     }
-    axis.bandOf = (p) => bandOf(axis, p);
+    axis.hasFan = axis.nFan > 0;
+    axis.bandOf = (p) => {
+      for (const b of axis.bands) if (p >= b.start && p < b.start + b.n) return b;
+      return null;
+    };
     return axis;
   }
 
-  if (model.treeOnly) {
-    const t = clamp(treeChoice || 0, 0, trees.length - 1);
-    const p = parse(t);
-    const km = keyMap();
-    const taxonAt = new Int32Array(p.nTips).fill(-1);
-    const labels = trees[t].tips;
-    let placed = 0;
-    for (let j = 0; j < p.nTips; j++) {
-      const idx = km.get(labels[j]);
-      if (idx !== undefined) {
-        taxonAt[j] = idx;
-        placed++;
+  /**
+   * One axis from trees treeIdxs (in order), the taxa sideOk accepts, and the placement of each: on the tip it has in a
+   * drawn tree, else at the node its placement names (a fan), else after the trees when it has links (`linked`).
+   * byKey: a tree-only set, where a taxon key is the tip label.
+   */
+  function layout(treeIdxs, sideOk, linked, byKey) {
+    const infos = treeIdxs.map((t) => ({ tree: t, P: parse(t), labels: trees[t].tips }));
+    const bandOfT = new Int16Array(nT).fill(-1);
+    const tipOfT = new Int32Array(nT).fill(-1);
+    const mine = [];
+    for (let i = 0; i < nT; i++) if (sideOk(T.side[i])) mine.push(i);
+    const take = (i, k, j) => {
+      bandOfT[i] = k;
+      tipOfT[i] = j;
+    };
+    if (byKey) {
+      const lm = labelMap(treeIdxs[0]);
+      for (const i of mine) {
+        const j = lm.get(T.taxon[i]);
+        if (j !== undefined) take(i, 0, j);
+      }
+    } else {
+      for (const i of mine) {
+        for (let k = 0; k < infos.length; k++) {
+          const t = infos[k].tree;
+          const n = infos[k].P.nTips;
+          if (T.tree[i] === t && T.tip[i] >= 0 && T.tip[i] < n) take(i, k, T.tip[i]);
+          else if (GT && GT[i] === t && GP[i] >= 0 && GP[i] < n) take(i, k, GP[i]);
+          else continue;
+          break;
+        }
+      }
+      // A taxon whose own tree is not drawn (the published tree in a grafted view) is found by its tip label.
+      for (const i of mine) {
+        if (bandOfT[i] >= 0) continue;
+        const cands = [];
+        if (T.tree[i] >= 0 && T.tip[i] >= 0) cands.push(trees[T.tree[i]].tips[T.tip[i]]);
+        if (GT && GT[i] >= 0 && GP[i] >= 0) cands.push(trees[GT[i]].tips[GP[i]]);
+        if (!cands.length) continue;
+        for (let k = 0; k < infos.length && bandOfT[i] < 0; k++) {
+          const lm = labelMap(infos[k].tree);
+          for (const l of cands) {
+            const j = lm.get(l);
+            if (j !== undefined) {
+              take(i, k, j);
+              break;
+            }
+          }
+        }
       }
     }
-    const axis = finishAxis({ bands: [{ tree: t, start: 0, n: p.nTips, parsed: p }], taxonAt, treeEnd: p.nTips, linkedTips: 0, offTree: 0 });
-    axis.placed = placed;
+    // Taxa with a node placement and no tip in a drawn tree hang at their node.
+    const groups = infos.map(() => new Map());
+    const resolve = infos.length ? makeResolver(infos) : null;
+    for (const i of mine) {
+      if (bandOfT[i] >= 0 || !resolve || !isNodePlacement(T.placement[i])) continue;
+      const r = resolve(T.placement[i]);
+      if (!r) {
+        model.unresolved++;
+        continue;
+      }
+      const key = (r.stem ? 's' : 'n') + r.node;
+      if (!groups[r.band].has(key)) groups[r.band].set(key, { node: r.node, stem: r.stem, taxa: [] });
+      groups[r.band].get(key).taxa.push(i);
+      model.fanText[i] = r.text;
+      bandOfT[i] = -2 - r.band;
+    }
+    const bands = [];
+    let pos = 0;
+    const placedAt = [];
+    for (let k = 0; k < infos.length; k++) {
+      const { tree, P, labels } = infos[k];
+      const gs = [...groups[k].values()];
+      const aug = gs.length ? augment(P, gs) : null;
+      const P2 = aug ? aug.P : P;
+      const n = P2.nTips;
+      const lab = new Array(n).fill('');
+      const codes = new Uint8Array(n);
+      const gt = trees[tree].grafted_tips;
+      const gm = trees[tree].grafted_method;
+      const graftTips = [0, 0, 0, 0];
+      for (let j = 0; j < labels.length; j++) lab[aug ? aug.tipMap[j] : j] = labels[j];
+      if (Array.isArray(gt) && gt.length) {
+        for (let q = 0; q < gt.length; q++) {
+          const c = METHOD_CODE[gm && gm[q]] || 1;
+          codes[aug ? aug.tipMap[gt[q]] : gt[q]] = c;
+          graftTips[c]++;
+        }
+        markGrafted(P2, codes);
+      }
+      const band = { tree, start: pos, n, parsed: P2, labels: lab, codes, graftTips, fanTaxon: aug ? aug.fanTaxon : null, nFan: aug ? aug.fanTaxon.reduce((s, x) => s + (x >= 0 ? 1 : 0), 0) : 0 };
+      bands.push(band);
+      placedAt.push(aug);
+      pos += n;
+    }
+    const treeEnd = pos;
+    let linkedTips = 0;
+    let off = 0;
+    for (const i of mine) if (bandOfT[i] === -1 && linked[i]) off++;
+    const taxonAt = new Int32Array(treeEnd + off).fill(-1);
+    for (const i of mine) {
+      const k = bandOfT[i];
+      if (k >= 0) {
+        const aug = placedAt[k];
+        const p = bands[k].start + (aug ? aug.tipMap[tipOfT[i]] : tipOfT[i]);
+        taxonAt[p] = i;
+        posOf[i] = p;
+        if (linked[i]) linkedTips++;
+      } else if (k === -1 && linked[i]) {
+        taxonAt[pos] = i;
+        posOf[i] = pos++;
+      }
+    }
+    // fan leaves: the taxa of a group, in order
+    bands.forEach((b) => {
+      if (!b.fanTaxon) return;
+      for (let q = 0; q < b.n; q++) {
+        const i = b.fanTaxon[q];
+        if (i >= 0) {
+          taxonAt[b.start + q] = i;
+          posOf[i] = b.start + q;
+          if (linked[i]) linkedTips++;
+        }
+      }
+    });
+    return finishAxis({ bands, taxonAt, treeEnd, linkedTips, offTree: off });
+  }
+
+  if (model.treeOnly) {
+    const t = drawn[clamp(treeChoice || 0, 0, drawn.length - 1)];
+    const all = new Uint8Array(nT).fill(1);
+    const axis = layout([t], () => true, all, true);
+    axis.placed = axis.taxonAt.reduce((s, x) => s + (x >= 0 ? 1 : 0), 0);
     model.rows = axis;
     model.cols = null;
     model.layers = [];
@@ -122,8 +319,6 @@ export function buildModel(set, treeChoice) {
     return model;
   }
 
-  const treeSide = new Array(trees.length);
-  for (let i = 0; i < nT; i++) if (T.tree[i] >= 0 && treeSide[T.tree[i]] === undefined) treeSide[T.tree[i]] = T.side[i];
   const isWeb = T.side.includes('web');
   const rowLinked = new Uint8Array(nT);
   const colLinked = new Uint8Array(nT);
@@ -133,44 +328,9 @@ export function buildModel(set, treeChoice) {
   }
   if (isWeb) for (let i = 0; i < nT; i++) rowLinked[i] = colLinked[i] = rowLinked[i] | colLinked[i];
 
-  function buildAxis(sideOk, linked) {
-    const bands = [];
-    let pos = 0;
-    const startOf = new Map();
-    for (let t = 0; t < trees.length; t++) {
-      if (treeSide[t] === undefined || !sideOk(treeSide[t])) continue;
-      const p = parse(t);
-      bands.push({ tree: t, start: pos, n: p.nTips, parsed: p });
-      startOf.set(t, pos);
-      pos += p.nTips;
-    }
-    const treeEnd = pos;
-    let off = 0;
-    for (let i = 0; i < nT; i++) if (sideOk(T.side[i]) && (T.tree[i] < 0 || !startOf.has(T.tree[i])) && linked[i]) off++;
-    const taxonAt = new Int32Array(treeEnd + off).fill(-1);
-    let linkedTips = 0;
-    for (let i = 0; i < nT; i++) {
-      if (!sideOk(T.side[i])) continue;
-      if (T.tree[i] >= 0 && startOf.has(T.tree[i])) {
-        const b = bands.find((x) => x.tree === T.tree[i]);
-        if (T.tip[i] >= 0 && T.tip[i] < b.n) {
-          const p = b.start + T.tip[i];
-          taxonAt[p] = i;
-          posOf[i] = p;
-          if (linked[i]) linkedTips++;
-          continue;
-        }
-      }
-      if (linked[i]) {
-        taxonAt[pos] = i;
-        posOf[i] = pos++;
-      }
-    }
-    return finishAxis({ bands, taxonAt, treeEnd, linkedTips, offTree: off });
-  }
-
-  const rows = buildAxis(isWeb ? () => true : (sd) => sd === 'a', rowLinked);
-  const cols = isWeb ? rows : buildAxis((sd) => sd === 'b', colLinked);
+  const sideTrees = (ok) => drawn.filter((t) => treeSide[t] !== undefined && ok(treeSide[t]));
+  const rows = layout(sideTrees(isWeb ? () => true : (sd) => sd === 'a'), isWeb ? () => true : (sd) => sd === 'a', rowLinked, false);
+  const cols = isWeb ? rows : layout(sideTrees((sd) => sd === 'b'), (sd) => sd === 'b', colLinked, false);
   model.rows = rows;
   model.cols = cols;
   model.isWeb = isWeb;
@@ -228,7 +388,7 @@ function nameAt(model, axis, pos) {
   const i = axis.taxonAt[pos];
   if (i >= 0) return model.T.name[i] || model.T.taxon[i];
   const b = axis.bandOf(pos);
-  if (b) return model.trees[b.tree].tips[pos - b.start] ?? '';
+  if (b) return b.labels[pos - b.start] ?? '';
   return '';
 }
 
@@ -279,6 +439,9 @@ export function buildFigure(model, opts = {}) {
     const ct = hasCols && cols.hasTree;
     const gr = narrow ? 0 : hasCols ? clamp(W * 0.17, 108, 190) : clamp(W * 0.3, 160, 280);
         const tw = rt ? (hasCols ? clamp(W * 0.2, 64, 230) : W - gr - pad * 2 - 10) : hasCols ? 22 : 0;
+    // Room at the young end of a tree for the stubs of the taxa placed at a node.
+    const frR = rows.hasFan ? Math.min(FAN_PX, tw * 0.3) : 0;
+    const frC = cols && cols.hasFan ? FAN_PX : 0;
     const th = ct ? clamp(H * 0.19, 54, 130) : hasCols ? 20 : 0;
     const axisReserve = rt ? 34 : hasCols ? 22 : 0;
     const mx = pad + tw + (tw ? 6 : 0);
@@ -287,7 +450,7 @@ export function buildFigure(model, opts = {}) {
     // Room under the matrix for column names only once they are readable.
     const gb = narrow || !hasCols || mw / view.cn < 10 ? 0 : clamp(H * 0.11, 60, 76);
     const mh = H - my - Math.max(gb, axisReserve) - pad;
-    return { narrow, pad, tw, th, gr, gb, mx, my, mw, mh, tx: pad, ty: pad, aMaxR: aMaxOf(rows), aMaxC: aMaxOf(cols), aMinR: aMinOf(rows), aMinC: aMinOf(cols) };
+    return { narrow, pad, tw, th, frR, frC, gr, gb, mx, my, mw, mh, tx: pad, ty: pad, aMaxR: aMaxOf(rows), aMaxC: aMaxOf(cols), aMinR: aMinOf(rows), aMinC: aMinOf(cols) };
   }
 
   function clampView() {
@@ -344,31 +507,83 @@ export function buildFigure(model, opts = {}) {
     const ve = o.ve;
     const aPx = (a) => o.a0 + (o.aMax - (a < o.aMin ? o.aMin : a > o.aMax ? o.aMax : a)) * o.scale;
     const uPx = (uu) => o.u0 + (start + uu - vs) * pitch;
+    const { realEnd, fan, graftEdge, hasGraftKid } = P;
     const stack = [P.root];
     const marks = [];
+    // Solid branches go on the context path; grafted branches (one dash pattern per method) and fan stubs on their own.
+    const dashed = [null, null, null, null];
+    const dashPath = (m) => dashed[m] || (dashed[m] = new Path2D());
+    const fanPath = fan ? new Path2D() : null;
+    const fanEnds = [];
+    const pathOf = (n) => (graftEdge && graftEdge[n] ? dashPath(graftEdge[n]) : ctx);
     ctx.beginPath();
     while (stack.length) {
       const n = stack.pop();
       if (start + hi[n] + 1 <= vs || start + lo[n] >= ve) continue;
       const un = uPx(u[n]);
-      const an = aPx(age[n]);
       const par = parent[n];
-      if (par >= 0) lineTo(ctx, o.vert, aPx(age[par]), un, an, un);
+      if (n < P.nTips && fan && fan[n]) {
+        const a0 = aPx(age[par]);
+        lineTo(fanPath, o.vert, a0, un, a0 + FAN_PX, un);
+        fanEnds.push(a0 + FAN_PX, un);
+        continue;
+      }
+      const an = aPx(age[n]);
+      if (par >= 0) lineTo(pathOf(n), o.vert, aPx(age[par]), un, an, un);
       if (n < P.nTips) {
         if (pitch >= 3 && age[n] > 0.5) marks.push(an, un, age[n]);
         continue;
       }
       const span = (hi[n] - lo[n] + 1) * pitch;
       if (span < 1.4) {
-        lineTo(ctx, o.vert, an, un, aPx(minTipAge[n]), un);
+        lineTo(pathOf(n), o.vert, an, un, aPx(minTipAge[n]), un);
         continue;
       }
       const a = childStart[n];
       const b = childEnd[n];
-      lineTo(ctx, o.vert, an, uPx(u[childList[a]]), an, uPx(u[childList[b - 1]]));
+      const re = realEnd[n];
+      if (hasGraftKid && hasGraftKid[n]) {
+        // a bar between a grafted branch and its neighbour is dashed
+        for (let j = a + 1; j < re; j++) {
+          const c0 = childList[j - 1];
+          const c1 = childList[j];
+          const m = graftEdge[c1] || graftEdge[c0];
+          lineTo(m ? dashPath(m) : ctx, o.vert, an, uPx(u[c0]), an, uPx(u[c1]));
+        }
+      } else lineTo(pathOf(n), o.vert, an, uPx(u[childList[a]]), an, uPx(u[childList[re - 1]]));
+      if (b > re) lineTo(fanPath, o.vert, an, uPx(u[childList[re - 1]]), an, uPx(u[childList[b - 1]]));
       for (let j = a; j < b; j++) stack.push(childList[j]);
     }
     ctx.stroke();
+    if (dashed.some(Boolean) || fanPath) {
+      ctx.save();
+      ctx.strokeStyle = MUTED;
+      for (let m = 1; m < 4; m++) {
+        if (!dashed[m]) continue;
+        ctx.setLineDash(METHOD_DASH[m]);
+        ctx.stroke(dashed[m]);
+      }
+      if (fanPath) {
+        ctx.setLineDash([2.5, 2]);
+        ctx.stroke(fanPath);
+        ctx.setLineDash([]);
+        ctx.fillStyle = BG;
+        ctx.strokeStyle = TXT;
+        const r = clamp(pitch / 2 - 0.5, 1.4, 2.6);
+        if (pitch >= 3.5) {
+          ctx.beginPath();
+          for (let k = 0; k < fanEnds.length; k += 2) {
+            const x = o.vert ? fanEnds[k + 1] : fanEnds[k];
+            const y = o.vert ? fanEnds[k] : fanEnds[k + 1];
+            ctx.moveTo(x + r, y);
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
     if (marks.length) {
       const sz = Math.min(5, Math.max(2, pitch - 1));
       for (let k = 0; k < marks.length; k += 3) {
@@ -466,9 +681,9 @@ export function buildFigure(model, opts = {}) {
     ctx.fillRect(0, 0, base.width, base.height);
     paintMatrix(ctx);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const { mx, my, mw, mh, tx, ty, tw, th, aMaxR, aMaxC, aMinR, aMinC } = G;
-    const sR = tw / (aMaxR - aMinR);
-    const sC = th / (aMaxC - aMinC);
+    const { mx, my, mw, mh, tx, ty, tw, th, frR, frC, aMaxR, aMaxC, aMinR, aMinC } = G;
+    const sR = (tw - frR) / (aMaxR - aMinR);
+    const sC = (th - frC) / (aMaxC - aMinC);
     const rpitch = mh / view.rn;
     const cpitch = cols ? mw / view.cn : 0;
 
@@ -806,7 +1021,14 @@ export function buildFigure(model, opts = {}) {
       if (T.rank[i]) bits.push(T.rank[i]);
       if (T.status[i]) bits.push(T.status[i] + (T.age_ma[i] ? ' ' + fmtAge(T.age_ma[i]) : ''));
       if (bits.length) out.push(h('div', { class: 'tm' }, bits.join(' · ')));
-      out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}` : `placement: ${T.placement[i]}`));
+      const q = b ? pos - b.start : -1;
+      if (b && b.fanTaxon && b.fanTaxon[q] >= 0) {
+        out.push(h('div', { class: 'tm' }, 'Placed at a node; position within it unknown.'));
+        out.push(h('div', { class: 'tm' }, `${model.fanText[i] || T.placement[i]} · tree ${model.trees[b.tree].id}`));
+      } else if (b && b.codes[q]) {
+        out.push(h('div', { class: 'tm' }, `Grafted tip: ${METHOD_SHORT[GRAFT_METHODS[b.codes[q] - 1]]}, not a tip of the published tree.`));
+        out.push(h('div', { class: 'tm' }, `tree ${model.trees[b.tree].id}`));
+      } else out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}` : `placement: ${T.placement[i]}`));
     } else {
       out.push(h('div', { class: 'tn' }, role ? h('span', { class: 'role' }, role + ' ') : null, h('b', null, nameAt(model, axis, pos) || 'tip')));
       out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}, tip without a taxon${model.treeOnly ? '' : ' in this set'}` : 'not in a tree'));
@@ -1100,7 +1322,23 @@ export function buildFigure(model, opts = {}) {
     }
   }
 
-  const el = h('div', { class: 'fig' }, h('div', { class: 'fig-bar' }, legend, tools), plate, status);
+  // Key to the marks of the tree: taxa placed at a node, and tips grafted by each method.
+  const key = h('div', { class: 'tree-key', role: 'group', 'aria-label': 'Marks on the tree' });
+  const nFan = (rows.nFan || 0) + (cols && cols !== rows ? cols.nFan : 0);
+  const gTips = [0, 0, 0, 0];
+  for (const ax of cols && cols !== rows ? [rows, cols] : [rows]) for (let m = 1; m < 4; m++) gTips[m] += ax.graftTips[m];
+  const glyph = (dash, fanMark) =>
+    svg(
+      'svg',
+      { class: 'kg', width: 30, height: 12, viewBox: '0 0 30 12', 'aria-hidden': 'true' },
+      svg('line', { x1: 1, y1: 6, x2: fanMark ? 20 : 29, y2: 6, 'stroke-dasharray': dash ? dash.join(' ') : null }),
+      fanMark ? svg('circle', { cx: 24, cy: 6, r: 3.2, class: 'hollow' }) : null,
+    );
+  if (nFan) key.append(h('span', { class: 'key-chip' }, glyph([2.5, 2], true), h('span', null, 'Placed at a node; position within it unknown'), h('span', { class: 'lc' }, fmtInt(nFan))));
+  for (let m = 1; m < 4; m++) {
+    if (gTips[m]) key.append(h('span', { class: 'key-chip' }, glyph(METHOD_DASH[m], false), h('span', null, METHOD_LABEL[GRAFT_METHODS[m - 1]]), h('span', { class: 'lc' }, fmtInt(gTips[m]))));
+  }
+  const el = h('div', { class: 'fig' }, h('div', { class: 'fig-bar' }, legend, tools), key.childElementCount ? key : null, plate, status);
   const stopObserving = observeWidth(plate, () => resize());
 
   return {

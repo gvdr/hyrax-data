@@ -17,17 +17,19 @@ and two dated trees.
 |---|---|
 | `index.html`, `assets/` | The static site (plain HTML, CSS and JavaScript, with no build step) |
 | `data/index.json` | Every set: metadata, counts, time layers, quality scores, stand-in tree flags |
-| `data/sets/<id>.json` | Taxa, links and reference trees, for open sets only |
-| `data/download/<id>.zip` | The full set for download: CSVs, trees, README, licence and citation (open sets only) |
+| `data/sets/<id>.json` | Taxa, links and reference trees (all sets except the restricted ones) |
+| `data/download/<id>.zip` | The full set for download: CSVs, trees, README, licence and citation (same sets) |
 | `data/catalogue.json` | Candidate datasets not yet built (metadata only) |
 | `build/` | The scripts that generate `data/` from the HYRAX store (`export.R`, `quality.R`) |
 
 ## Licences
 
-- **Data:** each set keeps its source's licence. Full data are published only for sets whose source allows
-  redistribution: 64 of 107.
-- **Metadata-only sets:** listed with their counts, quality scores and source, so you can get the data from the
-  original authors.
+- **Data:** each set keeps its source's licence where the source states one.
+- **Sets whose source states no licence:** published as factual data on species interactions and phylogenies,
+  re-derived here, with full attribution. They are labelled as such, and no licence is asserted for them.
+- **Metadata-only sets:** sets whose source sets explicit restrictive terms (e.g. non-commercial) are listed with
+  their counts, quality scores and source, so you can get the data from the original authors.
+- **Removal requests:** if you hold rights in a source and want a set removed, open an issue; requests are honoured.
 - **Citation:** cite the original sources given with each set, as well as this collection.
 - **Code:** the site and build code are under the MIT licence (`LICENSE`).
 

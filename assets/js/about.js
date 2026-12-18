@@ -3,7 +3,9 @@ import { h, fmtInt } from './util.js';
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const REPO_URL = 'https://github.com/gvdr/hyrax-data';
 
-export function renderAbout(root, app) {
+const DOI = (doi, text) => h('a', { href: 'https://doi.org/' + doi, rel: 'noopener', target: '_blank' }, text);
+
+export function renderAbout(root, app, query) {
   const idx = app.index;
   const sets = app.sets;
   const multi = sets.filter((s) => s.layers.length > 1);
@@ -40,7 +42,7 @@ export function renderAbout(root, app) {
     h('p', null, 'HYRAX is inspired by ', h('a', { href: ELEFANT_URL, rel: 'noopener', target: '_blank' }, 'ELEFANT'), ', a published method that reconstructs ancestral interactions from one contemporary bipartite interaction matrix plus two dated phylogenies. The name ELEFANT, its input layout (a network table with one tree per interacting clade) and its four input sets belong to its authors, and are kept as they are.'),
     h('p', null, 'HYRAX runs exploratory tests in that spirit. They simplify the observation and reconstruction models and omit parts of the published pipeline, including augmentation. They cannot validate particular ancient interactions.'),
     h('p', null, 'The reason for building a collection is a limitation the ELEFANT authors named themselves. Benoit Perez-Lamarque\u2019s remark is that the bottleneck is finding \u201Crobust, well-sampled phylogenies of 2 interacting clades\u201D. HYRAX gathers more such inputs from open sources and puts numbers on both halves of that phrase. The four ELEFANT input sets appear in the collection under their own names (',
-      h('code', null, 'elefant_*'), '), as metadata only, because the working copy has no stated licence.'),
+      h('code', null, 'elefant_*'), '); each set page says on what basis its data are shared.'),
   );
 
   section(
@@ -52,7 +54,50 @@ export function renderAbout(root, app) {
       h('li', null, h('b', null, 'Unplaced taxa. '), 'Taxa that cannot be given a tip are kept and drawn after the tree, because the store records what exists, not only what an export can use.'),
       h('li', null, h('b', null, 'Stand-in trees. '), 'Some trees are stand-ins: a clock tree built here, a rescaled tree, a topology re-dated on chosen calibrations. The store names them, and the set page flags each one with its reason. Trees whose tips are families, or that hold only extant tips, get a plain note beside the tree.'),
     ),
-    h('p', { class: 'rule' }, h('b', null, 'The licence rule. '), `Full data (taxa, links, trees and the download) are published only for sets whose licence allows redistribution: ${fmtInt(idx.n_open)} of ${fmtInt(idx.n_sets)} now. The other ${fmtInt(idx.n_metadata_only)} appear with metadata, counts, quality scores, layer names and ages, and a link to their source where it is a web page, and the page says why nothing more is shown. The export script checks this rule with assertions every time it runs, including that no taxon name of a withheld set turns up in a published one.`),
+  );
+
+  const nBasis = (b) => sets.filter((s) => s.basis === b).length;
+  const hasBasis = sets.some((s) => s.basis);
+  section(
+    'licences',
+    'Data and licences',
+    h('p', null, `Full data (taxa, links, trees and the download) are published for ${fmtInt(idx.n_open)} of the ${fmtInt(idx.n_sets)} sets. Each set page says on what basis. There are three:`),
+    h('ul', null,
+      h('li', null, h('b', null, 'An open licence. '), `The source licence allows redistribution${hasBasis ? ` (${fmtInt(nBasis('licence'))} sets)` : ''}. The set keeps that licence.`),
+      h('li', null, h('b', null, 'Factual data, no licence stated. '), `The source states no licence. The set is redistributed as factual data (who interacts with whom, and where taxa sit in a tree), and the set page and the download carry its citation${hasBasis ? ` (${fmtInt(nBasis('facts_no_licence'))} sets)` : ''}. Cite the source.`),
+      h('li', null, h('b', null, 'Restricted. '), `The source restricts redistribution${hasBasis ? ` (${fmtInt(nBasis('restricted'))} sets)` : ''}. These sets appear with metadata, counts, quality scores, layer names and ages, and a link to the source, and the page says why nothing more is shown.`),
+    ),
+    h('p', { class: 'rule' }, h('b', null, 'Takedown. '), 'Rights-holders who want a set removed can ask through ', h('a', { href: REPO_URL + '/issues', rel: 'noopener', target: '_blank' }, 'an issue in the repository'), '. Requests are honoured. The export script checks the rule with assertions every time it runs, including that no taxon name of a restricted set turns up in a published one.'),
+  );
+
+  section(
+    'trees',
+    'How trees are assembled',
+    h('p', null, 'A tree on this site is one of four things. The set page says which, and the published tree is always the default view. This section follows the HYRAX grafting review (', h('code', null, 'datasets/methods/grafting-review.md'), '), which collects the evidence behind each choice.'),
+    h('ul', null,
+      h('li', null, h('b', null, 'Published trees. '), 'The tree and its posterior sample as the authors released them, never replaced or edited. A taxon\u2019s tip in the data table is always a tip of a published tree.'),
+      h('li', null, h('b', null, 'Node placement. '), 'A taxon that the source resolved only to a clade (a genus, a family, or a stem or ancestor position) has no tip. It is not given one. The figure draws it as a short fan of dashed, hollow-ended branches hanging from the node where it was placed, so that no position inside the clade is implied. Its row or column in the matrix sits beside that node. Nothing is imputed.'),
+      h('li', null, h('b', null, 'Taxonomic addition. '), 'For modern species missing from genera that the tree samples, the site uses a published pre-imputed set where one exists (BirdTree, Upham et al. 2019 for mammals, the Fish Tree of Life), always beside its sequenced-only version. Otherwise it runs TACT (', DOI('10.1093/sysbio/syz081', 'Chang, Rabosky & Alfaro 2020'), ') with 100 or more seeded samples paired to the posterior samples of the backbone, a crown-capture probability of 0.8 and one taxonomy from a pinned backbone. The result is a separate tree, named like the published one with \u201C_grafted\u201D, and its grafted tips are drawn dashed and lighter. Whole missing genera are not grafted: the set gets a collapsed view instead, and those taxa are drawn at their family.'),
+      h('li', null, h('b', null, 'Taxon trees. '), 'Cambrian multi-phylum sets have no phylogeny for most of their taxa. They get a taxon tree built from the Paleobiology Database classification with the paleotree package (', DOI('10.1111/j.2041-210X.2012.00223.x', 'Bapst 2012'), '). It is a classification drawn as a tree, not a phylogeny: node ages are first-appearance bounds, not divergence times, and ranks are not comparable between phyla.'),
+      h('li', null, h('b', null, 'Clade grafts. '), 'Where a real tree exists for one clade (the tip-dated trilobite tree of Paterson et al. 2019), it is grafted into the taxon tree in place of that clade\u2019s classification, and the figure keeps its branches solid.'),
+    ),
+    h('p', null, h('b', null, 'Validation ships with every grafted or taxon tree. '), 'Known tips are held out and re-grafted, and the error in attachment age and in topology is reported by the rank of the anchor (graft_validation.csv). Each anchor is checked for monophyly in the backbone, and names matched fuzzily or above species level go to a review list (graft_review.csv). The set page puts the result in plain words. Grafted tips count as stand-ins in the quality score.'),
+    h('p', { class: 'frame' }, h('b', null, 'Grafted trees are for sensitivity analyses. '), 'Imputed tips change what a tree says: ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' showed that adding taxa by taxonomy biases rate estimates, and the review found no study of the effect on interaction data. Analyses of trait type should use the published tree or a collapsed one, and the grafted tree should be run beside it, not instead.'),
+    h('p', null, h('b', null, 'Which tree for which analysis. '), 'This table rests on a same-mask simulation run for HYRAX: 400 simulated worlds per model (Brownian motion and Ornstein-Uhlenbeck), tips masked on one side and re-grafted by taxonomic addition, then compared with the unmasked world. With 30% of tips regrafted, the Mantel correlation of interaction profiles against tree distance moved by at most 0.015 and the F1 of reconstructed ancestral networks by at most 0.011, close to what dropping those tips costs. The same grafts made the trait rate (\u03C3\u00B2) 2 to 3.3 times too high and Blomberg\u2019s K 0.3 to 0.6 too low. The code and results sit in the HYRAX project repository (folder reconstruction/graft-analysis), which is not part of this site\u2019s repository. They are simulations under simplified models and say nothing about any one dataset.'),
+    h('div', { class: 'tbl-scroll' },
+      h('table', { class: 'plain compact suit' },
+        h('caption', { class: 'sr' }, 'Which tree variant suits which analysis'),
+        h('thead', null, h('tr', null, ['Analysis', 'Published', 'Collapsed', 'Grafted', 'Taxon tree'].map((t, i) => h('th', { scope: 'col' }, t)))),
+        h('tbody', null,
+          [
+            ['Interaction signal (Mantel-type) and ancestral-network reconstruction', 'Headline', 'Unit-level means', 'Sensitivity, up to about 30% grafted tips', 'No'],
+            ['Trait rates (\u03C3\u00B2), Blomberg\u2019s K and other branch-length statistics', 'Headline, where dated', 'No: collapsing biases the rate', 'No: grafting inflates \u03C3\u00B2 and lowers K', 'No: ages are bounds'],
+            ['Comparing groups (phylum, class)', 'Where sampled', 'Yes', 'No', 'Group level only'],
+          ].map((r) => h('tr', null, h('th', { scope: 'row' }, r[0]), r.slice(1).map((c) => h('td', null, c)))),
+        ),
+      ),
+    ),
+    h('p', { class: 'sub' }, 'Sources: ', DOI('10.1093/sysbio/syz081', 'Chang et al. 2020 (TACT)'), ' · ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' · ', DOI('10.1371/journal.pbio.3000494', 'Upham et al. 2019'), ' · ', DOI('10.1038/nature11631', 'Jetz et al. 2012'), ' · ', DOI('10.1038/s41586-018-0273-1', 'Rabosky et al. 2018'), ' · ', DOI('10.1111/j.2041-210X.2012.00223.x', 'Bapst 2012'), ' · ', DOI('10.1666/13033', 'Bapst 2014'), ' · ', DOI('10.1126/science.1206375', 'Erwin et al. 2011'), ' · ', DOI('10.1093/sysbio/syv015', 'Soul & Friedman 2015'), ' · ', DOI('10.1111/j.2041-210X.2011.00103.x', 'Kuhn et al. 2011'), ' · ', DOI('10.1890/11-1360.1', 'Davies et al. 2012'), ' · ', DOI('10.1101/2025.10.08.681159', 'ELEFANT preprint'), '.'),
   );
 
   section(
@@ -77,5 +122,7 @@ export function renderAbout(root, app) {
   const toc = h('nav', { class: 'toc', 'aria-label': 'On this page' }, h('p', { class: 'toc-h' }, 'On this page'), h('ul', null, sections.map(([id, title]) => h('li', null, h('button', { type: 'button', class: 'linkbtn', onclick: () => document.getElementById('about-' + id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, title)))));
 
   root.replaceChildren(h('div', { class: 'page about' }, toc, h('div', { class: 'prose-col' }, sections.map(([, , sec]) => sec))));
+  const target = query && document.getElementById('about-' + query);
+  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
   return null;
 }

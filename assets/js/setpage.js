@@ -1,4 +1,5 @@
 import { h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth } from './util.js';
+import { treeVariants, validationWords, VARIANT_LABEL, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_TESTED_MAX } from './place.js';
 import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js';
 import { buildModel, buildFigure } from './figure.js';
 import { resetLinked } from './linked.js';
@@ -76,9 +77,116 @@ function reasonText(s) {
   const word = s.redistribution === 'restricted' ? 'restricted' : 'unknown';
   const why =
     s.redistribution === 'restricted'
-      ? 'The licence restricts redistribution.'
+      ? 'The source restricts redistribution.'
       : 'The licence is not stated, or does not clearly allow redistribution.';
   return { word, why };
+}
+
+const BASIS_TEXT = { licence: 'allowed by an open licence', facts_no_licence: 'as factual data: the source states no licence', restricted: 'restricted by the source' };
+const SIDE_NAME = { a: 'Side a', b: 'Side b', web: 'All taxa' };
+const SOURCE_ORDER = ['published', 'taxonomic_addition', 'pbdb_scaffold', 'clade_tree_graft', 'node_placed', 'unplaced'];
+
+/** Share as a short percentage: "none" for zero, "<1%" below one percent. */
+function share(v) {
+  if (!v) return 'none';
+  const p = v * 100;
+  return p < 1 ? '<1%' : p >= 99.5 && p < 100 ? '>99%' : Math.round(p) + '%';
+}
+
+/** Per taxon, where its tip comes from, counted per side from the index (`tree_provenance`), then the validation of each grafted or scaffold tree. */
+function provenanceBlock(s, set, variants) {
+  const prov = s.tree_provenance;
+  if (!prov) return null;
+  const sides = Object.keys(prov);
+  const rows = SOURCE_ORDER.filter((k) => k === 'published' || sides.some((sd) => prov[sd][k]));
+  const totals = Object.fromEntries(sides.map((sd) => [sd, SOURCE_ORDER.reduce((n, k) => n + (prov[sd][k] || 0), 0)]));
+  const head = h('tr', null, h('th', { scope: 'col' }, 'Where the tip comes from'), sides.map((sd) => h('th', { scope: 'col', class: 'n' }, SIDE_NAME[sd] || sd)));
+  const body = rows.map((k) =>
+    h('tr', null, h('th', { scope: 'row' }, SOURCE_LABEL[k]), sides.map((sd) => h('td', { class: 'n' }, fmtInt(prov[sd][k] || 0), totals[sd] ? h('span', { class: 'rng' }, ` (${pct(prov[sd][k] || 0, totals[sd])})`) : null))),
+  );
+  const out = h(
+    'div',
+    { class: 'prov' },
+    h('p', { class: 'prose' }, 'Each taxon sits on a tip of a published dated tree, on a tip that was added to it, at a node (drawn as a fan, with no position inside the clade implied), or nowhere. The published tree is never replaced: grafted and taxon trees are separate, opt-in trees.'),
+    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain narrow' }, h('caption', { class: 'sr' }, 'Taxa by the source of their tip, per side'), h('thead', null, head), h('tbody', null, body))),
+  );
+  const derived = (set ? set.trees : []).filter((t) => t.role === 'grafted' || t.role === 'scaffold');
+  for (const t of derived) {
+    const v = validationWords(t.validation, t.role);
+    const nTips = (t.grafted_tips || []).length;
+    out.append(
+      h(
+        'div',
+        { class: 'valid' },
+        h('h3', null, t.id, h('span', { class: 'sub-inline' }, t.role === 'scaffold' ? ' · taxon tree, not a phylogeny' : ` · extends ${t.base || 'the published tree'}`)),
+        h('p', { class: 'sub' }, `${fmtInt(nTips)} of ${fmtInt(t.n_tips)} tips are not from a published dated tree.`),
+        v.lines.length ? h('ul', { class: 'vlines' }, v.lines.map((l) => h('li', null, l))) : h('p', { class: 'sub' }, 'No hold-out test is recorded for this tree.'),
+      ),
+    );
+  }
+  if (s.has_grafted && s.open) {
+    out.append(
+      h(
+        'p',
+        { class: 'sub' },
+        'In the ',
+        h('a', { href: s.download, download: '' }, 'download'),
+        ': grafted.csv (every grafted tip with its method, anchor, source and seed), graft_validation.csv (the hold-out and sensitivity tests) and graft_review.csv (name matches to check by hand), and WHICH_TREE.md. ',
+        h('a', { href: '#/about?trees' }, 'How trees are assembled'),
+        '.',
+      ),
+    );
+  }
+  return out;
+}
+
+/** Toggle between the tree variants of a set, and the table that says what each is for. onPick(variant) redraws the figure. */
+function treePicker(variants, set, onPick, current) {
+  const buttons = new Map();
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Tree shown in the figure' });
+  // The graft share per side; above 30% a grafted tree is outside what the same-mask simulation tested, and says so.
+  const sideText = (f, variant) => {
+    if (!f) return '–';
+    const parts = Object.entries(f).map(([sd, v]) => [h('span', null, sd === 'web' ? share(v) : `${SIDE_NAME[sd] ? SIDE_NAME[sd].toLowerCase() : sd} ${share(v)}`), variant === 'grafted' && v > GRAFT_TESTED_MAX ? h('b', { class: 'over' }, ' above 30%: beyond the tested range') : null]);
+    return parts.length ? parts.map((p, i) => [i ? h('br') : null, p]) : '–';
+  };
+  const ageOf = (v) => {
+    if (v.variant !== 'grafted' && v.variant !== 'scaffold') return '–';
+    for (const t of v.trees) {
+      const w = validationWords(set.trees[t].validation, set.trees[t].role);
+      if (w.age) return w.age;
+    }
+    return 'not tested';
+  };
+  const rows = [];
+  for (const v of variants) {
+    const b = h('button', { type: 'button', class: 'tbtn wide', 'aria-pressed': String(v.variant === current) }, VARIANT_LABEL[v.variant]);
+    b.addEventListener('click', () => onPick(v.variant));
+    buttons.set(v.variant, b);
+    seg.append(b);
+    const link = h('button', { type: 'button', class: 'linkbtn' }, VARIANT_LABEL[v.variant]);
+    link.addEventListener('click', () => onPick(v.variant));
+    const info = VARIANT_INFO[v.variant];
+    rows.push(h('tr', null, h('th', { scope: 'row' }, link), h('td', null, info.what), h('td', null, sideText(v.fraction, v.variant)), h('td', { class: 'n' }, ageOf(v)), h('td', null, info.suits)));
+  }
+  const table = h(
+    'details',
+    { class: 'chooser' },
+    h('summary', null, 'Which tree should I use? ', h('span', { class: 'sub-inline' }, 'The published tree for headline analyses; grafted and taxon trees for sensitivity runs and group-level work.')),
+    h(
+      'div',
+      { class: 'tbl-scroll' },
+      h(
+        'table',
+        { class: 'plain compact' },
+        h('caption', { class: 'sr' }, 'Tree variants of this set and the analyses each suits'),
+        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Tree'), h('th', { scope: 'col' }, 'What it is'), h('th', { scope: 'col' }, 'Grafted tips'), h('th', { scope: 'col', class: 'n' }, 'Age error when tested'), h('th', { scope: 'col' }, 'Suits'))),
+        h('tbody', null, rows),
+      ),
+    ),
+    h('p', { class: 'sub' }, 'Grafted trees are for sensitivity analyses. In a simulation, up to about 30% grafted tips left interaction signal and network reconstruction almost unchanged but distorted trait rates and Blomberg\u2019s K. Use the published tree, or a collapsed one, for anything that reads branch lengths. ', h('a', { href: '#/about?trees' }, 'How trees are assembled'), '.'),
+  );
+  return { seg, table, setCurrent: (v) => buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === v))) };
 }
 
 /** Mini ruler of the layers of one set. */
@@ -260,7 +368,8 @@ function treeCards(set, s) {
     set.trees.map((t, ti) => {
       const standIn = (Array.isArray(s.stand_in) ? s.stand_in : []).find((e) => e.tree_id === t.id);
       // The "Stand-in" chip comes from the store only; the text-derived notes stay plain and are dropped where the store already says why.
-      const flags = [...(standIn ? [{ tier: 1, label: 'Stand-in tree' }] : []), ...treeFlags(t).filter((f) => !(standIn && f.basis))];
+      const roleFlag = t.role === 'grafted' ? [{ tier: 2, label: 'Grafted tree: sensitivity only' }] : t.role === 'scaffold' ? [{ tier: 2, label: 'Taxon tree, not a phylogeny' }] : [];
+      const flags = [...(standIn ? [{ tier: 1, label: 'Stand-in tree' }] : []), ...roleFlag, ...treeFlags(t).filter((f) => !(standIn && f.basis))];
       const p = t.posterior;
       return h(
         'article',
@@ -270,6 +379,8 @@ function treeCards(set, s) {
           'dl',
           { class: 'facts tight' },
           fact('Tips', fmtInt(t.n_tips)),
+          t.base ? fact('Extends', t.base) : null,
+          (t.grafted_tips || []).length ? fact('Grafted tips', `${fmtInt(t.grafted_tips.length)} of ${fmtInt(t.n_tips)}, by ${[...new Set(t.grafted_method)].map((m) => METHOD_SHORT[m] || m).join(', ')}`) : null,
           fact(t.ultrametric ? 'Root age' : 'Root to youngest tip', t.root_age_ma != null ? t.ultrametric ? fmtAge(t.root_age_ma) : fmtAge(t.root_age_ma).replace(' Ma', ' Myr') : null),
           fact('Branch lengths', t.ultrametric ? 'ultrametric' : 'not ultrametric (tips have different ages)'),
           !t.ultrametric && !anchored.has(ti)
@@ -288,12 +399,20 @@ function treeCards(set, s) {
 function figureCaption(model) {
   const T = model.T;
   const n = T.taxon.length;
-  const onTip = T.tip.filter((j) => j >= 0).length;
-  const atNode = T.placement.filter((p, i) => p !== 'unplaced' && T.tip[i] < 0).length;
-  const cover = onTip < n
-    ? ` Only ${fmtInt(onTip)} of ${fmtInt(n)} taxa are tips of a dated tree${atNode ? `; ${fmtInt(atNode)} more are placed at a stem or ancestor node, which this figure does not draw` : ''}. The rest have no open dated tree.`
-    : '';
-  const tail = ' Cells are coloured by the time layer of the link.' + cover;
+  const axes = model.cols && model.cols !== model.rows ? [model.rows, model.cols] : [model.rows];
+  let onTip = 0;
+  let atNode = 0;
+  for (const ax of axes) {
+    atNode += ax.nFan;
+    for (let p = 0; p < ax.treeEnd; p++) if (ax.taxonAt[p] >= 0) onTip++;
+  }
+  onTip -= atNode;
+  const rest = n - onTip - atNode;
+  const v = model.view ? model.view.variant : 'published';
+  const over = model.view && model.view.fraction && Object.values(model.view.fraction).some((x) => x > GRAFT_TESTED_MAX);
+  const lead = v === 'grafted' ? ` This is the grafted tree: dashed, lighter branches lead to tips that are not in the published dated tree, so it serves sensitivity analyses only${over ? '; more than 30% of its tips on one side are grafted, beyond the range tested' : ''}.` : v === 'scaffold' ? ' This is a taxon tree, not a phylogeny: node ages are first-appearance bounds, and dashed branches are scaffold.' : v === 'collapsed' ? ' This is a collapsed tree: tips are merged to a coarser rank.' : '';
+  const cover = ` ${fmtInt(onTip)} of ${fmtInt(n)} taxa are tips of a drawn tree${atNode ? `; ${fmtInt(atNode)} are placed at a node and drawn as a fan of short dashed branches with a hollow end, with no position inside the clade implied` : ''}${rest > 0 ? `; ${fmtInt(rest)} ${rest === 1 ? 'has' : 'have'} no place in these trees${model.unresolved ? ` (${fmtInt(model.unresolved)} name${model.unresolved === 1 ? 's' : ''} a node the tree does not contain)` : ''}` : ''}.`;
+  const tail = ' Cells are coloured by the time layer of the link.' + lead + cover;
   if (model.isWeb) {
     return (model.rows.hasTree ? 'One tree on both axes, drawn to scale in Ma; tips in tree order.' : 'This set has no tree for its taxa, so rows and columns are listed without one.') + ' Rows are consumers, columns are what they eat.' + tail;
   }
@@ -309,9 +428,9 @@ function figureSummary(model, s) {
       const t = model.trees[b.tree];
       let withTaxa = 0;
       for (let p = b.start; p < b.start + b.n; p++) if (axis.taxonAt[p] >= 0) withTaxa++;
-      rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, t.id), h('td', { class: 'n' }, fmtInt(b.n)), h('td', { class: 'n' }, fmtInt(withTaxa)), h('td', { class: 'n' }, fmtAge(b.parsed.rootAge)), h('td', { class: 'n' }, fmtAge(Math.max(0, b.parsed.minTipAge[b.parsed.root])))));
+      rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, t.id), h('td', { class: 'n' }, fmtInt(b.n - b.nFan)), h('td', { class: 'n' }, fmtInt(withTaxa - b.nFan)), h('td', { class: 'n' }, fmtInt(b.nFan)), h('td', { class: 'n' }, fmtAge(b.parsed.rootAge)), h('td', { class: 'n' }, fmtAge(Math.max(0, b.parsed.minTipAge[b.parsed.root])))));
     }
-    if (axis.offTree) rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, 'no tip in a tree'), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, '–'), h('td', { class: 'n' }, '–')));
+    if (axis.offTree) rows.push(h('tr', null, h('th', { scope: 'row' }, label), h('td', null, 'no tip in a tree'), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, fmtInt(axis.offTree)), h('td', { class: 'n' }, '0'), h('td', { class: 'n' }, '–'), h('td', { class: 'n' }, '–')));
   };
   if (model.treeOnly) {
     bandRows(model.rows, 'Tips');
@@ -326,7 +445,7 @@ function figureSummary(model, s) {
     { class: 'summary' },
     h('summary', null, 'Text summary of the figure'),
     h('p', null, model.treeOnly ? `A dated tree drawn to scale in Myr. ${fmtInt(model.rows.n)} tips.` : `${fmtInt(model.nLinks)} links drawn between ${fmtInt(model.rows.n)} ${model.isWeb ? 'consumers' : 'rows'} and ${fmtInt(model.cols.n)} ${model.isWeb ? 'resources' : 'columns'}, coloured by time layer. Rows and columns follow tree order, then taxa without a tip.`),
-    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('thead', null, h('tr', null, h('th', null, 'Axis'), h('th', null, 'Tree'), h('th', { class: 'n' }, 'Rows'), h('th', { class: 'n' }, 'With a taxon'), h('th', { class: 'n' }, 'Root age'), h('th', { class: 'n' }, 'Youngest tip'))), h('tbody', null, rows))),
+    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('thead', null, h('tr', null, h('th', null, 'Axis'), h('th', null, 'Tree'), h('th', { class: 'n' }, 'Tips'), h('th', { class: 'n' }, 'With a taxon'), h('th', { class: 'n' }, 'Placed at a node'), h('th', { class: 'n' }, 'Root age'), h('th', { class: 'n' }, 'Youngest tip'))), h('tbody', null, rows))),
   );
 }
 
@@ -352,6 +471,11 @@ export function renderSet(root, app, id) {
       h('a', { class: 'btn primary', href: s.download, download: '' }, icon('down'), `Download zip${s.download_bytes ? ' (' + fmtBytes(s.download_bytes) + ')' : ''}`),
       h('p', { class: 'sub' }, 'Every file of the set, its README, licence and citation.' + (s.posterior && s.posterior.trees ? ` Posterior samples are included for ${s.posterior.in_download} of ${s.posterior.trees} trees; files above 25 MB are named in the zip README.` : '')),
     );
+    const vs = (Array.isArray(s.tree_variants) ? s.tree_variants : []).map((v) => v.variant);
+    if (vs.some((v) => v !== 'published')) {
+      actions.append(h('p', { class: 'sub' }, `Trees by variant: ${vs.map((v) => VARIANT_LABEL[v].toLowerCase()).join(', ')}, with WHICH_TREE.md saying which to use. ${s.has_grafted ? 'Graft provenance: grafted.csv, graft_review.csv and graft_validation.csv.' : ''}`));
+    }
+    if (s.basis === 'facts_no_licence') actions.append(h('p', { class: 'sub facts-note' }, 'Redistributed as factual data: the source states no licence. Cite the source.'));
   } else {
     actions.append(h('p', { class: 'nodata' }, h('b', null, 'No data are published for this set.'), ` Redistribution is recorded as ${reason.word}; the reason is explained below.`));
   }
@@ -386,7 +510,7 @@ export function renderSet(root, app, id) {
         fact('Counts', `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
         fact('Placed on a tree', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : null),
         fact('Licence', s.licence),
-        fact('Redistribution', s.redistribution),
+        fact('Redistribution', BASIS_TEXT[s.basis] || s.redistribution),
         fact('Citation', h('span', { class: 'cite' }, linkify(citeText), ' ', copyBtn)),
       ),
     ),
@@ -398,6 +522,7 @@ export function renderSet(root, app, id) {
   const bannerSlot = h('div', { class: 'banner-slot' });
   page.append(bannerSlot);
   const standIns = Array.isArray(s.stand_in) ? s.stand_in : [];
+  const derivedIds = new Set((Array.isArray(s.tree_variants) ? s.tree_variants : []).filter((v) => v.variant === 'grafted' || v.variant === 'scaffold').flatMap((v) => v.tree_ids || []));
   const showBanner = () => {
     if (!standIns.length) return bannerSlot.replaceChildren();
     bannerSlot.replaceChildren(
@@ -408,7 +533,7 @@ export function renderSet(root, app, id) {
         h(
           'div',
           null,
-          h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Read the tree notes below before relying on branch lengths or tip placement.' : 'Only metadata is published here, so the tree itself cannot be shown.'),
+          h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Read the tree notes below before relying on branch lengths or tip placement.' : 'Only metadata is published here, so the tree itself cannot be shown.', standIns.some((e) => derivedIds.has(e.tree_id)) ? ' Grafted and taxon trees are opt-in and for sensitivity analyses; the published tree stays the default view.' : ''),
           h('ul', null, standIns.map((e) => h('li', null, h('b', null, e.tree_id), e.clade ? ` (${e.clade})` : '', e.reason ? ': ' + e.reason : '', /[.!?]$/.test(e.reason || '') ? '' : '.'))),
         ),
       ),
@@ -416,13 +541,23 @@ export function renderSet(root, app, id) {
   };
   showBanner();
 
-  if (!s.open) {
-    page.append(
-      h('section', { class: 'block' }, h('h2', null, 'Why there is no data here'),
-        h('p', { class: 'prose' }, `HYRAX publishes taxa, links, trees and downloads only for sets whose licence allows redistribution. This set's redistribution value is ${reason.word}, so only metadata, counts, layers and quality scores are shown. ${reason.why}`),
-        sourceUrl ? h('p', { class: 'prose' }, 'To use the data, go to the source: ', h('a', { href: sourceUrl, target: '_blank', rel: 'noopener' }, sourceUrl), '.') : h('p', { class: 'prose' }, 'This set is compiled from several sources. Each is listed in the citation above, with a link where it has a DOI.')),
-    );
-  }
+  // A set that cannot be shown explains why where its figure would be, with the licence value and the source.
+  const noData = s.open
+    ? null
+    : h(
+        'section',
+        { class: 'block nodata-block', 'aria-labelledby': 'nodata-h' },
+        h('h2', { id: 'nodata-h' }, 'No tree or web is shown: the source restricts redistribution'),
+        h(
+          'p',
+          { class: 'prose' },
+          `HYRAX publishes taxa, links, trees and downloads for every set it may redistribute: open licences, and factual data whose source states no licence. This set is not one of them, so only metadata, counts, layers and quality scores appear. ${reason.why}`,
+        ),
+        h('dl', { class: 'facts' }, fact('Licence', s.licence), fact('Redistribution', s.redistribution)),
+        sourceUrl
+          ? h('p', null, h('a', { class: 'btn', href: sourceUrl, target: '_blank', rel: 'noopener' }, 'Go to the source', icon('external')))
+          : h('p', { class: 'prose' }, 'This set is compiled from several sources. Each is listed in the citation above, with a link where it has a DOI.'),
+      );
 
   // ---- layers ----
   const mini = layerRuler(s.layers);
@@ -445,11 +580,13 @@ export function renderSet(root, app, id) {
   if (s.open) {
     figSlot.append(h('h2', { id: 'fig-h' }, s.counts.links ? 'Tree and interaction matrix' : 'Dated tree'));
     page.append(figSlot);
-  }
+  } else page.append(noData);
 
   // ---- evidence ----
   if (s.counts.links) page.append(h('section', { class: 'block', 'aria-labelledby': 'ev-h' }, h('h2', { id: 'ev-h' }, 'Evidence types'), evidenceBlock(s)));
 
+  const provSlot = h('section', { class: 'block', 'aria-labelledby': 'prov-h' });
+  if (s.open && s.tree_provenance) page.append(provSlot);
   const treesSlot = h('section', { class: 'block', 'aria-labelledby': 'tr-h' });
   if (s.open) page.append(treesSlot);
 
@@ -506,30 +643,52 @@ export function renderSet(root, app, id) {
       treesSlot.append(h('h2', { id: 'tr-h' }, set.trees.length === 1 ? 'The tree' : `${set.trees.length} trees`), treeCards(set, s));
       // Quality text
       qSlot.replaceChildren(h('h2', { id: 'q-h' }, 'Quality'), qualityBlock(s, set.quality_text));
+      // Provenance of the tips, and the tests of the grafted trees
+      const variants = treeVariants(set, s);
+      const provEl = provenanceBlock(s, set, variants);
+      if (provEl) provSlot.append(h('h2', { id: 'prov-h' }, 'Tree provenance'), provEl);
       // Figure
       let treeChoice = 0;
+      let current = 'published';
       const holder = h('div', { class: 'fig-holder' });
       const summaryHolder = h('div');
       let model = null;
+      let sel = null;
       const build = () => {
         if (figure) figure.destroy();
-        model = buildModel(set, treeChoice);
+        model = buildModel(set, variants.find((v) => v.variant === current), treeChoice);
         figure = buildFigure(model);
         holder.replaceChildren(figure.el);
         summaryHolder.replaceChildren(figureSummary(model, s));
+        if (sel) {
+          sel.replaceChildren(...model.viewTrees.map((t, i) => h('option', { value: i }, `${set.trees[t].id} · ${fmtInt(set.trees[t].n_tips)} tips`)));
+          sel.value = String(treeChoice);
+          sel.parentElement.hidden = model.viewTrees.length < 2;
+        }
         if (!model.treeOnly) introHolder.replaceChildren(h('p', { class: 'prose' }, figureCaption(model)));
       };
       const introHolder = h('div');
-      const intro = [introHolder];
+      const intro = [];
+      let picker = null;
+      if (variants.length > 1) {
+        picker = treePicker(variants, set, (v) => {
+          if (v === current) return;
+          current = v;
+          treeChoice = 0;
+          picker.setCurrent(v);
+          build();
+        }, current);
+        intro.push(h('div', { class: 'tree-toggle' }, h('span', { class: 'tt-label' }, 'Tree shown'), picker.seg), picker.table);
+      }
+      intro.push(introHolder);
       if (!s.counts.links) {
-        const sel = h('select', { id: 'treepick', 'aria-label': 'Tree to show' }, set.trees.map((t, i) => h('option', { value: i }, `${t.id} · ${fmtInt(t.n_tips)} tips`)));
+        sel = h('select', { id: 'treepick', 'aria-label': 'Tree to show' });
         sel.addEventListener('change', () => {
           treeChoice = Number(sel.value);
           build();
         });
         intro.push(h('p', { class: 'prose' }, 'This set is a tree resource: dated trees without interaction links. The tree is drawn to scale in Ma. Where a tree is not ultrametric its tips end at different ages, and each carries a mark in the colour of its period.'));
-        if (set.trees.length > 1) intro.push(h('div', { class: 'pick' }, h('label', { for: 'treepick' }, 'Tree'), sel));
-      } else {
+        intro.push(h('div', { class: 'pick' }, h('label', { for: 'treepick' }, 'Tree'), sel));
       }
       figSlot.append(...intro, holder, summaryHolder);
       build();

@@ -42,9 +42,13 @@ Success: a researcher answers "is there a set strong enough for my question, and
 
 ## Capabilities and Constraints
 
-- Licence rule (binding):
-  - Full data (taxa, links, trees, downloads) only for sets whose `redistribution` is `open`. There are 64 of 107 now.
-  - The other sets appear with metadata, counts, quality and source links only, and say why.
+- Licence rule (binding; user decision 2026-12-18):
+  - Full data (taxa, links, trees, downloads) for sets whose `redistribution` is `open`, and for sets whose source
+    states no licence (`unknown`). The second group is published as factual data on species interactions and
+    phylogenies, re-derived by HYRAX, with full attribution, and labelled as such. No licence is asserted for them.
+  - Sets with explicit restrictive terms (`restricted`, e.g. non-commercial) appear with metadata, counts, quality
+    and source links only, and say why.
+  - Rights-holders can request removal through the repository issues, and requests are honoured.
   - `build/export.R` enforces this with assertions.
 - Every set states its licence, citation and source. Mirrors (e.g. Zenodo copies of Dryad deposits) are named.
 - Sizes:

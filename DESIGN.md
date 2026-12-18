@@ -163,7 +163,8 @@ Interaction is quiet and linked: hovering or focusing anything that stands for a
 - ICS period colours used for time only, never for status, category, brand or emphasis.
 - Hairline grids (1px `rule` and `rule-2`), square or 2px corners, no card shadows.
 - Single typeface, tabular figures throughout, hierarchy by weight and size.
-- Open versus metadata-only encoded in mark form (solid versus dashed outline), never colour.
+- Open versus metadata-only encoded in mark form (solid versus dashed outline), never colour. Dashed now means "restricted by its source" and nothing else.
+- Where a tip comes from is encoded in line form on the tree (solid published, dashed and lighter grafted, dashed with a hollow end for a taxon placed at a node), never colour.
 - A single signature linkage: ruler, plot and table highlight as one.
 
 ## Colors
@@ -199,7 +200,9 @@ Official ICS RGBs, held in `assets/js/ics.js` as the single source. Frontmatter 
 ### Named Rules
 **The Time-Only Rule.** ICS colour answers "how old" and nothing else. Openness, quality, kind, status and emphasis never borrow a period hue; they are carried by form, weight, position or ink.
 
-**The Form-Not-Colour Rule.** Open versus metadata-only is carried by the mark's form (solid, or dashed outline). A mark keeps its period tint either way.
+**The Form-Not-Colour Rule.** Open versus metadata-only is carried by the mark's form (solid, or dashed outline). A mark keeps its period tint either way. The filled (open) mark covers every set that has data, whether its licence is open or the source states none; the second case is said in one quiet line of text by the download, not by a different mark.
+
+**The Provenance-By-Form Rule.** On the tree, a branch that comes from a published dated tree is solid. A branch that exists only because of a grafted or scaffold tip is dashed and lighter, each method with its own dash pattern (long dash for taxonomic addition, dots for a PBDB taxon tree, dash-dot for a clade graft). A taxon placed at a node is a fan of short dashed stubs with a hollow end: it has no position inside its clade, and the form must not suggest one. None of these takes a period colour or any other hue.
 
 **The Slate Canvas Rule.** The tree-matrix figure sits on dark slate because Quaternary cells vanish on white. Any surface that must show young-period colour at small size goes on slate.
 
@@ -256,12 +259,15 @@ Square by default. Controls, chips, flags and buttons take a 2px radius; marks t
 - **Borders:** 1px `rule` or `rule-2` for structure; 1px ink for outlines of marks, swatches, kind chips and secondary buttons; 1.5 to 2px ink for the notices that must not be skimmed (stand-in banner, quality caveat, About framing).
 - **Swatches** (`.sw`): 12px squares with a 1px ink outline, always carrying a period colour.
 - **Layer band** (`.band`): 62px by 12px (48px in the full table, 44px small) ink-outlined strip, divided equally among the set's layers, one period colour each.
-- **Open versus metadata-only mark:**
-  - Plot dots: open is solid period fill with a 1.5px ink outline; metadata-only is a white disc with a period-coloured inner ring and a **dashed** ink outline (`3 2`).
+- **Open versus metadata-only mark** (metadata-only means the source restricts redistribution):
+  - Plot dots: open is solid period fill with a 1.5px ink outline; metadata-only is a white disc with a period-coloured inner ring and a **dashed** ink outline (`3 2`). A dot whose quality notes warn of few listed references is faded to 50% and carries a bold ink asterisk at its upper right; it is left out of the top-right reading.
   - Not-yet-scored squares (12px): open is solid fill with 1px ink border; metadata-only is white with an inset period ring and a dashed 1.5px ink border.
   - Key and chart legend: the same two forms at 10px.
   - Tables: a hollow ring (white fill, ink border) beside the text "Metadata-only" in ink-3; open is a solid ink dot beside semibold "Open".
   - Ruler ticks: tall (26px) for open, short (11px) for metadata-only. A tick has no fill choice, so height carries it.
+- **Tree marks** (drawn on the canvas and repeated as 30px by 12px glyphs in the tree key):
+  - Fan stub: 10px long, dashed `2.5 2`, tree-muted, ending in a 1.4 to 2.6px circle filled slate and outlined on-slate (hollow); the stubs share a dashed vertical bar at the node's age.
+  - Grafted branch: tree-muted, dashed by method (`4 3`, `1.5 3`, `6 2 1.5 2`); a vertical bar between a grafted branch and its neighbour is dashed too.
 - **Icons:** 16px stroke SVGs at 1.6px, round caps, `currentColor`; used only beside text or inside labelled buttons.
 
 ## Components
@@ -294,8 +300,18 @@ Two forms, 38px, 14px/600, 2px radius, 1px ink border, icon left at 8px gap. **P
 ### Tree-matrix figure
 Canvas on slate (#1d2733) with the dated trees on the margins in tree-line, cells coloured by the time layer of the link, faint white grid at 7.5% and band separators at 30%. Hover and focus on the plate show a slate tooltip; the plate has a 3px link-blue focus ring (white on slate surfaces). Pan and zoom by pointer, wheel and toolbar. Loading shows a 6px progress track with an ink bar and an error title in semibold.
 
+Taxa that have a node placement and no tip are drawn at their node as a fan (see Tree marks); their rows and columns sit at the end of that clade's tips, and a 10px margin is kept at the young end of the tree so the stubs never run into the matrix. The legend chip "Placed at a node; position within it unknown" (with its count) sits in a **tree key** under the layer chips, beside one chip per grafted-tip method present in the drawn trees. Tooltips say "Placed at a node; position within it unknown" or "Grafted tip: <method>, not a tip of the published tree".
+
+### Tree variants: toggle, chooser, provenance
+Above the figure, where a set has more than the published tree, a segmented toggle (`tbtn` buttons, joined, pressed is slate) chooses **Published tree** (default), **Collapsed tree**, **With grafted tips** or **Taxon tree (scaffold)**. Under it, a bordered `details` "Which tree should I use?" (closed at rest, a one-line gloss in ink-3) holds a plain table: what each variant is, its graft share per side (a grafted tree above 30% on a side is flagged in semibold ink as beyond the range the same-mask simulation tested), the age error when tested on known tips, and the analyses it suits, as measured in that simulation; the variant name in each row switches the figure. The caption under it names the variant in force. Grafted and taxon trees are never the default and always carry the tier-2 flag "Grafted tree: sensitivity only" or "Taxon tree, not a phylogeny" on their tree card. The stand-in banner lists them with the reasons from `stand_in` and adds that the published tree stays the default.
+
+The **Tree provenance** block (1px grid table, counts and shares of each tip source per side) follows the evidence block. Under it each grafted or scaffold tree has a bordered note with its tests in plain words ("Grafted attachment ages are off by a median of ... Myr when tested on known tips") and the files in the download that hold the provenance.
+
+### Notices for sets without data
+A set whose source restricts redistribution puts "No tree or web is shown: the source restricts redistribution" where its figure would be, in a 2px ink box with the licence value, the redistribution value and a button to the source. A set shared as factual data without a stated licence keeps the filled open mark and carries "Redistributed as factual data: the source states no licence. Cite the source." in ink-3 under its download button.
+
 ### Tree cards and flags
-Bordered card per tree, title 15px/600, clade in ink-2, flag row. **Tier-1 flag** (solid ink, white text, icon) is used for "Stand-in tree". **Tier-2 flag** (outlined, ink-2, `field` border) carries plain notes: "Family-level tips", "UPGMA clock tree", "Rescaled tree", "Extant-only tree", "Summary tree (MCC or consensus)", "No posterior".
+Bordered card per tree, title 15px/600, clade in ink-2, flag row. **Tier-1 flag** (solid ink, white text, icon) is used for "Stand-in tree". **Tier-2 flag** (outlined, ink-2, `field` border) carries plain notes: "Family-level tips", "UPGMA clock tree", "Rescaled tree", "Extant-only tree", "Summary tree (MCC or consensus)", "No posterior", "Grafted tree: sensitivity only", "Taxon tree, not a phylogeny".
 - The word **Stand-in** appears only when `data/index.json` lists the tree in `stand_in`; it is never inferred from text. Where the store says why, the reason is shown as the "Stand-in" fact and the overlapping text-derived notes are dropped.
 - Family-level trees, not in `stand_in`, get the plain note "Family-level tips".
 
@@ -331,11 +347,15 @@ Ages are formatted by magnitude, in `fmtAgeNum`: whole Ma from 100; one decimal 
 - **Do** keep 1px `rule` and `rule-2` hairlines around every cell and panel, and a 2px radius at most.
 - **Do** format ages by magnitude through `fmtAge` and keep the exact value in a title.
 - **Do** show "Stand-in" only for trees listed in `stand_in`, and use plain notes ("Family-level tips") for everything inferred from text.
+- **Do** keep the published tree as the default view, draw grafted branches dashed and lighter, and draw a taxon placed at a node as a fan with no position inside its clade.
+- **Do** say, in the plot tooltip, key and set page, that a metadata-only set is restricted by its source, and that a faded asterisk dot has few listed references.
 - **Do** honour `prefers-reduced-motion` for any animation, and keep tick and dot targets reachable by keyboard.
 - **Do** drop secondary columns before the time encoding when width runs out.
 
 ### Don't:
 - **Don't** use an ICS hue for anything but time, and don't use a colour to mean open or metadata-only.
+- **Don't** colour graft method, grafted status or node placement; use dash pattern and the hollow end.
+- **Don't** use a dashed mark for anything but "restricted by its source" in tables, dots and squares.
 - **Don't** put young-period colour on white as a fill without an ink outline; Holocene (#FEF2EC) is near-white and cannot carry a mark alone.
 - **Don't** use Holocene for present-day layers; they take the Quaternary colour #F9F97F.
 - **Don't** add a second typeface or uppercase labels beyond the wordmark.

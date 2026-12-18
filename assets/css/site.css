@@ -378,7 +378,8 @@ h2 {
   list-style: none;
   padding: 0;
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   font-size: 12px;
   color: var(--ink-2);
   margin-top: 4px;
@@ -1620,4 +1621,180 @@ button.lay-chip {
     flex: 1;
     max-width: none;
   }
+}
+
+/* Quality plot: dots whose notes warn of a few listed references are faded and carry a mark. */
+.dot.few circle:not(.halo) {
+  opacity: 0.5;
+}
+.plot-svg .caveat-mark {
+  fill: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.mk.caveat {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 0.9;
+  width: 10px;
+  text-align: center;
+}
+
+/* Tree variants: toggle, chooser, marks of the tree, provenance */
+.tree-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.tt-label {
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+.seg .tbtn {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.seg .tbtn:first-child {
+  border-radius: 2px 0 0 2px;
+  margin-left: 0;
+}
+.seg .tbtn:last-child {
+  border-radius: 0 2px 2px 0;
+}
+.seg .tbtn:only-child {
+  border-radius: 2px;
+}
+.chooser {
+  border: 1px solid var(--rule);
+  padding: 8px 12px 4px;
+  margin-bottom: 12px;
+}
+.chooser summary {
+  cursor: pointer;
+  font-weight: 600;
+  width: max-content;
+}
+.chooser .tbl-scroll {
+  margin-top: 8px;
+}
+.chooser table {
+  min-width: 720px;
+}
+.chooser td,
+.chooser th {
+  vertical-align: top;
+}
+.chooser .linkbtn {
+  font-weight: 600;
+}
+.chooser .sub {
+  margin: 8px 0;
+  max-width: 100ch;
+}
+.tree-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.key-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--rule);
+  padding: 3px 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border-radius: 2px;
+}
+.key-chip .lc {
+  font-weight: 600;
+  color: var(--ink);
+}
+.kg {
+  flex: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.6;
+  fill: none;
+}
+.kg .hollow {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.prov .prose {
+  max-width: 80ch;
+}
+.prov .tbl-scroll {
+  margin: 10px 0;
+}
+.prov .valid {
+  border: 1px solid var(--rule);
+  padding: 10px 14px;
+  margin: 12px 0;
+}
+.prov .valid h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.prov .vlines {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-width: 90ch;
+}
+.nodata-block {
+  border: 2px solid var(--ink);
+  padding: 16px 20px 18px;
+}
+.nodata-block > h2 {
+  font-size: 17px;
+}
+.nodata-block .facts {
+  margin: 10px 0 14px;
+}
+.facts-note {
+  color: var(--ink-3);
+}
+table.suit th:not(:first-child),
+table.suit td {
+  white-space: normal;
+}
+@media (max-width: 700px) {
+  .chooser {
+    padding: 8px 8px 4px;
+  }
+  .seg {
+    width: 100%;
+  }
+  .seg .tbtn {
+    flex: 1 1 auto;
+    height: 38px;
+  }
+}
+.chooser summary .sub-inline {
+  font-weight: 400;
+}
+.chooser summary {
+  width: auto;
+}
+@media (max-width: 700px) {
+  .chooser summary .sub-inline {
+    display: block;
+  }
+}
+.chooser .over {
+  font-weight: 600;
+  color: var(--ink);
 }

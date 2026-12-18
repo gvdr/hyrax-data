@@ -55,6 +55,16 @@ export function parseNewick(s, rootAge) {
     }
   }
 
+  return assemble(leafLen, internals, rootRef, rootAge, null);
+}
+
+/**
+ * Typed-array tree from branch lengths. leafLen[k] is the length above tip k; internals[k] = { kids, len, nReal? } in
+ * closing order (a kid reference < 0 is internal number -(ref + 1)). Kids from index nReal on (default all) are fan
+ * kids: leaves in `fanLeaf` that hang at their parent's age and are drawn by the figure as a short fixed-length stub.
+ * They count in the tip range of their ancestors but not in the position (u) of their parent.
+ */
+export function assemble(leafLen, internals, rootRef, rootAge, fanLeaf) {
   const nLeaves = leafLen.length;
   const N = nLeaves + internals.length;
   const parent = new Int32Array(N).fill(-1);
@@ -62,6 +72,7 @@ export function parseNewick(s, rootAge) {
   for (let k = 0; k < nLeaves; k++) len[k] = leafLen[k];
   const childStart = new Int32Array(N);
   const childEnd = new Int32Array(N);
+  const realEnd = new Int32Array(N);
   let total = 0;
   for (const it of internals) total += it.kids.length;
   const childList = new Int32Array(total);
@@ -75,6 +86,7 @@ export function parseNewick(s, rootAge) {
       parent[cid] = id;
     }
     childEnd[id] = p;
+    realEnd[id] = p - (internals[k].kids.length - (internals[k].nReal ?? internals[k].kids.length));
     len[id] = internals[k].len;
   }
   const root = rootRef < 0 ? nLeaves - rootRef - 1 : rootRef;
@@ -108,7 +120,7 @@ export function parseNewick(s, rootAge) {
     lo[id] = l;
     hi[id] = hh;
     maxTipDepth[id] = md;
-    u[id] = (u[childList[a]] + u[childList[b - 1]]) / 2;
+    u[id] = (u[childList[a]] + u[childList[realEnd[id] - 1]]) / 2;
   }
   const age = new Float64Array(N);
   const minTipAge = new Float64Array(N);
@@ -116,5 +128,5 @@ export function parseNewick(s, rootAge) {
     age[id] = rootAge - depth[id];
     minTipAge[id] = rootAge - maxTipDepth[id];
   }
-  return { nTips: nLeaves, nNodes: N, root, parent, childStart, childEnd, childList, lo, hi, u, age, minTipAge, rootAge };
+  return { nTips: nLeaves, nNodes: N, root, parent, childStart, childEnd, realEnd, childList, lo, hi, u, age, minTipAge, rootAge, fan: fanLeaf };
 }
