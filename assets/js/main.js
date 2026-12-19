@@ -1,6 +1,5 @@
 import { loadAssets } from './assets.js';
 import { h, $, $$, fmtInt, fetchJSON } from './util.js';
-import { renderOverview, renderSets } from './overview.js';
 
 const view = $('#view');
 const app = { index: null, sets: [], byId: new Map(), catalogue: null, navigate };
@@ -63,9 +62,13 @@ async function route() {
   try {
     if (name === 'overview') {
       document.title = 'HYRAX: interaction sets with dated trees';
+      const { renderOverview } = await import('./overview.js');
+      if (token !== routeToken) return;
       result = renderOverview(view, app);
     } else if (name === 'sets') {
       document.title = 'Sets · HYRAX';
+      const { renderSets } = await import('./sets.js');
+      if (token !== routeToken) return;
       result = renderSets(view, app, query);
     } else if (name === 'set') {
       const { renderSet } = await import('./setpage.js');
@@ -110,8 +113,10 @@ async function route() {
 
 async function boot() {
   try {
-    prepare(await fetchJSON('data/index.json'));
-    app.assets = await loadAssets();
+    // side by side: index.html has asked for both already
+    const [index, assets] = await Promise.all([fetchJSON('data/index.json'), loadAssets()]);
+    prepare(index);
+    app.assets = assets;
   } catch (e) {
     console.error(e);
     errorView('The collection did not load', `data/index.json could not be read (${e.message}). Check your connection and try again.`, () => location.reload());

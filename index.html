@@ -7,9 +7,46 @@
 <meta name="description" content="HYRAX collects species interaction sets paired with dated phylogenies, some with fossil, Pleistocene, Holocene and historical layers. Inputs for inference, not validated ancient interactions.">
 <meta name="theme-color" content="#1d2733">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- no preload for the font: with font-display: swap the text shows at once, and a preloaded 29 kB file ahead of the stylesheet's own bandwidth delayed the first paint -->
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/hero.css">
+<!-- The site is one page with hash routes, and the module graph is a chain of imports: each file is only found when its importer has arrived.
+     Name the whole graph, and the data each route opens with, here, so they are fetched side by side and not one import behind the other. -->
+<link rel="modulepreload" href="assets/js/main.js">
+<link rel="modulepreload" href="assets/js/util.js">
+<link rel="modulepreload" href="assets/js/assets.js">
+<link rel="preload" href="data/index.json" as="fetch" crossorigin fetchpriority="high">
+<link rel="preload" href="data/assets.json" as="fetch" crossorigin>
+<!-- Run after the stylesheets: the script waits for them, which is the point. Started at once, the route's modules and data (a hundred kB and more) share the
+     line with the 10 kB of CSS and the first paint comes at 1.0 s instead of 0.7 s on a 1.6 Mbit/s link; the header and the hero are not earlier for it. -->
+<script>
+(function () {
+  var seg = location.hash.replace(/^#\/?/, '').split(/[?]/)[0].split('/');
+  var route = seg[0] || 'overview';
+  var head = document.head;
+  var add = function (rel, href, extra) {
+    var l = document.createElement('link');
+    l.rel = rel;
+    l.href = href;
+    for (var k in extra) l.setAttribute(k, extra[k]);
+    head.appendChild(l);
+  };
+  var mods = function (names) {
+    names.forEach(function (n) { add('modulepreload', 'assets/js/' + n + '.js'); });
+  };
+  if (route === 'overview') {
+    mods(['overview', 'linked', 'hero', 'hero-paint', 'ics', 'waiting', 'review']);
+    add('preload', 'assets/hero/meta.json', { as: 'fetch', crossorigin: '' });
+    if (matchMedia('(max-width: 700px)').matches) add('preload', 'assets/img/hero.webp', { as: 'image', fetchpriority: 'high' });
+    else add('preload', 'assets/hero/1x/all.webp', { as: 'image', imagesrcset: 'assets/hero/1x/all.webp 1x, assets/hero/2x/all.webp 2x', fetchpriority: 'high' });
+  } else if (route === 'sets') mods(['sets', 'linked', 'settable', 'ruler', 'treemark', 'ics', 'review']);
+  else if (route === 'set') {
+    mods(['setpage', 'figure', 'place', 'newick', 'treemark', 'review', 'ics', 'linked']);
+    if (/^[\w.-]+$/.test(seg[1] || '')) add('preload', 'data/sets/' + seg[1] + '.json', { as: 'fetch', crossorigin: '', fetchpriority: 'low' }); // 1 to 2 MB: not ahead of the page's own files
+  } else if (route === 'metaweb') { mods(['metaweb', 'ics']); add('modulepreload', 'assets/duckdb/duckdb-browser.mjs'); }
+  else if (/^(catalogue|metatree|about)$/.test(route)) mods([route].concat(route === 'catalogue' ? ['waiting'] : []));
+})();
+</script>
 </head>
 <body>
 <a class="skip" href="#view">Skip to content</a>

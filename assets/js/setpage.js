@@ -1,4 +1,4 @@
-import { joinReasons, h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth } from './util.js';
+import { joinReasons, h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js';
 import { treeVariants, validationWords, VARIANT_LABEL, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_TESTED_MAX } from './place.js';
 import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js';
 import { buildModel, buildFigure } from './figure.js';
@@ -515,7 +515,7 @@ export function renderSet(root, app, id) {
   if (s.open) {
     actions.append(
       h('a', { class: 'btn primary', href: dl.href, download: dl.asset ? null : '' }, icon('down'), `Download zip${dl.size ? ' (' + fmtBytes(dl.size) + ')' : ''}`),
-      dl.asset ? h('p', { class: 'sub' }, `This file is ${hostedNote(dl.asset)}.`) : null,
+      ...(dl.asset ? [h('p', { class: 'sub' }, `This file is ${hostedNote(dl.asset)}.`)] : []), // (Element.append would print a null as the word)
       h('p', { class: 'sub' }, 'Every file of the set, its README, licence and citation.' + (s.posterior && s.posterior.trees ? (s.posterior.in_download > 0 ? ` Posterior samples are in the zip for ${s.posterior.in_download} of ${s.posterior.trees} trees; the others are linked on the tree cards as GitHub release assets.` : ' Posterior samples are not in the zip: each is linked on its tree card as a GitHub release asset.') : '')),
     );
     const tv = Array.isArray(s.tree_variants) ? s.tree_variants : [];
@@ -720,7 +720,7 @@ export function renderSet(root, app, id) {
           progress.replaceChildren(h('p', { class: 'err' }, `The set file did not load: ${e.message}.`), h('button', { type: 'button', class: 'btn', onclick: load }, 'Try again'));
         });
     };
-    const finish = (set) => {
+    const finish = async (set) => {
       if (cancelled) return;
       progress.remove();
       // Layer descriptions
@@ -731,6 +731,8 @@ export function renderSet(root, app, id) {
       treesSlot.append(h('h2', { id: 'tr-h' }, set.trees.length === 1 ? 'The tree' : `${set.trees.length} trees`), treeCards(set, s, app));
       // Quality text
       qSlot.replaceChildren(h('h2', { id: 'q-h' }, 'Quality'), qualityBlock(s, set.quality_text));
+      await yieldNow(); // the page is cut into tasks: the text above, the provenance, the model, the drawing
+      if (cancelled) return;
       // Provenance of the tips, and the tests of the grafted trees
       const variants = treeVariants(set, s);
       const provEl = provenanceBlock(s, set, variants, dl);
@@ -742,9 +744,16 @@ export function renderSet(root, app, id) {
       const summaryHolder = h('div');
       let model = null;
       let sel = null;
-      const build = () => {
+      let buildId = 0;
+      const build = async (first) => {
+        const mine = ++buildId;
         if (figure) figure.destroy();
+        figure = null;
         model = buildModel(set, variants.find((v) => v.variant === current), treeChoice);
+        if (first) {
+          await yieldNow();
+          if (cancelled || mine !== buildId) return;
+        }
         figure = buildFigure(model);
         holder.replaceChildren(figure.el);
         summaryHolder.replaceChildren(figureSummary(model, s));
@@ -779,7 +788,8 @@ export function renderSet(root, app, id) {
         intro.push(h('div', { class: 'pick' }, h('label', { for: 'treepick' }, 'Tree'), sel));
       }
       figSlot.append(...intro, holder, summaryHolder);
-      build();
+      await yieldNow();
+      if (!cancelled) build(true);
     };
     load();
   }

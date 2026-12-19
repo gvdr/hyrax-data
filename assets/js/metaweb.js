@@ -547,17 +547,11 @@ export function renderMetaweb(root, app, query) {
           h('li', null, h('b', null, 'Licence. '), 'licence_basis is the basis on which the set is published. Links under CC BY-NC may be reused for non-commercial work only, with attribution.'),
           h('li', null, h('b', null, 'Names. '), 'Names that were fuzzy, above species level or ambiguous are kept local and listed in review.csv.'),
         ),
-        h('p', { class: 'sub', id: 'mw-readme' }),
       ),
       h('section', { class: 'block', 'aria-labelledby': 'mw-d' }, h('h2', { id: 'mw-d' }, 'Downloads and sources'), h('p', { class: 'prose' }, 'Cite the sources of the links you use: sources.csv lists the citation, source link and licence of every set. Cite this collection as well (see About).'), downloadList(), srcBtn, srcWrap),
     );
     sqlBox.value = CANNED[0].sql;
     sqlNote.textContent = 'Pick a query above, or write your own.';
-    // a README next to the tables, when there is one
-    fetch(DATA + 'README.md', { method: 'HEAD' }).then((r) => {
-      if (r.ok) body.querySelector('#mw-readme').replaceChildren('Fuller notes: ', h('a', { href: DATA + 'README.md' }, 'README.md'), '.');
-    }).catch(() => {});
-
     // `?clade=<Name>`: the links of a family, order, class or phylum, grouped by the partner's family.
     const mc = /(?:^|&)clade=([^&]+)/.exec(query || '');
     if (mc) {

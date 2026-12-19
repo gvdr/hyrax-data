@@ -67,6 +67,8 @@ function access(s, mode) {
   return h('span', { class: s.open ? 'acc open' : 'acc meta', title: s.open ? 'Open' : 'Metadata-only' }, h('span', { class: 'mk', 'aria-hidden': 'true' }), s.open ? h('span', { class: 'acc-t' }, 'Open') : mode === 'full' ? [h('span', { class: 'acc-t acc-long' }, 'Metadata-only'), h('span', { class: 'acc-t acc-short' }, 'Metadata')] : h('span', { class: 'acc-t' }, 'Metadata'));
 }
 
+const CHUNK = 30;
+
 const COLS = {
   id: {
     label: 'Set',
@@ -137,7 +139,7 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
   }
   const body = h('tbody');
   const rows = new Map();
-  for (const s of sets) {
+  const makeRow = (s) => {
     const tr = h('tr', { class: 'row' });
     for (const key of cols) {
       const td = COLS[key].cell(s, mode);
@@ -151,8 +153,8 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
     register(s.id, tr);
     bindHot(tr, () => [s.id], { scrollOnFocus: false });
     rows.set(s.id, tr);
-    body.append(tr);
-  }
+    return tr;
+  };
   const emptyRow = h(
     'tr',
     { class: 'empty', hidden: true },
@@ -190,11 +192,41 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
     return r * FILTER.dir;
   }
 
+  // Rows are made and shown a screenful at a time (CHUNK, then more after each paint): a table of a hundred rows made at once is one long task.
+  let current = [];
+  let cap = CHUNK;
+  let growing = false;
+  function place() {
+    const target = current.slice(0, cap);
+    const inTarget = new Set(target.map((s) => s.id));
+    for (const [id, tr] of rows) tr.hidden = !inTarget.has(id);
+    // put the listed rows in order, moving only those that are not already in place (a move makes the browser lay the row out again)
+    let cur = body.firstChild;
+    for (const s of target) {
+      const tr = rows.get(s.id) || makeRow(s);
+      tr.hidden = false;
+      if (tr === cur) cur = cur.nextSibling;
+      else body.insertBefore(tr, cur);
+    }
+  }
+  function grow() {
+    if (growing) return;
+    growing = true;
+    const step = () => {
+      cap += CHUNK;
+      place();
+      if (cap < current.length) requestAnimationFrame(() => setTimeout(step));
+      else growing = false;
+    };
+    requestAnimationFrame(() => setTimeout(step));
+  }
+
   function update() {
     const list = sets.filter(matches).sort(cmp);
     const visible = new Set(list.map((s) => s.id));
-    for (const [id, tr] of rows) tr.hidden = !visible.has(id);
-    for (const s of list) body.insertBefore(rows.get(s.id), emptyRow);
+    current = list;
+    place();
+    if (cap < list.length) grow();
     emptyRow.hidden = list.length > 0;
     const active = FILTER.kind || FILTER.age || FILTER.review || FILTER.open || FILTER.scored || FILTER.q || FILTER.ageEq != null;
     clear.hidden = !active;

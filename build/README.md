@@ -111,7 +111,7 @@ The metatree (`metatree/out/`, built by `metatree/build.R`) is published verbati
 
 ## `data/hero.json`
 
-Written by `build/hero.R` (run by `export.R` after the metatree and metaweb copy; also `Rscript site/build/hero.R` from `datasets/`; no random step, about 0.9 MB). It feeds the overview hero (`assets/js/hero.js`): the metatree cut at family and the metaweb links between those families. A leaf is a family (the GBIF family of a tip's accepted id, else the tree's own family, else the family most tips of its genus have; tips with none form one leaf per clade); only families that carry a link end become leaves, and a top clade with none keeps its largest group so all 13 appear. The tree is the reference metatree pruned to one tip per leaf (branch lengths kept). A link end lands on a leaf by its metatree tip, else its GBIF family, else its genus.
+Written by `build/hero.R` (run by `export.R` after the metatree and metaweb copy; also `Rscript site/build/hero.R` from `datasets/`; no random step, about 0.9 MB). It is the data of the overview hero, as a build input: the metatree cut at family and the metaweb links between those families. The page does not read it (it reads `assets/hero/meta.json`, below); `build/hero-raster.mjs` does. A leaf is a family (the GBIF family of a tip's accepted id, else the tree's own family, else the family most tips of its genus have; tips with none form one leaf per clade); only families that carry a link end become leaves, and a top clade with none keeps its largest group so all 13 appear. The tree is the reference metatree pruned to one tip per leaf (branch lengths kept). A link end lands on a leaf by its metatree tip, else its GBIF family, else its genus.
 
 ```
 { schema: 1, label,
@@ -124,7 +124,20 @@ Written by `build/hero.R` (run by `export.R` after the metatree and metaweb copy
   types:  [ { id, label, links, edge[], n[], age[] } ] }      // per interaction type, one entry per (edge, ICS time unit): edge index, link count, index into ages (the unit; ages are the oldest age seen in each unit)
 ```
 
-`links_placed = links_between + links_within`, `links_placed + links_unplaced = links_metaweb`, and the sum of `types[].n` plus `within` is `links_placed` (asserted by `check.R`, check `hero_json`). The mobile poster `assets/img/hero.webp` is rendered from this file by `renderPoster()` in `hero.js`; after the data change, regenerate it in a browser on the served site: `const m = await import('/assets/js/hero.js'); const D = await (await fetch('data/hero.json')).json(); m.renderPoster(D, 1200).toDataURL('image/webp', 0.86)` and save the bytes as `assets/img/hero.webp`.
+`links_placed = links_between + links_within`, `links_placed + links_unplaced = links_metaweb`, and the sum of `types[].n` plus `within` is `links_placed` (asserted by `check.R`, check `hero_json`).
+
+### The hero's rasters (`assets/hero/`, `assets/img/hero.webp`)
+
+The overview does not draw the 38,000 curves in the browser. Three steps make what it shows, and all three are deterministic (the same inputs and the same Chrome give the same bytes):
+
+1. `Rscript site/build/hero.R` (from `datasets/`; `export.R` runs it) also writes **`build/hero-geom.bin`**, the bundled curves, and **`assets/hero/meta.json`**. The curves are Holten edge bundling (β 0.85) computed in R: each edge follows the tree through the common ancestor of its two leaves, as a uniform cubic B-spline sampled in 8 to 26 points (by chord length) in the unit disk. `hero-geom.bin` is git-ignored (7 MB, only a build input): `uint32` edge count `E`, `E` bytes (points per edge) padded to 4, then little-endian `float32` x, y pairs. `meta.json` (21 kB gzipped) is what the page reads: `counts`, `clades`, `leaves {name, clade}`, `nodes {parent, h}`, `ages`, `age_links` (links per time unit), `types [{id, label, links}]`, and `partners[s][c] = {total, within, by}`: for state `s` (0 all types, `i` the i-th type) and clade `c`, the links of its families, those inside it, and flat pairs (partner clade, links), largest first.
+2. `node site/build/hero-raster.mjs` (node 22 or later and a Chrome or Chromium; `CHROME=/path/to/chrome`, `LD_LIBRARY_PATH` if the browser needs libraries) opens `build/hero-render.html` in headless Chrome, which draws the curves with the same paint code as the page (`assets/js/hero-paint.js` for the tree, `build/hero-render.js` for the curves), and saves WebP files (quality 0.9). Every frame is opaque: the drawing laid over the slate. Options: `--scales 1,2`, `--only poster|base|hover`, `--quality`.
+   * `assets/hero/{1x,2x}/<state>.webp`: every link of a state (the tree is drawn by the page), 692 css px square (the tree has radius 340 px; 1x is 692 px, 2x 1384 px). A state is `all` or `t<i>` (the i-th type of `meta.json`), with `-spot` for "Highlight deep time". 16 states.
+   * `assets/hero/{1x,2x}/<state>-c<clade>.webp`: the same state dimmed, the links of clade `c` (an index into `clades`) drawn on top in their hover weights, a dot on each partner family at the rim. One for each clade that has a link in the state (it is `partners[s][c].total > 0` in `meta.json`).
+   * `assets/img/hero.webp`: the picture for small screens, 900 px, all links, the clade arcs, no labels.
+3. The page (`assets/js/hero.js`) lays the frame of the state (and of the hovered clade) on a canvas, scaled to the tree's size on screen, and draws the rest with vectors: the tree and the time rings, the axis, the ticks, the clade arcs and labels. A 2x frame is used when `devicePixelRatio > 1`.
+
+Rebuild after the metaweb or the metatree changes: `Rscript site/build/hero.R`, then `node site/build/hero-raster.mjs` (about 15 minutes on one core without a GPU; the 2x set dominates). Commit `data/hero.json`, `assets/hero/` and `assets/img/hero.webp` together. `check.R` warns (`hero_rasters`) when `assets/hero/meta.json` does not match `data/hero.json` or a raster is missing. Load times, the budget they were held to and the harness that measures them (`build/perf/`) are in `perf-baseline.md`.
 
 ## Release assets (`data/assets.json`, `site/release-assets/<version>/`)
 

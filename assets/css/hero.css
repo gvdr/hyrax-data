@@ -210,6 +210,33 @@
   color: var(--on-slate);
 }
 
+/* The panels that fill in when assets/hero/meta.json arrives keep the room they will take, so nothing below them moves. */
+.hero-types {
+  min-height: 120px;
+}
+.hero-spot {
+  min-height: 84px;
+}
+.hero-key {
+  min-height: 148px;
+}
+.hero-cap {
+  min-height: 42px;
+}
+@media (max-width: 1100px) {
+  .hero-types {
+    min-height: 188px;
+  }
+  .hero-spot {
+    min-height: 103px;
+  }
+}
+@media (max-width: 700px) {
+  .hero-key {
+    min-height: 223px;
+  }
+}
+
 @media (max-width: 1100px) {
   .hero {
     grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
@@ -282,6 +309,15 @@
 }
 .ex-fig {
   min-width: 0;
+}
+/* the figure (figure.js sizes its plate to clamp(480px, 76vh, 780px), 68px of bar and key around it) is fetched once the hero is drawn */
+.ex-slot {
+  min-height: calc(clamp(480px, 76dvh, 780px) + 68px);
+}
+@media (max-width: 700px) {
+  .ex-slot {
+    min-height: 600px;
+  }
 }
 .ex-fig .plate {
   height: clamp(380px, 56dvh, 560px);

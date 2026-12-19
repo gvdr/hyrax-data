@@ -1,5 +1,7 @@
 # Writes site/data/hero.json: the metatree cut at family level (one leaf per family), the metaweb links between those leaves, and the counts
 # that tie them to the whole metaweb. The overview hero (assets/js/hero.js) draws it as a circular tree with edge-bundled links.
+# Also writes site/assets/hero/meta.json (what the page reads) and site/build/hero-geom.bin (the bundled curves, a build input of the rasters
+# in site/assets/hero/{1x,2x}/, made by site/build/hero-raster.mjs; see build/README.md).
 # Run from datasets/:  Rscript site/build/hero.R      (export.R runs it after the metatree and metaweb are copied)
 # Reads metatree/out/{metatree_reference.tre,tips.csv.gz,clades.csv} and metaweb/out/{taxa.csv,links.csv.gz,counts.json}; no random step.
 # Deterministic: C-locale ordering, fixed rounding, no timestamps.
@@ -171,4 +173,84 @@ local({
   writeLines(js, OUT, useBytes = TRUE)
   stopifnot(file.size(OUT) <= MAX_BYTES)
   cat(sprintf("%s: %d leaves, %d edges, %d links drawn, %.0f kB\n", OUT, L, nrow(pairs), counts$links_between, file.size(OUT) / 1e3))
+
+  # ---- 6. the bundled curves (build input of the rasters, never shipped) -------------------------------------------------------------------
+  # Holten (2006) edge bundling, done here so the browser never does it: every edge follows the tree from one leaf to the other through their
+  # common ancestor; the control polygon is BETA * (the path's nodes) + (1 - BETA) * (the straight chord), a uniform cubic B-spline sampled in
+  # S points (8 to 26 by chord length). Coordinates are in the unit disk: radius 1 - sqrt(age / root age), leaves evenly around the circle
+  # with an empty wedge (GAP) at the left for the time axis. The file is read by build/hero-raster.mjs (see build/README.md) and not published.
+  BETA <- 0.85; GAP <- 5 * pi / 180; A0 <- pi + GAP / 2; SPAN <- 2 * pi - GAP
+  Nn <- length(node_parent); par1 <- node_parent + 1L
+  hmax <- max(node_h); rn <- 1 - sqrt(node_h / hmax)
+  th <- numeric(Nn); th[seq_len(L)] <- A0 + ((seq_len(L) - 1) + 0.5) / L * SPAN
+  sm <- numeric(Nn); ct <- integer(Nn)
+  for (n in seq_len(L)) { q <- par1[n]; sm[q] <- sm[q] + th[n]; ct[q] <- ct[q] + 1L }
+  for (n in Nn:(L + 1L)) { th[n] <- sm[n] / ct[n]; q <- par1[n]; if (q > 0L) { sm[q] <- sm[q] + th[n]; ct[q] <- ct[q] + 1L } }
+  px <- rn * cos(th); py <- rn * sin(th)
+  depth <- integer(Nn)
+  for (n in (L + 1L):Nn) depth[n] <- if (par1[n] == 0L) 0L else depth[par1[n]] + 1L
+  for (n in seq_len(L)) depth[n] <- depth[par1[n]] + 1L
+  Ne <- nrow(pairs); ea <- pairs$u + 1L; eb <- pairs$v + 1L
+  Sn <- integer(Ne); curves <- vector("list", Ne)
+  jsround <- function(v) floor(v + 0.5)   # Math.round, not R's round half to even
+  for (e in seq_len(Ne)) {
+    x <- ea[e]; y <- eb[e]; A <- integer(100); B <- integer(100); na <- 0L; nb <- 0L
+    while (depth[x] > depth[y]) { na <- na + 1L; A[na] <- x; x <- par1[x] }
+    while (depth[y] > depth[x]) { nb <- nb + 1L; B[nb] <- y; y <- par1[y] }
+    while (x != y) { na <- na + 1L; A[na] <- x; nb <- nb + 1L; B[nb] <- y; x <- par1[x]; y <- par1[y] }
+    na <- na + 1L; A[na] <- x
+    path <- c(A[seq_len(na)], rev(B[seq_len(nb)])); np <- length(path)
+    x0 <- px[path[1]]; y0 <- py[path[1]]; dx <- px[path[np]] - x0; dy <- py[path[np]] - y0
+    tt <- if (np > 1L) (seq_len(np) - 1) / (np - 1) else 0
+    cx <- numeric(np + 4L); cy <- numeric(np + 4L)
+    cx[3:(np + 2L)] <- BETA * px[path] + (1 - BETA) * (x0 + tt * dx)
+    cy[3:(np + 2L)] <- BETA * py[path] + (1 - BETA) * (y0 + tt * dy)
+    cx[1:2] <- cx[3]; cy[1:2] <- cy[3]; cx[(np + 3L):(np + 4L)] <- cx[np + 2L]; cy[(np + 3L):(np + 4L)] <- cy[np + 2L]
+    S <- as.integer(max(8, min(26, jsround(8 + 16 * sqrt(dx * dx + dy * dy)))))
+    segs <- np + 1L
+    u <- (seq_len(S) - 1) / (S - 1) * segs
+    sg <- pmin(floor(u), segs - 1L); t1 <- u - sg; t2 <- t1 * t1; t3 <- t2 * t1
+    b0 <- (1 - t1)^3 / 6; b1 <- (3 * t3 - 6 * t2 + 4) / 6; b2 <- (-3 * t3 + 3 * t2 + 3 * t1 + 1) / 6; b3 <- t3 / 6
+    i1 <- sg + 1L
+    curves[[e]] <- as.vector(rbind(b0 * cx[i1] + b1 * cx[i1 + 1L] + b2 * cx[i1 + 2L] + b3 * cx[i1 + 3L],
+                                   b0 * cy[i1] + b1 * cy[i1 + 1L] + b2 * cy[i1 + 2L] + b3 * cy[i1 + 3L]))
+    Sn[e] <- S
+  }
+  GEOM <- "site/build/hero-geom.bin"
+  gc <- file(GEOM, "wb")
+  writeBin(as.integer(Ne), gc, size = 4L, endian = "little")        # uint32 edge count, then uint8 samples per edge (padded to 4), then float32 x, y pairs
+  writeBin(as.raw(Sn), gc); writeBin(raw((4L - Ne %% 4L) %% 4L), gc)
+  writeBin(unlist(curves, use.names = FALSE), gc, size = 4L, endian = "little")
+  close(gc)
+  cat(sprintf("%s: %d curves, %d points, %.1f MB\n", GEOM, Ne, sum(Sn), file.size(GEOM) / 1e6))
+
+  # ---- 7. what the page reads: assets/hero/meta.json (the tree, the counts and who is linked to whom, per interaction type) ------------------
+  # The curves are drawn into rasters (build/hero-raster.mjs); the page needs no edge. `partners[[s]][[c]]` is clade c in state s (0 = all
+  # types, i = the i-th type): total links of the families of c (with each other and inside c), `within` of them inside c, and `by` = pairs
+  # (other clade, links), the clade's partners, largest first, ties by clade index.
+  ncl <- nrow(clade_tbl); leaf_cl <- leaf_top
+  age_links <- numeric(length(ages))
+  for (ty in types) { s <- rowsum(ty$n, ty$age); age_links[as.integer(rownames(s)) + 1L] <- age_links[as.integer(rownames(s)) + 1L] + s[, 1] }
+  edge_n <- function(sel) { v <- numeric(Ne); for (ty in types[sel]) { s <- rowsum(ty$n, ty$edge); v[as.integer(rownames(s)) + 1L] <- v[as.integer(rownames(s)) + 1L] + s[, 1] }; v }
+  ca <- leaf_cl[pairs$u + 1L]; cb <- leaf_cl[pairs$v + 1L]
+  partners <- lapply(c(list(seq_along(types)), as.list(seq_along(types))), function(sel) {
+    w <- edge_n(sel)
+    lapply(seq_len(ncl) - 1L, function(ci) {
+      m <- (ca == ci | cb == ci) & w > 0
+      other <- ifelse(ca[m] == ci, cb[m], ca[m])
+      agg <- if (any(m)) tapply(w[m], other, sum) else numeric(0)
+      oc <- as.integer(names(agg)); own <- if (ci %in% oc) agg[[as.character(ci)]] else 0
+      keep <- oc != ci; oc <- oc[keep]; on <- as.numeric(agg[keep]); o <- order(-on, oc)
+      list(total = sum(w[m]), within = own, by = as.vector(rbind(oc[o], on[o])))
+    })
+  })
+  dir.create("site/assets/hero", showWarnings = FALSE, recursive = TRUE)
+  meta <- list(
+    schema = 2L, counts = counts, clades = hero$clades, leaves = list(name = leaf_id, clade = leaf_top),
+    nodes = hero$nodes, ages = ages, age_links = age_links,
+    types = lapply(types, function(ty) list(id = ty$id, label = ty$label, links = ty$links)),
+    partners = partners)
+  META <- "site/assets/hero/meta.json"
+  writeLines(toJSON(meta, auto_unbox = TRUE, digits = NA, null = "null", pretty = FALSE), META, useBytes = TRUE)
+  cat(sprintf("%s: %.0f kB\n", META, file.size(META) / 1e3))
 })

@@ -1,19 +1,32 @@
-import { h, fmtInt } from './util.js';
+import { h, fmtInt, yieldNow } from './util.js';
 import { resetLinked } from './linked.js';
-import { buildRuler } from './ruler.js';
-import { buildPlot } from './plot.js';
 import { buildHero } from './hero.js';
 import { buildExample } from './example.js';
 import { pendingCounts, pendingText } from './waiting.js';
 import { helpReview, reviewOf } from './review.js';
-import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js';
+
+/** Run fn when el is within `margin` px of the viewport (at once without IntersectionObserver). Returns a cancel function. */
+function whenNear(el, margin, fn) {
+  if (!('IntersectionObserver' in window)) {
+    fn();
+    return () => {};
+  }
+  const io = new IntersectionObserver(
+    (ents) => {
+      if (ents.some((x) => x.isIntersecting)) {
+        io.disconnect();
+        fn();
+      }
+    },
+    { rootMargin: `${margin}px 0px` },
+  );
+  io.observe(el);
+  return () => io.disconnect();
+}
 
 export function renderOverview(root, app) {
   resetLinked();
-  const { sets, navigate } = app;
-  const table = buildSetsTable(sets, { mode: 'compact', navigate });
-  const ruler = buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) });
-  const plot = buildPlot(sets, { navigate });
+  const { sets } = app;
   const idx = app.index;
 
   const hero = buildHero(
@@ -21,14 +34,12 @@ export function renderOverview(root, app) {
     'How much can present-day interaction networks and dated trees say about past interactions?',
     'HYRAX collects the inputs: networks, phylogenies and dated layers. They are not validated ancient interactions; the quality plot shows how far each set can be trusted as input.',
   );
-  const example = buildExample(app);
 
-  const work = h(
-    'div',
-    { class: 'work' },
-    plot.el,
-    h('section', { class: 'sets-panel', 'aria-labelledby': 'sets-h' }, h('h2', { id: 'sets-h' }, 'Sets'), table.bar, table.wrap),
-  );
+  const example = buildExample(app, hero.ready); // the text now, the figure when the hero is on screen
+
+  // Below the example: slots of their final size (css: .lazy-*), filled once the hero is on screen and the slot is near the viewport.
+  const rulerSlot = h('div', { class: 'ruler lazy lazy-ruler' });
+  const work = h('div', { class: 'work lazy lazy-work' });
 
   const kinds = {};
   for (const s of sets) kinds[s.kind] = (kinds[s.kind] || 0) + 1;
@@ -74,36 +85,37 @@ export function renderOverview(root, app) {
         '.',
       )
     : null;
-  root.replaceChildren(h('div', { class: 'page overview' }, hero.el, example ? example.el : null, pendLine, helpLine, ruler.el, work, read));
-  table.update();
+  root.replaceChildren(h('div', { class: 'page overview' }, hero.el, example ? example.el : null, pendLine, helpLine, rulerSlot, work, read));
+
+  // ---- the parts below the hero, one task each ----
+  let alive = true;
+  const stops = [];
+  let below = null;
+  let mounting = false;
+  const mountBelow = async () => {
+    if (mounting) return;
+    mounting = true;
+    const m = await import('./overview-below.js');
+    if (!alive) return;
+    below = await m.buildBelow(app, rulerSlot, work, () => alive);
+  };
+  hero.ready.then(() => {
+    if (!alive) return;
+    // only when the reader gets near (or starts tabbing down the page): nothing below the hero is built while the page is only looked at
+    stops.push(whenNear(rulerSlot, 400, () => mountBelow()));
+    const onKey = (e) => {
+      if (e.key !== 'Tab') return;
+      document.removeEventListener('keydown', onKey);
+      mountBelow();
+    };
+    document.addEventListener('keydown', onKey);
+    stops.push(() => document.removeEventListener('keydown', onKey));
+  });
   return () => {
+    alive = false;
+    stops.forEach((f) => f());
     hero.destroy();
     if (example) example.destroy();
-    ruler.destroy();
-    plot.destroy();
+    if (below) below.destroy();
   };
-}
-
-export function renderSets(root, app, query) {
-  resetLinked();
-  const { sets, navigate } = app;
-  filterFromQuery(query);
-  const table = buildSetsTable(sets, {
-    mode: 'full',
-    navigate,
-    onQuery: () => {
-      const qs = filterToQuery();
-      history.replaceState(null, '', '#/sets' + (qs ? '?' + qs : ''));
-    },
-  });
-  const ruler = buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) });
-  const head = h(
-    'section',
-    { class: 'page-head' },
-    h('h1', null, 'Sets'),
-    h('p', null, `${fmtInt(app.index.n_sets)} sets in all (interaction sets and reference trees): ${fmtInt(app.index.n_open)} with data${app.index.n_metadata_only ? `, ${fmtInt(app.index.n_metadata_only)} metadata-only` : ''}. The table lists interaction sets; the kind filter also lists the reference trees. Filter by kind, age or openness, sort any column, and open a set for its tree, matrix, layers, licence and download.`),
-  );
-  root.replaceChildren(h('div', { class: 'page sets-page' }, ruler.el, head, h('section', { class: 'sets-panel full', 'aria-label': 'Sets table' }, table.bar, table.wrap)));
-  table.update();
-  return () => ruler.destroy();
 }

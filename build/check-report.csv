@@ -2,6 +2,7 @@
 "(assets)","release_assets","pass",""
 "(catalogue)","pending_blocked_jobs","pass",""
 "(hero)","hero_json","pass",""
+"(hero)","hero_rasters","pass",""
 "(index)","reviews","pass",""
 "(index)","tree_resource_links","pass",""
 "(metatree)","metatree_product","pass",""

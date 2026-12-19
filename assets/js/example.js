@@ -2,14 +2,13 @@
 // Eocene Messel fossil links drawn large in their time colour. The drawing is figure.js (tree-matrix canvas) with one option.
 
 import { h, fmtInt, fetchJSON } from './util.js';
-import { buildModel, buildFigure } from './figure.js';
-import { treeVariants } from './place.js';
 import { fmtAge } from './ics.js';
 
 const ID = 'birds_plants';
 const FOCUS = 'eocene_messel';
 
-export function buildExample(app) {
+/** `ready`: a promise for the moment the hero is on screen; the figure's file and code are not fetched before. */
+export function buildExample(app, ready) {
   const s = app.byId.get(ID);
   if (!s || !s.open || !s.set) return null;
   const layer = (name) => s.layers.find((l) => l.layer === name);
@@ -38,16 +37,32 @@ export function buildExample(app) {
   let figure = null;
   let cancelled = false;
   const progress = () => slot.replaceChildren(h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the example'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, '')));
+  let bar = null;
+  let sub = null;
+  let started = null;
+  // the set file and the figure's code, in parallel; started early (a screen before the section is reached), drawn when it is about to be seen
+  const fetchAll = () => {
+    if (!started) {
+      started = Promise.all([
+        fetchJSON(s.set, (got, total) => {
+          if (!bar) return;
+          const tot = total || s.set_bytes;
+          bar.style.width = Math.min(100, (got / tot) * 100) + '%';
+          sub.textContent = `${(got / 1e6).toFixed(1)} of ${(tot / 1e6).toFixed(1)} MB`;
+        }, s.set_bytes),
+        import('./figure.js'),
+        import('./place.js'),
+      ]);
+      started.catch(() => (started = null));
+    }
+    return started;
+  };
   const load = () => {
     progress();
-    const bar = slot.querySelector('.prog i');
-    const sub = slot.querySelector('.sub');
-    fetchJSON(s.set, (got, total) => {
-      const tot = total || s.set_bytes;
-      bar.style.width = Math.min(100, (got / tot) * 100) + '%';
-      sub.textContent = `${(got / 1e6).toFixed(1)} of ${(tot / 1e6).toFixed(1)} MB`;
-    }, s.set_bytes)
-      .then((set) => {
+    bar = slot.querySelector('.prog i');
+    sub = slot.querySelector('.sub');
+    fetchAll()
+      .then(([set, { buildModel, buildFigure }, { treeVariants }]) => {
         if (cancelled) return;
         slot.replaceChildren(h('p', { class: 'sub' }, 'Drawing'));
         requestAnimationFrame(() =>
@@ -65,25 +80,34 @@ export function buildExample(app) {
         slot.replaceChildren(h('p', { class: 'err' }, `The example did not load: ${e.message}.`), h('button', { type: 'button', class: 'btn', onclick: load }, 'Try again'));
       });
   };
-  // the figure file is 1.2 MB: fetch it when the section is about to be seen
-  let io = null;
-  if ('IntersectionObserver' in window) {
-    io = new IntersectionObserver(
+  // the figure file is 1.2 MB: fetch it when the hero is drawn and the section is near, draw it when it comes into view
+  const ios = [];
+  const watch = (margin, fn) => {
+    const io = new IntersectionObserver(
       (ents) => {
         if (ents.some((x) => x.isIntersecting)) {
           io.disconnect();
-          load();
+          fn();
         }
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: margin },
     );
     io.observe(el);
-  } else load();
+    ios.push(io);
+  };
+  Promise.resolve(ready).then(() => {
+    if (cancelled) return;
+    if ('IntersectionObserver' in window) {
+      // the file is asked for when the section is half a screen away (not on a phone, where it is a screen and more down), drawn when it comes into view
+      if (!navigator.connection?.saveData && !matchMedia('(max-width: 700px)').matches) watch('50% 0px', () => fetchAll().catch(() => {}));
+      watch('0px', load);
+    } else load();
+  });
   return {
     el,
     destroy() {
       cancelled = true;
-      if (io) io.disconnect();
+      ios.forEach((io) => io.disconnect());
       if (figure) figure.destroy();
     },
   };

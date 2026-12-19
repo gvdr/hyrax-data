@@ -45,7 +45,12 @@ export function s(tag, attrs, ...kids) {
   return node;
 }
 
-export const fmtInt = (n) => (n == null ? '–' : Number(n).toLocaleString('en-US'));
+/** A turn of the event loop, so a long job is cut into tasks the browser can interleave with input. */
+export const yieldNow = () => (globalThis.scheduler && scheduler.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+
+// one formatter: toLocaleString builds a new one on every call, and the tables format thousands of numbers
+const INT = new Intl.NumberFormat('en-US');
+export const fmtInt = (n) => (n == null ? '–' : INT.format(Number(n)));
 
 export function fmtScore(v) {
   return v == null ? '–' : v.toFixed(2);

@@ -106,6 +106,9 @@ code {
 .skip:focus {
   top: 8px;
 }
+main {
+  min-height: calc(100dvh - var(--top));
+}
 main:focus {
   outline: none;
 }
@@ -227,6 +230,7 @@ main:focus {
   .tick span {
     animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
     animation-delay: calc(var(--i) * 7ms);
+    will-change: transform; /* its own layer: the rise is then moved by the compositor and the page is not repainted for each of the 100+ ticks every frame */
   }
   @keyframes rise {
     from {
@@ -271,6 +275,24 @@ main:focus {
 }
 .axis .last {
   transform: translateX(-100%);
+}
+
+/* The overview's ruler and work area are built after the hero is drawn; their slots have their final size */
+.lazy-ruler {
+  min-height: 103px;
+}
+@media (max-width: 1100px) {
+  .lazy-ruler {
+    min-height: 120px;
+  }
+  .work.lazy {
+    min-height: 900px;
+  }
+}
+@media (max-width: 700px) {
+  .lazy-ruler {
+    min-height: 133px;
+  }
 }
 
 /* Overview */

@@ -756,6 +756,24 @@ if (!file.exists(HJ)) { add("(hero)", "hero_json", if (file.exists("site/build/h
   if (file.exists(mwj)) { tl <- as.numeric(fromJSON(mwj)$links); if (as.numeric(cn$links_metaweb) != tl) f <- c(f, sprintf("links_metaweb %s != metaweb counts.json links %s", cn$links_metaweb, tl)) }
   else f <- c(f, "metaweb/out/counts.json not found")
   verdict("(hero)", "hero_json", f)
+  # the overview draws rasters, not curves (site/build/hero-raster.mjs): they must belong to this hero.json, and every state and hovered clade must have its image
+  w <- character()
+  HM <- "site/assets/hero/meta.json"
+  if (!file.exists(HM)) w <- "assets/hero/meta.json is missing (Rscript site/build/hero.R)"
+  else {
+    m <- fromJSON(HM, simplifyVector = FALSE); hj <- fromJSON(HJ, simplifyVector = FALSE)
+    if (!identical(m$counts, hj$counts)) w <- c(w, "assets/hero/meta.json does not match data/hero.json (run site/build/hero.R, then node site/build/hero-raster.mjs)")
+    missing <- character()
+    for (res in c("1x", "2x")) for (si in seq_along(m$partners)) for (spot in c("", "-spot")) {
+      key <- paste0(if (si == 1L) "all" else paste0("t", si - 2L), spot)
+      has <- which(vapply(m$partners[[si]], function(p) p$total > 0, NA)) - 1L
+      need <- file.path("site/assets/hero", res, paste0(c(key, paste0(key, "-c", has)), ".webp"))
+      missing <- c(missing, need[!file.exists(need)])
+    }
+    if (!file.exists("site/assets/img/hero.webp")) missing <- c(missing, "site/assets/img/hero.webp")
+    if (length(missing)) w <- c(w, sprintf("%d hero raster(s) missing, first %s (node site/build/hero-raster.mjs)", length(missing), missing[1]))
+  }
+  verdict("(hero)", "hero_rasters", warns = w)
 }
 
 # ---- reviews: index.json `review` of every set against site/build/reviews.json ------------------------------------------------------

@@ -2,3 +2,4 @@
 *.tmp
 .DS_Store
 release-assets/
+build/hero-geom.bin
