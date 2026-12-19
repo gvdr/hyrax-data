@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Reviewer's guide (REVIEWING.md)
+    url: https://github.com/gvdr/hyrax-data/blob/main/REVIEWING.md
+    about: "Who can review, what to check in each file of a set, how to spot-check links, how a verdict is recorded and how you are credited."
+  - name: Methods documents
+    url: https://gvdr.github.io/hyrax-data/methods/
+    about: "The grafting review, the rollout table, the same-mask experiment, the quality score definitions and the automated checks."

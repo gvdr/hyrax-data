@@ -46,8 +46,9 @@ Success: a researcher answers "is there a set strong enough for my question, and
   - Full data (taxa, links, trees, downloads) for sets whose `redistribution` is `open`, and for sets whose source
     states no licence (`unknown`). The second group is published as factual data on species interactions and
     phylogenies, re-derived by HYRAX, with full attribution, and labelled as such. No licence is asserted for them.
-  - Sets with explicit restrictive terms (`restricted`, e.g. non-commercial) appear with metadata, counts, quality
-    and source links only, and say why.
+  - Sets under non-commercial licences (e.g. CC BY-NC) are published with data, and their terms pass through
+    unchanged. HYRAX is non-commercial research. Only a source that forbids redistribution outright (`restricted`;
+    none at present) would appear with metadata only.
   - Rights-holders can request removal through the repository issues, and requests are honoured.
   - `build/export.R` enforces this with assertions.
 - Every set states its licence, citation and source. Mirrors (e.g. Zenodo copies of Dryad deposits) are named.

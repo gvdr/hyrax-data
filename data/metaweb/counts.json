@@ -1,0 +1,54 @@
+{
+  "stages": 125,
+  "stages_with_links": 111,
+  "stage_taxa": 278054,
+  "links": 1093800,
+  "taxa": 197430,
+  "taxa_merged": 116820,
+  "taxa_stage_local": 80610,
+  "taxa_with_links": 186668,
+  "taxa_in_2plus_stages": 30692,
+  "taxa_in_2plus_link_stages": 27375,
+  "stage_taxa_merged": 197444,
+  "merge_rate_all": 0.7101,
+  "merge_rate_of_queried": 0.8756,
+  "distinct_names": 218827,
+  "distinct_queries": 152073,
+  "match_class_stage_taxa": {
+    "ambiguous": 3659,
+    "exact": 176832,
+    "fuzzy": 5742,
+    "higherrank": 14457,
+    "none": 4200,
+    "not_queried": 52551,
+    "synonym": 20613
+  },
+  "review_names": 21665,
+  "review_stage_taxa": 23858,
+  "unmatched_names": 4039,
+  "link_types": {
+    "commensalism": 578,
+    "frugivory_seed_dispersal": 98062,
+    "herbivory": 202020,
+    "mutualism_other": 52394,
+    "mycorrhiza": 20771,
+    "other": 433,
+    "parasitism": 162282,
+    "pollination": 38846,
+    "predation": 518414
+  },
+  "type_basis": {
+    "direct": 752589,
+    "generic_trophic": 325337,
+    "stage_context": 15874
+  },
+  "licence_basis": {
+    "facts_no_licence": 204003,
+    "licence": 886819,
+    "licence_nc": 2978
+  },
+  "backbone": "GBIF Backbone Taxonomy",
+  "backbone_dataset_key": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+  "backbone_version": "pubDate 2023-08-28; modified 2023-11-17",
+  "backbone_retrieved": "2026-12-19"
+}

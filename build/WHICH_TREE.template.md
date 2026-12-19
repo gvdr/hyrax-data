@@ -2,7 +2,7 @@
 
 {{title}}
 
-This archive carries every tree variant that exists for this dataset. Each variant has its own folder under `trees/`: the reference tree (`<tree_id>.tre`), its posterior (`<tree_id>.posterior.tre.gz`, only where one exists and fits the 25 MB download limit) and the per-tip provenance (`<tree_id>.tips.csv`: tip, tip_source, taxon, and the anchor, rank, source, sample count and seed of a grafted tip). `trees.csv` names the paths and the variant of each tree. The published trees are never replaced: grafted, collapsed and scaffold trees are extra trees, opt-in, and the site draws the variant named `default_variant` in `index.json`.
+This archive carries every tree variant that exists for this dataset. Each variant has its own folder under `trees/`: the reference tree (`<tree_id>.tre`) and the per-tip provenance (`<tree_id>.tips.csv`: tip, tip_source, taxon, and the anchor, rank, source, sample count and seed of a grafted tip). Posterior samples are too large for the site and are never in this archive: where a tree has one, it is a release asset listed with its URL, size and sha256 in `POSTERIORS.md`. `trees.csv` names the paths, the variant of each tree and the posterior URL. The published trees are never replaced: grafted, collapsed and scaffold trees are extra trees, opt-in, and the site draws the variant named `default_variant` in `index.json`.
 
 ## Variants in this download
 

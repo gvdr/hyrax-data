@@ -3,6 +3,8 @@ import { treeVariants, validationWords, VARIANT_LABEL, variantLabel, VARIANT_INF
 import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js';
 import { buildModel, buildFigure } from './figure.js';
 import { treeChip, coverText } from './treemark.js';
+import { assetFor, hostedNote } from './assets.js';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl } from './review.js';
 import { resetLinked } from './linked.js';
 
 const setCache = new Map();
@@ -88,7 +90,7 @@ const KIND_PLAIN = {
   alternative_trees: { short: 'alternative trees', words: 'The tree has no posterior and no support values. Its support is read from how far other published trees of the same taxa agree with it. That is a rougher check than posterior support, so it is drawn as a hollow mark on a range and never counts as a headline score.' },
   refs_proxy: { short: 'a reference proxy', words: 'The links carry no record counts. Completeness is read from the number of references that list each link, a rough stand-in for how often a link was reported. It is drawn as a hollow mark on a range and never counts as a headline score.' },
 };
-const BASIS_TEXT = { licence: 'allowed by an open licence', facts_no_licence: 'as factual data: the source states no licence', restricted: 'restricted by the source' };
+const BASIS_TEXT = { licence: 'allowed by an open licence', licence_nc: 'allowed under a non-commercial licence (CC BY-NC)', facts_no_licence: 'as factual data: the source states no licence', restricted: 'restricted by the source' };
 const SIDE_NAME = { a: 'Side a', b: 'Side b', web: 'All taxa' };
 const SOURCE_ORDER = ['published', 'collapsed_genus', 'taxonomic_addition', 'pbdb_scaffold', 'clade_tree_graft', 'node_placed', 'unplaced'];
 
@@ -100,7 +102,13 @@ function share(v) {
 }
 
 /** Per taxon, where its tip comes from, counted per side from the index (`tree_provenance`), then the validation of each grafted or scaffold tree. */
-function provenanceBlock(s, set, variants) {
+/** Where the set's zip is downloaded from: the release asset when it is listed in assets.json, else the file beside the site. */
+function downloadOf(app, s) {
+  const asset = assetFor(app, s.download);
+  return { asset, href: asset ? asset.url : s.download, size: asset ? asset.size : s.download_bytes };
+}
+
+function provenanceBlock(s, set, variants, dl) {
   const prov = s.tree_provenance;
   if (!prov) return null;
   const sides = Object.keys(prov);
@@ -136,7 +144,7 @@ function provenanceBlock(s, set, variants) {
         'p',
         { class: 'sub' },
         'In the ',
-        h('a', { href: s.download, download: '' }, 'download'),
+        h('a', { href: dl.href, download: dl.asset ? null : '' }, 'download'),
         ': grafted.csv (every grafted tip with its method, anchor, source and seed), graft_validation.csv (the hold-out and sensitivity tests) and graft_review.csv (name matches to check by hand), and WHICH_TREE.md. ',
         h('a', { href: '#/about?trees' }, 'How trees are assembled'),
         '.',
@@ -147,7 +155,18 @@ function provenanceBlock(s, set, variants) {
 }
 
 /** Toggle between the tree variants of a set, and the table that says what each is for. onPick(variant) redraws the figure. */
-function treePicker(variants, set, onPick, current) {
+/** "Posterior (619 samples, 12 MB, GitHub release)" as a link, for a tree whose posterior is hosted outside the zip; null when it has no url. */
+function posteriorLink(app, t) {
+  const p = t.posterior;
+  if (!p || typeof p.url !== 'string' || !isHttp(p.url) || !p.url.startsWith('https://')) return null;
+  const asset = assetFor(app, p.url.split('?')[0].split('/').pop());
+  const bytes = asset ? asset.size : p.bytes ?? p.size_bytes ?? p.size;
+  const host = p.host === 'github_release' || !p.host ? 'GitHub release' : String(p.host).replace(/_/g, ' ');
+  const bits = [p.n_samples != null ? `${fmtInt(p.n_samples)} samples` : null, bytes ? fmtBytes(bytes) : null, host].filter(Boolean);
+  return h('a', { href: p.url, target: '_blank', rel: 'noopener', title: asset && asset.sha256 ? 'sha256 ' + asset.sha256 : '' }, `Posterior (${bits.join(', ')})`);
+}
+
+function treePicker(variants, set, onPick, current, app) {
   const buttons = new Map();
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Tree shown in the figure' });
   // The graft share per side; above 30% a grafted tree is outside what the same-mask simulation tested, and says so.
@@ -165,6 +184,11 @@ function treePicker(variants, set, onPick, current) {
     }
     return 'not tested';
   };
+  // One link per tree of the variant that has a hosted posterior; the grafted and taxon trees have none of their own.
+  const postCell = (v) => {
+    const links = v.trees.map((t) => posteriorLink(app, set.trees[t])).filter(Boolean);
+    return links.length ? links.map((l, i) => [i ? h('br') : null, l]) : '–';
+  };
   const rows = [];
   for (const v of variants) {
     const b = h('button', { type: 'button', class: 'tbtn wide', 'aria-pressed': String(v.variant === current) }, variantLabel(v.variant, variants));
@@ -174,7 +198,7 @@ function treePicker(variants, set, onPick, current) {
     const link = h('button', { type: 'button', class: 'linkbtn' }, variantLabel(v.variant, variants));
     link.addEventListener('click', () => onPick(v.variant));
     const info = VARIANT_INFO[v.variant];
-    rows.push(h('tr', null, h('th', { scope: 'row' }, link), h('td', null, info.what), h('td', null, sideText(v.fraction, v.variant)), h('td', { class: 'n' }, ageOf(v)), h('td', null, info.suits)));
+    rows.push(h('tr', null, h('th', { scope: 'row' }, link), h('td', null, info.what), h('td', null, sideText(v.fraction, v.variant)), h('td', { class: 'n' }, ageOf(v)), h('td', null, postCell(v)), h('td', null, info.suits)));
   }
   const table = h(
     'details',
@@ -187,7 +211,7 @@ function treePicker(variants, set, onPick, current) {
         'table',
         { class: 'plain compact' },
         h('caption', { class: 'sr' }, 'Tree variants of this set and the analyses each suits'),
-        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Tree'), h('th', { scope: 'col' }, 'What it is'), h('th', { scope: 'col' }, 'Grafted tips'), h('th', { scope: 'col', class: 'n' }, 'Age error when tested'), h('th', { scope: 'col' }, 'Suits'))),
+        h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Tree'), h('th', { scope: 'col' }, 'What it is'), h('th', { scope: 'col' }, 'Grafted tips'), h('th', { scope: 'col', class: 'n' }, 'Age error when tested'), h('th', { scope: 'col' }, 'Posterior'), h('th', { scope: 'col' }, 'Suits'))),
         h('tbody', null, rows),
       ),
     ),
@@ -366,7 +390,7 @@ function qualityBlock(s, qtext) {
   );
 }
 
-function treeCards(set, s) {
+function treeCards(set, s, app) {
   // A tree that is not ultrametric is placed in calendar time by the ages of the taxa on its tips, or on tips of the
   // same name in another tree of the set (alternative dating runs of one topology); with none, only its shape is known.
   const anchored = new Set();
@@ -407,7 +431,7 @@ function treeCards(set, s) {
           standIn ? fact('Stand-in', standIn.reason) : null,
           fact('Choice', t.choice),
           fact('Source', t.source),
-          fact('Posterior', p ? `${fmtInt(p.n_samples)} samples. ${p.source}${p.in_download ? ' In the download.' : ' Not in the download (file too large).'}` : 'None published for this tree, or none kept.'),
+          fact('Posterior', p ? (posteriorLink(app, t) ? [posteriorLink(app, t), `. ${p.source}`] : `${fmtInt(p.n_samples)} samples. ${p.source}${p.in_download ? ' In the download.' : ' Not in the download (file too large).'}`) : 'None published for this tree, or none kept.'),
         ),
       );
     }),
@@ -486,17 +510,20 @@ export function renderSet(root, app, id) {
 
   // ---- header ----
   const reason = reasonText(s);
+  const dl = downloadOf(app, s);
   const actions = h('aside', { class: 'actions', 'aria-label': 'Download and source' });
   if (s.open) {
     actions.append(
-      h('a', { class: 'btn primary', href: s.download, download: '' }, icon('down'), `Download zip${s.download_bytes ? ' (' + fmtBytes(s.download_bytes) + ')' : ''}`),
-      h('p', { class: 'sub' }, 'Every file of the set, its README, licence and citation.' + (s.posterior && s.posterior.trees ? ` Posterior samples are included for ${s.posterior.in_download} of ${s.posterior.trees} trees; files above 25 MB are named in the zip README.` : '')),
+      h('a', { class: 'btn primary', href: dl.href, download: dl.asset ? null : '' }, icon('down'), `Download zip${dl.size ? ' (' + fmtBytes(dl.size) + ')' : ''}`),
+      dl.asset ? h('p', { class: 'sub' }, `This file is ${hostedNote(dl.asset)}.`) : null,
+      h('p', { class: 'sub' }, 'Every file of the set, its README, licence and citation.' + (s.posterior && s.posterior.trees ? (s.posterior.in_download > 0 ? ` Posterior samples are in the zip for ${s.posterior.in_download} of ${s.posterior.trees} trees; the others are linked on the tree cards as GitHub release assets.` : ' Posterior samples are not in the zip: each is linked on its tree card as a GitHub release asset.') : '')),
     );
     const tv = Array.isArray(s.tree_variants) ? s.tree_variants : [];
     const vs = tv.map((v) => v.variant);
     if (vs.some((v) => v !== 'published')) {
       actions.append(h('p', { class: 'sub' }, `Trees by variant: ${tv.map((v) => variantLabel(v.variant, tv).toLowerCase()).join(', ')}, with WHICH_TREE.md saying which to use. ${s.has_grafted ? 'Graft provenance: grafted.csv, graft_review.csv and graft_validation.csv.' : ''}`));
     }
+    if (s.basis === 'licence_nc') actions.append(h('p', { class: 'sub facts-note' }, 'Non-commercial licence (CC BY-NC): free to reuse for non-commercial work, with attribution.'));
     if (s.basis === 'facts_no_licence') actions.append(h('p', { class: 'sub facts-note' }, 'Redistributed as factual data: the source states no licence. Cite the source.'));
   } else {
     actions.append(h('p', { class: 'nodata' }, h('b', null, 'No data are published for this set.'), ` Redistribution is recorded as ${reason.word}; the reason is explained below.`));
@@ -516,6 +543,18 @@ export function renderSet(root, app, id) {
         usedBy.length ? h('p', { class: 'ref-used' }, h('b', null, 'Used by: '), setLinks(usedBy)) : h('p', { class: 'ref-used' }, 'Not yet used by any interaction set; published as a standalone dated tree.'),
       ]
     : null;
+
+  // Anyone can review a set or report an error: both open a prefilled GitHub issue.
+  const rv = reviewOf(s);
+  actions.append(
+    h(
+      'div',
+      { class: 'rv-actions' },
+      h('a', { class: 'btn', href: reviewUrl(s.id), target: '_blank', rel: 'noopener' }, 'Review this set', icon('external')),
+      h('a', { class: 'btn', href: errorUrl(s.id), target: '_blank', rel: 'noopener' }, 'Report an error', icon('external')),
+    ),
+  );
+  const errorsLink = () => h('a', { href: openErrorsUrl(s.id), target: '_blank', rel: 'noopener' }, `${rv.open_data_errors} open data ${rv.open_data_errors === 1 ? 'error' : 'errors'}`);
 
   const citeText = s.citation || '';
   const copyBtn = h('button', { type: 'button', class: 'linkbtn' }, 'Copy citation');
@@ -542,6 +581,7 @@ export function renderSet(root, app, id) {
         { class: 'facts' },
         fact('Sides', sidesText(s)),
         fact('Trees', h('span', { class: 'tree-cover' }, treeChip(s), ' ', coverText(s))),
+        fact('Review', h('span', { class: 'rv-line' }, statusMark(s), ' ', errorsLink())),
         !isRef && usesTrees.length ? fact('Reference trees used', setLinks(usesTrees)) : null,
         fact('Region', s.region),
         fact('Time frame', s.time_frame),
@@ -632,6 +672,16 @@ export function renderSet(root, app, id) {
   qSlot.append(qualityBlock(s, null));
   page.append(qSlot);
 
+  const reviewSec = h(
+    'section',
+    { class: 'block', 'aria-labelledby': 'rv-h' },
+    h('h2', { id: 'rv-h' }, 'Review'),
+    h('p', { class: 'rv-line' }, statusMark(s), ' ', errorsLink(), '.'),
+    reviewerBlock(s),
+    h('p', { class: 'sub' }, 'A reviewer checks the set against its source and the checklist; the maintainer confirms the verdict. ', h('a', { href: '#/about?review' }, 'How sets are reviewed'), '.'),
+  );
+  page.append(reviewSec);
+
   root.replaceChildren(page);
 
   // ---- data load ----
@@ -678,12 +728,12 @@ export function renderSet(root, app, id) {
       if (s.layers.length) layerTableHolder.replaceChildren(layersTable(s, desc));
       // Stand-in banner
       // Trees section
-      treesSlot.append(h('h2', { id: 'tr-h' }, set.trees.length === 1 ? 'The tree' : `${set.trees.length} trees`), treeCards(set, s));
+      treesSlot.append(h('h2', { id: 'tr-h' }, set.trees.length === 1 ? 'The tree' : `${set.trees.length} trees`), treeCards(set, s, app));
       // Quality text
       qSlot.replaceChildren(h('h2', { id: 'q-h' }, 'Quality'), qualityBlock(s, set.quality_text));
       // Provenance of the tips, and the tests of the grafted trees
       const variants = treeVariants(set, s);
-      const provEl = provenanceBlock(s, set, variants);
+      const provEl = provenanceBlock(s, set, variants, dl);
       if (provEl) provSlot.append(h('h2', { id: 'prov-h' }, 'Tree provenance'), provEl);
       // Figure
       let treeChoice = 0;
@@ -715,7 +765,7 @@ export function renderSet(root, app, id) {
           treeChoice = 0;
           picker.setCurrent(v);
           build();
-        }, current);
+        }, current, app);
         intro.push(h('div', { class: 'tree-toggle' }, h('span', { class: 'tt-label' }, 'Tree shown'), picker.seg), picker.table);
       }
       intro.push(introHolder);

@@ -1,0 +1,575 @@
+{
+  "schema_version": 1,
+  "repo": "gvdr/hyrax-data",
+  "n_issues": 0,
+  "counts": {
+    "unreviewed": 112,
+    "under_review": 0,
+    "reviewed": 0,
+    "needs_changes": 0
+  },
+  "sets": {
+    "birds_plants": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "elefant_bats": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "elefant_birds_am": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "elefant_birds_pal": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "elefant_glomero": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_avotrex_sayol2024": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_aze_forams": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_cetacea_metatree_dangerous": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_cetacea_metatree_risky": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_cetacea_metatree_safe": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_dinosauria_benson2014": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_hymenoptera_ronquist2012": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_phylacine": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_trilobites_paterson2019": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "frugivory_bats_neo": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "frugivory_bats_pal": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "frugivory_birds_afr": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "frugivory_birds_aus": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "frugivory_birds_ind": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "frugivory_primates": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "globi_birds_eat_birds": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "globi_birds_plants_frugivory": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "globi_hummingbirds_neo_moist": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "globi_mammals_plants_eats": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "globi_mammals_plants_frugivory": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "globi_squamates_eat_squamates": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "globi_tetrapods_nearctic_desert": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_chazot2019_genera_hosts": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_colias_wang2025": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_gaytan2026_europe": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_hosts_lepidoptera": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_nepticulidae_mines": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_permafrost_faeces_polling2021": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_strutzenberger_fiedler2021": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_weevils_letsch2018": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_willerslev2014_megafauna": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mammal_predation_multitime": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mammals_plants": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_batbase_global": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_frug_atlantic_bello2017": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_frug_fricke2020_other_vertebrates": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_frug_megafauna_sa_pires": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_frug_messel_birds_mayr2026": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_myrmecochory_penn2018": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_atlantic_flower_invertebrates": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_euglossine_orchids_ramirez2011": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_euppollnet_bees": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_euppollnet_syrphids_lepidoptera_papilionoidea": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_euppollnet_syrphids_lepidoptera_syrphidae": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_frug_neobat": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_global_compilations_wol_families": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_hummingbirds_maruyama2024": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_hummingbirds_sonne2020": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_messel_bees_wappler2015": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_robertson_burkle_carlinville": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_poll_sunbirds_newmark2020": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_seeddisp_moa_coprolites_wood": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "nymphalini": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "pacific_fish": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "papilionoidea_genera": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "pieridae": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "serengeti": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "serengeti_herbivory": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_am_fungi_plants_maarjam": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_ancient_oral_microbiome_fellowsyates2021": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_aphid_parasitoid_symbiont_ye2018": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_aphid_parasitoid_symbiont_ye2018_symbiont": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_batfly_bats": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_chalcidoidea_ucd_hosts": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_coral_symbiodiniaceae": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_darwin_wasps_pimpliformes_spasojevic2021": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_ecm_russula_looney2016": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_fungalroot_mycorrhizal_types": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_gmpd2_mammal_parasites": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_helminth_nhm_helminthr": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_lice_birds_mammals": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_lichen_lecanoromycetes_nelsen2020": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_malavi_avian_haemosporidia_clock1p2": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_mammal_gut_microbiota_groussin2017": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_nz_plant_herbivore_parasitoid_peralta2015_herbivore_parasitoid": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_nz_plant_herbivore_parasitoid_peralta2015_plant_herbivore": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_parasitoid_flypupae_quercy_vandekamp2018": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_rust_hosts_mctaggart2016": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_tachinidae_hosts": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_trematode_bivalve_pits_holocene": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_usda_fungus_host_plant_pathogens": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "tetraeu": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_albouy_marine_fish_metaweb_barnes2008": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_avian_diet_database": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_barents_planque2014": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_cambrian_burgess_dunne2008": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_cambrian_chengjiang_dunne2008": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_cambrian_chengjiang_dunne2008_multitime": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_cenozoic_mammal_carnidiet_phylacine": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_cheddar_classic_webs": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_coastal_parasite_dunne2013": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_egypt_yeakel2014_phylacine_mass": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_elasmobranch_diets": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_gateway_brose2019": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_mammothsteppe_yeakel2013_beringia": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_marine_six_cirtwill2018": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_messel_dunne2014": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_nz_streams": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_pleist_megafauna_pires2015": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_pyrenees_canada_caron2024": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_raptor_osprey": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_sanak_dunne2016_intertidal": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_sanak_dunne2016_nearshore": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_spider_prey_wst": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_squamatabase_snakes": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_trophich_switzerland": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_trophish_freshwater_fish": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    }
+  },
+  "methods_reviews": [],
+  "unmatched": []
+}

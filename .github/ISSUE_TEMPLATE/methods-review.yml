@@ -1,0 +1,76 @@
+name: Review the methods
+description: "Review one of the methods documents or one of the assembled products (grafted trees, taxon trees, metaweb, metatree)."
+title: "Methods review: "
+labels: ["review", "methods"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The methods documents are in [methods/](https://gvdr.github.io/hyrax-data/methods/); [REVIEWING.md](https://github.com/gvdr/hyrax-data/blob/main/REVIEWING.md) says what to look for. Review one document or product per issue.
+  - type: dropdown
+    id: product
+    attributes:
+      label: What is reviewed
+      options:
+        - Grafting review (grafting-review.md)
+        - Rollout table (graft-rollout.csv)
+        - Same-mask experiment (samemask-README.md, samemask-summary.csv)
+        - Quality score definitions (quality-definitions.md)
+        - Automated checks (check.R, checks.md)
+        - Export contract and licence rule (build/README.md)
+        - Grafted trees (assembled product)
+        - Taxon trees (assembled product)
+        - Metaweb (assembled product)
+        - Metatree (assembled product)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version reviewed
+      description: "The release, or the date you read it."
+    validations:
+      required: true
+  - type: input
+    id: reviewer
+    attributes:
+      label: Reviewer name
+      description: "As you want it published."
+    validations:
+      required: true
+  - type: input
+    id: orcid
+    attributes:
+      label: ORCID iD (optional)
+      placeholder: "0000-0000-0000-0000"
+  - type: textarea
+    id: scope
+    attributes:
+      label: What you checked
+      description: "Sections, claims, tables or files you read, and how (for a claim: the source you compared it with; for a product: the sample you drew)."
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings
+      description: "One per line: where, what is wrong or unsupported, and the evidence."
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Overall verdict
+      description: "Accept = sound as written. Accept with minor issues = wording, small errors that change no rule or result. Needs changes = a claim the evidence does not support, or an error that changes a rule or a result."
+      options:
+        - Accept
+        - Accept with minor issues
+        - Needs changes
+    validations:
+      required: true
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Agreement
+      options:
+        - label: I have read REVIEWING.md and agree to its code of conduct line. I agree that my name, ORCID iD (if given) and verdict are published in the release notes.
+          required: true

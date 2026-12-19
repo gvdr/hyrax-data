@@ -40,13 +40,17 @@ zip_lines <- function(zip, member) as.integer(system(sprintf("unzip -p %s %s | g
 
 RENDER <- if (file.exists("site/build/render-report.csv")) read.csv("site/build/render-report.csv", stringsAsFactors = FALSE) else data.frame(id = character(), expected_min = numeric(), expected_max = numeric(), axis_min = numeric(), axis_max = numeric())
 idx <- rd(file.path(DATA, "index.json"))
+# release assets (export.R): bulky downloads leave Pages, are staged in site/release-assets/<version>/ and listed in data/assets.json
+AS <- if (file.exists(file.path(DATA, "assets.json"))) rd(file.path(DATA, "assets.json")) else NULL
+REL_DIR <- if (is.null(AS)) NA_character_ else file.path("site", "release-assets", AS$version)
+zip_file <- function(id) { z <- file.path(DATA, "download", paste0(id, ".zip")); if (file.exists(z) || is.null(AS)) z else file.path(REL_DIR, paste0(id, ".zip")) }
 sets <- idx$sets
 
 for (s in sets) {
   id <- s$id
   cn <- s$counts
   fset <- file.path(DATA, "sets", paste0(id, ".json"))
-  fzip <- file.path(DATA, "download", paste0(id, ".zip"))
+  fzip <- zip_file(id)
   d <- if (isTRUE(s$open) && file.exists(fset)) rd(fset) else NULL
 
   # ---- quality (all sets) ---------------------------------------------------------------------------------------
@@ -73,15 +77,23 @@ for (s in sets) {
     if (file.exists(fzip)) f <- c(f, "metadata-only set has a zip")
     if (!is.null(s$set) || !is.null(s$download)) f <- c(f, "metadata-only set points at a file")
   }
-  if (!isTRUE(s$basis %in% c("licence", "facts_no_licence", "restricted")) ||
-      !identical(isTRUE(s$open), s$basis != "restricted") ||
-      !identical(s$basis, c(open = "licence", unknown = "facts_no_licence", restricted = "restricted")[[s$redistribution]]))
+  want_basis <- switch(as.character(s$redistribution), open = "licence", unknown = "facts_no_licence", restricted = c("facts_no_licence", "licence_nc"), "none")
+  fixed_basis <- c(pieridae = "facts_no_licence", pacific_fish = "licence_nc", web_barents_planque2014 = "licence_nc")   # owner's decisions
+  if (!isTRUE(s$basis %in% c("licence", "facts_no_licence", "licence_nc")) || !isTRUE(s$open) || !s$basis %in% want_basis ||
+      (id %in% names(fixed_basis) && !identical(s$basis, fixed_basis[[id]])))
     f <- c(f, paste("basis", paste(s$basis, collapse = ""), "missing or inconsistent with redistribution", s$redistribution, "/ open", s$open))
   if (identical(s$basis, "facts_no_licence") && file.exists(fzip)) {   # no licence may be asserted for a set whose source states none
     lt <- paste(zip_text(fzip, file.path(id, "LICENCE.txt")), collapse = "\n")
     if (!grepl("The source states no licence.", lt, fixed = TRUE) || !grepl("https://github.com/gvdr/hyrax-data/issues", lt, fixed = TRUE))
       f <- c(f, "LICENCE.txt of a no-licence set lacks the no-licence statement or the removal contact")
     if (grepl("CC[ -]BY|CC0|Creative Commons|licensed under", lt, ignore.case = FALSE)) f <- c(f, "LICENCE.txt of a no-licence set asserts a licence")
+  }
+  if (identical(s$basis, "licence_nc") && file.exists(fzip)) {   # non-commercial terms must pass through; nothing may offer the whole set under an open licence
+    lt <- paste(zip_text(fzip, file.path(id, "LICENCE.txt")), collapse = "\n")
+    if (!grepl("non-commercial", lt, ignore.case = TRUE) || !grepl("pass through", lt, fixed = TRUE) || !grepl("NOT offered under an open licence", lt, fixed = TRUE))
+      f <- c(f, "LICENCE.txt of a non-commercial set lacks the non-commercial statement")
+    if (grepl("(?<!NOT )(released|licensed|licenced|available|offered|distributed) under (CC0|CC[ -]BY|an open licen[cs]e|Creative Commons)", lt, perl = TRUE))
+      f <- c(f, "LICENCE.txt of a non-commercial set asserts an open licence for the whole set")
   }
   vv <- vapply(s$tree_variants, function(v) as.character(v$variant), "")
   if (!identical(as.character(s$default_variant), if ("collapsed" %in% vv) "collapsed" else "published"))
@@ -464,14 +476,15 @@ for (s in sets) {
   vdir <- ifelse(role == "published" & grepl("_collapsed$", tid_all), "collapsed", role)
   need <- c(need, file.path(id, "trees", vdir, paste0(tid_all, ".tre")), file.path(id, "trees", vdir, paste0(tid_all, ".tips.csv")))
   if (length(setdiff(need, zm))) f <- c(f, sprintf("zip lacks %s", paste(head(setdiff(need, zm), 3), collapse = ", ")))
+  if (any(grepl("posterior\\.tre\\.gz$", zm))) f <- c(f, "the zip contains a posterior file (posteriors are release assets)")
   collk <- which(grepl("_collapsed$", tid_all))
   if (length(collk)) need <- c(need, file.path(id, "collapse.csv"))
   if (length(setdiff(need, zm))) f <- c(f, sprintf("zip lacks %s", paste(head(setdiff(need, zm), 3), collapse = ", ")))
   for (k in c(deriv, collk)) { x <- tr[[k]]
-    if (!is.null(x$posterior) && isTRUE(x$posterior$in_download)) {
-      m <- file.path(id, "trees", vdir[k], basename(x$posterior$file))
-      if (!m %in% zm) f <- c(f, sprintf("zip lacks the posterior %s", m))
-      else { nl <- zip_lines(fzip, m); if (!identical(nl, as.integer(x$posterior$n_samples))) f <- c(f, sprintf("tree %s: posterior has %s lines, n_samples=%s", tid_all[k], nl, x$posterior$n_samples)) }
+    if (!is.null(x$posterior)) {                       # the posterior is a release asset: line count of the staged file
+      pf <- if (is.na(REL_DIR)) NA_character_ else file.path(REL_DIR, basename(as.character(x$posterior$url)))
+      if (is.na(pf) || !file.exists(pf)) f <- c(f, sprintf("tree %s: posterior asset is not staged", tid_all[k]))
+      else { nl <- as.integer(system(sprintf("gzip -dc %s | wc -l", shQuote(pf)), intern = TRUE)); if (!identical(nl, as.integer(x$posterior$n_samples))) f <- c(f, sprintf("tree %s: posterior has %s lines, n_samples=%s", tid_all[k], nl, x$posterior$n_samples)) }
     }
   }
   tv <- s$tree_variants
@@ -571,6 +584,211 @@ wf <- vapply(cand, function(x) as.character(nz(x$waiting_for)), "")
 pend <- unlist(idx$pending)
 if (!identical(names(pend), WAIT) || any(as.numeric(pend) != vapply(WAIT, function(w) sum(wf == w, na.rm = TRUE), 0))) f <- c(f, "index pending disagrees with the catalogue")
 verdict("(catalogue)", "pending_blocked_jobs", f)
+
+# ---- metaweb tables (data/metaweb/, copied from metaweb/out/ by export.R) -------------------------------------------------------
+MW <- file.path(DATA, "metaweb")
+if (!dir.exists(MW)) { add("(metaweb)", "metaweb_tables", "warn", "no data/metaweb")
+} else {
+  f <- character(); w <- character()
+  mf <- list.files(MW, full.names = TRUE)
+  big <- basename(mf)[file.size(mf) >= 100e6]; if (length(big)) f <- c(f, paste("100 MB or more:", paste(big, collapse = ", ")))
+  if (any(grepl("\\.tmp", basename(mf)))) f <- c(f, "a .tmp file was copied")
+  for (n in c("taxa", "links", "sources", "stage_taxa")) if (!file.exists(file.path(MW, paste0(n, ".parquet"))) && !length(list.files(MW, paste0("^", n, "\\.part[0-9]+\\.parquet$")))) f <- c(f, paste0(n, ".parquet is missing"))
+  for (n in c("LICENCE.txt", "sources.csv", "counts.json")) if (!file.exists(file.path(MW, n))) f <- c(f, paste(n, "is missing"))
+  if (!length(f) && file.exists(file.path(MW, "links.parquet")) && nzchar(Sys.which("duckdb"))) {
+    q <- function(sql) read.csv(text = system2("duckdb", c("-no-agent", "-csv", "-c", shQuote(sql)), stdout = TRUE), stringsAsFactors = FALSE)
+    src <- read.csv(file.path(MW, "sources.csv"), stringsAsFactors = FALSE, colClasses = "character")
+    ix <- setNames(lapply(sets, function(s) s), vapply(sets, function(s) as.character(s$id), ""))
+    if (!setequal(src$stage_id, names(ix))) f <- c(f, sprintf("sources and index differ in sets: %s", paste(head(c(setdiff(src$stage_id, names(ix)), setdiff(names(ix), src$stage_id)), 4), collapse = ", ")))
+    ib <- vapply(src$stage_id, function(i) if (is.null(ix[[i]])) NA_character_ else as.character(ix[[i]]$basis), "")
+    if (any(src$basis != ib, na.rm = TRUE)) f <- c(f, sprintf("sources.basis differs from index.json basis for %s", paste(head(src$stage_id[which(src$basis != ib)], 4), collapse = ", ")))
+    lk <- q(sprintf("select stage_id, count(*) n, min(licence_basis) lb_min, max(licence_basis) lb_max from '%s' group by 1", file.path(MW, "links.parquet")))
+    ic <- vapply(names(ix), function(i) as.numeric(ix[[i]]$counts$links), 0)
+    if (length(setdiff(lk$stage_id, names(ix)))) f <- c(f, sprintf("link rows name stages that are not in index.json: %s", paste(head(setdiff(lk$stage_id, names(ix)), 4), collapse = ", ")))
+    if (sum(lk$n) != sum(ic)) f <- c(f, sprintf("metaweb links %s differ from the sum of the stage link counts in index.json %s", sum(lk$n), sum(ic)))
+    have <- setNames(lk$n, lk$stage_id); have <- have[match(names(ix), names(have))]; have[is.na(have)] <- 0
+    if (any(have != ic)) { b <- names(ix)[which(have != ic)]; f <- c(f, sprintf("metaweb links per stage differ from counts.links: %s", paste(head(sprintf("%s (%s vs %s)", b, have[b], ic[b]), 4), collapse = "; "))) }
+    if (any(as.numeric(src$n_links) != ic[src$stage_id], na.rm = TRUE)) f <- c(f, "sources.n_links differs from index counts.links")
+    cj <- fromJSON(file.path(MW, "counts.json"), simplifyVector = FALSE)
+    if (sum(as.numeric(src$n_links)) != as.numeric(cj$links) || sum(lk$n) != as.numeric(cj$links)) f <- c(f, sprintf("links total: sources %s, parquet %s, counts.json %s", sum(as.numeric(src$n_links)), sum(lk$n), cj$links))
+    bad <- lk[lk$lb_min != lk$lb_max | lk$lb_min != ib[lk$stage_id], ]
+    if (nrow(bad)) f <- c(f, sprintf("licence_basis of the link rows differs from the stage basis: %s", paste(head(bad$stage_id, 4), collapse = ", ")))
+    lt <- paste(readLines(file.path(MW, "LICENCE.txt"), warn = FALSE), collapse = "\n")
+    if (!grepl("NOT offered under an open licence", lt, fixed = TRUE) || !grepl("pass through", lt, fixed = TRUE) || !grepl("https://github.com/gvdr/hyrax-data/issues", lt, fixed = TRUE)) f <- c(f, "metaweb LICENCE.txt lacks the non-commercial or the removal statement")
+  } else if (!nzchar(Sys.which("duckdb"))) w <- c(w, "duckdb not found: row counts of links.parquet not checked")
+  verdict("(metaweb)", "metaweb_tables", f, w)
+}
+
+# ---- metatree product (data/metatree/, copied verbatim from metatree/out/ by export.R) ---------------------------------------------------
+MT <- file.path(DATA, "metatree")
+prod <- Filter(function(p) identical(as.character(p$id), "metatree"), idx$products)
+if (!dir.exists(MT) && !length(prod)) { add("(metatree)", "metatree_product", "warn", "no data/metatree")
+} else {
+  f <- character(); w <- character()
+  if (!length(prod)) f <- c(f, "data/metatree exists but index.json has no metatree product") else if (!dir.exists(MT)) f <- c(f, "index.json lists the metatree but data/metatree is missing")
+  else {
+    p <- prod[[1]]; mf <- sort(list.files(MT, recursive = TRUE), method = "radix")
+    listed <- vapply(p$files, function(x) as.character(x$path), "")
+    host <- vapply(p$files, function(x) as.character(x$host), "")
+    at <- function(f) if (host[match(f, listed)] == "release") file.path(REL_DIR, paste0("metatree-", gsub("/", "--", f))) else file.path(MT, f)   # where a listed file is kept
+    if (!identical(sort(listed[host == "pages"], method = "radix"), mf)) f <- c(f, "index.json file list differs from data/metatree")
+    else if (any(host == "release" & !file.exists(vapply(listed, at, "")))) f <- c(f, "a metatree file hosted on the release is not staged")
+    else {
+      mf <- sort(listed, method = "radix"); loc <- vapply(mf, at, "")
+      sz <- file.size(loc); if (any(sz >= 100e6)) f <- c(f, paste("100 MB or more:", paste(mf[sz >= 100e6], collapse = ", ")))
+      md <- unname(tools::md5sum(loc))
+      if (!identical(md, vapply(p$files[match(mf, listed)], function(x) as.character(x$md5), ""))) f <- c(f, "md5 in index.json differs from the files")
+      if (!identical(as.numeric(sz), vapply(p$files[match(mf, listed)], function(x) as.numeric(x$bytes), 0))) f <- c(f, "sizes in index.json differ from the files")
+      if (file.exists("metatree/out/clades.csv") && any(mf != "summary.json" & is.na(match(mf, list.files("metatree/out", recursive = TRUE)))))
+        f <- c(f, "a published file is not in metatree/out")
+      else { src <- file.path("metatree/out", mf); ok <- file.exists(src); if (any(ok) && !identical(md[ok], unname(tools::md5sum(src[ok])))) w <- c(w, "data/metatree differs from metatree/out (rebuilt since the export)") }
+      if (any(host == "release" & !startsWith(vapply(p$files[match(mf, listed)], function(x) as.character(nz(x$url)), ""), "https://github.com/gvdr/hyrax-data/releases/download/"))) f <- c(f, "a release-hosted metatree file has no release URL")
+      for (n in c("README.md", "provenance.json", "metatree_reference.tre", "tips.csv.gz", "clades.csv", "join_nodes.csv", "validation.csv", "draws.csv"))
+        if (!n %in% mf) f <- c(f, paste(n, "is missing"))
+      parts <- sprintf("metatree_posterior_part%dof4.tre.gz", 1:4); if (!all(parts %in% mf)) f <- c(f, "posterior parts are missing")
+      if (!length(f)) {
+        rt <- read.tree(file.path(MT, "metatree_reference.tre")); tp <- read.csv(gzfile(file.path(MT, "tips.csv.gz")), stringsAsFactors = FALSE, na.strings = "")
+        if (anyDuplicated(rt$tip.label) || anyDuplicated(tp$tip) || !setequal(rt$tip.label, tp$tip) || nrow(tp) != Ntip(rt)) f <- c(f, "reference tips differ from tips.csv.gz, or are duplicated")
+        jn <- read.csv(file.path(MT, "join_nodes.csv"), stringsAsFactors = FALSE)
+        if (any(is.na(jn$status) | !nzchar(jn$status)) || !all(grepl("secondary calibration", jn$dating))) f <- c(f, "a join node lacks a status or the 'secondary calibration' label")
+        nl <- vapply(parts, function(x) as.integer(system(sprintf("gzip -dc %s | wc -l", shQuote(at(x))), intern = TRUE)), 0L)
+        if (sum(nl) != 100L) f <- c(f, sprintf("the posterior has %d lines in 4 files, not 100", sum(nl)))
+        va <- read.csv(file.path(MT, "validation.csv"), stringsAsFactors = FALSE)
+        miss <- setdiff(c("crown_vs_source", "crown_vs_delrisco", "join_vs_delrisco", "join_vs_ttol", "join_vs_independent", "error_model_delrisco_vs_clade", "tips_by_source", "integrity", "conflict"), as.character(unlist(va[1])))
+        if (length(miss)) f <- c(f, paste("validation.csv lacks sections:", paste(miss, collapse = ", ")))
+        if (as.numeric(p$counts$tips) != Ntip(rt) || as.numeric(p$counts$draws) != 100) f <- c(f, "product counts differ from the reference tree or the posterior")
+      }
+    }
+  }
+  verdict("(metatree)", "metatree_product", f, w)
+}
+
+# ---- release assets and Pages size ---------------------------------------------------------------------------------------------------
+f <- character()
+if (is.null(AS)) { add("(assets)", "release_assets", "warn", "no assets.json")
+} else {
+  base <- as.character(AS$base_url)
+  if (!startsWith(base, "https://github.com/gvdr/hyrax-data/releases/download/") || !endsWith(base, paste0(AS$version, "/"))) f <- c(f, "assets.json base_url is not the release URL of its version")
+  if (!grepl("^data-[0-9]{8}$|^[A-Za-z0-9._-]+$", AS$version)) f <- c(f, "assets.json version is malformed")
+  for (a in AS$assets) {
+    fp <- file.path(REL_DIR, a$file)
+    if (!file.exists(fp)) { f <- c(f, paste("asset not staged locally:", a$file)); next }
+    if (file.size(fp) != as.numeric(a$size)) f <- c(f, paste("asset size differs:", a$file))
+    h <- sub(" .*$", "", system2("sha256sum", shQuote(fp), stdout = TRUE)); if (!identical(h, as.character(a$sha256))) f <- c(f, paste("asset sha256 differs:", a$file))
+    if (!identical(as.character(a$url), paste0(base, a$file))) f <- c(f, paste("asset url is not base_url + file:", a$file))
+  }
+  an <- vapply(AS$assets, function(a) as.character(a$file), ""); if (anyDuplicated(an)) f <- c(f, "duplicated asset names")
+  extra <- setdiff(list.files(REL_DIR), an); if (length(extra)) f <- c(f, paste("staged files not in the manifest:", paste(head(extra, 3), collapse = ", ")))
+  for (s in sets) if (isTRUE(s$open)) {
+    rel <- identical(as.character(s$download_host), "release"); z <- paste0(s$id, ".zip")
+    if (rel && !identical(as.character(s$download), paste0(base, z))) f <- c(f, sprintf("%s: download is not the manifest URL", s$id))
+    if (rel && !z %in% an) f <- c(f, sprintf("%s: release zip missing from the manifest", s$id))
+    if (!rel && z %in% an) f <- c(f, sprintf("%s: zip is in the manifest but the index says it is on Pages", s$id))
+    if (!rel && !identical(as.character(s$download), paste0("data/download/", z))) f <- c(f, sprintf("%s: download path", s$id))
+    if (!rel && !identical(s$download_host, "pages")) f <- c(f, sprintf("%s: download_host", s$id))
+  }
+}
+allf <- list.files("site", recursive = TRUE, full.names = TRUE, include.dirs = FALSE); allf <- allf[!grepl("^site/release-assets/", allf)]
+if (any(grepl("posterior.*\\.tre\\.gz$", allf))) f <- c(f, "a posterior file is on Pages (site/ outside release-assets)")
+if (!is.null(AS)) {
+  an2 <- vapply(AS$assets, function(a) as.character(a$file), ""); kd <- vapply(AS$assets, function(a) as.character(a$kind), "")
+  for (s in sets) if (isTRUE(s$open) && file.exists(file.path(DATA, "sets", paste0(s$id, ".json")))) {
+    d0 <- rd(file.path(DATA, "sets", paste0(s$id, ".json")))
+    for (x in d0$trees) {
+      sp <- file.path("store/staged", s$id, "trees.csv"); coll <- grepl("_collapsed$", as.character(x$id))
+      if (is.null(x$posterior)) next
+      want <- paste0(s$id, "--", as.character(x$variant), "--", as.character(x$id), ".posterior.tre.gz")
+      if (!identical(as.character(x$posterior$host), "release") || !identical(as.character(x$posterior$url), paste0(as.character(AS$base_url), want)) || !want %in% an2)
+        f <- c(f, sprintf("%s: posterior of %s has no manifest entry %s", s$id, x$id, want))
+    }
+    sr <- if (file.exists(file.path("store/staged", s$id, "trees.csv"))) read.csv(file.path("store/staged", s$id, "trees.csv"), stringsAsFactors = FALSE, colClasses = "character") else NULL
+    if (!is.null(sr)) for (k in which(!is.na(sr$posterior) & nzchar(sr$posterior))) {
+      tx <- Filter(function(x) identical(as.character(x$id), sr$tree_id[k]), d0$trees)
+      if (!length(tx) || is.null(tx[[1]]$posterior)) f <- c(f, sprintf("%s: stage posterior of %s is not in the set file", s$id, sr$tree_id[k]))
+    }
+    # POSTERIORS.md of the zip against the manifest
+    mine <- an2[kd == "posterior" & vapply(AS$assets, function(a) identical(as.character(a$id), as.character(s$id)), TRUE)]
+    zp <- zip_file(s$id)
+    if (length(mine) && file.exists(zp)) {
+      pm <- zip_text(zp, file.path(s$id, "POSTERIORS.md")); prow <- strsplit(pm[grepl("^\\| `", pm)], " \\| ", perl = TRUE)
+      lf <- vapply(prow, function(r) sub("^\\| `|`$", "", r[1]), ""); lf <- sub("`$", "", lf)
+      if (!length(pm)) f <- c(f, sprintf("%s: zip has no POSTERIORS.md", s$id))
+      else if (!setequal(lf, mine)) f <- c(f, sprintf("%s: POSTERIORS.md lists different files than the manifest", s$id))
+      else for (r in prow) { fn <- sub("`$", "", sub("^\\| `", "", r[1])); a <- AS$assets[[match(fn, an2)]]
+        if (!identical(trimws(sub(" \\|$", "", r[7])), as.character(a$url)) || !identical(trimws(r[6]), as.character(a$sha256)) || !identical(trimws(r[5]), as.character(a$size)) && as.numeric(r[5]) != as.numeric(a$size))
+          f <- c(f, sprintf("%s: POSTERIORS.md row of %s differs from the manifest", s$id, fn)) }
+    } else if (length(mine) && !file.exists(zp)) f <- c(f, sprintf("%s: zip not found for POSTERIORS.md", s$id))
+  }
+}
+bigf <- allf[file.size(allf) > 50e6]; if (length(bigf)) f <- c(f, paste("over 50 MB on Pages:", paste(sprintf("%s (%.0f MB)", bigf, file.size(bigf) / 1e6), collapse = ", ")))
+dsz <- sum(file.size(list.files(DATA, recursive = TRUE, full.names = TRUE))); if (dsz >= 150e6) f <- c(f, sprintf("site/data is %.0f MB (limit 150 MB)", dsz / 1e6))
+if (!is.null(AS) || length(f)) verdict("(assets)", "release_assets", f)
+
+# ---- hero.json (site/build/hero.R): the hero visualisation data ---------------------------------------------------------------------------
+HJ <- file.path(DATA, "hero.json")
+if (!file.exists(HJ)) { add("(hero)", "hero_json", if (file.exists("site/build/hero.R")) "fail" else "warn", if (file.exists("site/build/hero.R")) "hero.json is missing" else "no hero.json (site/build/hero.R not written yet)")
+} else {
+  f <- character()
+  if (file.size(HJ) > 2e6) f <- c(f, sprintf("hero.json is %.2f MB (limit 2 MB)", file.size(HJ) / 1e6))
+  h <- fromJSON(HJ, simplifyVector = TRUE)
+  L <- length(h$leaves$name)
+  ea <- as.numeric(h$edges$a); eb <- as.numeric(h$edges$b)
+  isint <- function(x, lo, hi) !anyNA(x) && all(x == round(x) & x >= lo & x <= hi)
+  if (!L) f <- c(f, "no leaves")
+  if (!isint(ea, 0, L - 1) || !isint(eb, 0, L - 1) || length(ea) != length(eb)) f <- c(f, "edge ends are not leaf indices in 0..L-1")
+  else { if (any(ea >= eb)) f <- c(f, "an edge has a >= b"); if (anyDuplicated(paste(ea, eb))) f <- c(f, "duplicated (a, b) edge pairs") }
+  par <- as.numeric(h$nodes$parent)
+  if (length(par) != length(h$nodes$h)) f <- c(f, "nodes$parent and nodes$h differ in length")
+  else {
+    if (length(par) < L || any(par[seq_len(L)] < L)) f <- c(f, "the first L nodes are not leaves with an internal parent (parent >= L)")
+    if (sum(par == -1) != 1) f <- c(f, sprintf("%d nodes with parent -1 (one root expected)", sum(par == -1)))
+  }
+  ne <- length(ea); placed <- 0
+  types <- if (is.data.frame(h$types)) split(h$types, seq_len(nrow(h$types))) else h$types
+  for (k in seq_along(types)) { ty <- types[[k]]; e <- unlist(ty$edge); nn <- unlist(ty$n); ag <- unlist(ty$age)
+    if (length(e) && !isint(as.numeric(e), 0, ne - 1)) f <- c(f, sprintf("types[[%d]]: edge index outside 0..%d", k, ne - 1))
+    if (!(length(e) == length(nn) && length(nn) == length(ag))) f <- c(f, sprintf("types[[%d]]: edge, n and age differ in length", k))
+    placed <- placed + sum(as.numeric(nn)) }
+  placed <- placed + sum(as.numeric(h$leaves$within))
+  cn <- h$counts; mwj <- file.path("metaweb/out", "counts.json")
+  if (!identical(as.numeric(placed), as.numeric(cn$links_placed))) f <- c(f, sprintf("placed links: types + leaves$within = %s, counts$links_placed = %s", placed, cn$links_placed))
+  if (as.numeric(cn$links_placed) + as.numeric(cn$links_unplaced) != as.numeric(cn$links_metaweb)) f <- c(f, "links_placed + links_unplaced != links_metaweb")
+  if (file.exists(mwj)) { tl <- as.numeric(fromJSON(mwj)$links); if (as.numeric(cn$links_metaweb) != tl) f <- c(f, sprintf("links_metaweb %s != metaweb counts.json links %s", cn$links_metaweb, tl)) }
+  else f <- c(f, "metaweb/out/counts.json not found")
+  verdict("(hero)", "hero_json", f)
+}
+
+# ---- reviews: index.json `review` of every set against site/build/reviews.json ------------------------------------------------------
+f <- character()
+STATUS <- c("unreviewed", "under_review", "reviewed", "needs_changes"); VERD <- c("accept", "minor", "changes")
+derive_status <- function(rv) { cf <- vapply(rv, function(x) isTRUE(x$confirmed), TRUE)
+  if (any(cf & vapply(rv, function(x) identical(nz(x$verdict), "changes") && identical(nz(x$state), "open"), TRUE))) "needs_changes"
+  else if (any(cf)) "reviewed" else if (length(rv)) "under_review" else "unreviewed" }
+for (s in sets) {
+  r <- s$review
+  if (is.null(r)) { f <- c(f, sprintf("%s has no review in index.json", s$id)); next }
+  if (!isTRUE(nz(r$status) %in% STATUS)) { f <- c(f, sprintf("%s: review status %s outside the enum", s$id, paste(r$status, collapse = ""))); next }
+  rv <- r$reviews; if (is.null(rv) || (is.character(rv) && !length(rv))) rv <- list()
+  for (x in rv) {
+    if (!is.null(x$verdict) && !is.na(x$verdict) && !x$verdict %in% VERD) f <- c(f, sprintf("%s: review #%s verdict %s outside the enum", s$id, x$number, x$verdict))
+    if (!is.null(x$claimed_verdict) && !is.na(x$claimed_verdict) && !x$claimed_verdict %in% VERD) f <- c(f, sprintf("%s: review #%s claimed_verdict %s outside the enum", s$id, x$number, x$claimed_verdict))
+  }
+  if (!identical(derive_status(rv), r$status)) f <- c(f, sprintf("%s: status %s disagrees with its reviews (%s)", s$id, r$status, derive_status(rv)))
+}
+st_all <- vapply(sets, function(s) as.character(nz(s$review$status)), "")
+rc <- unlist(idx$review_counts)
+if (!identical(names(rc), STATUS) || any(as.numeric(rc) != vapply(STATUS, function(z) sum(st_all == z), 0))) f <- c(f, "index review_counts disagrees with the set statuses")
+lvl <- "pass"
+if (!file.exists("site/build/reviews.json")) { add("(index)", "reviews", if (length(f)) "fail" else "warn", paste(c(f, "no reviews.json"), collapse = "; ")); lvl <- NA
+} else {
+  rj <- fromJSON("site/build/reviews.json", simplifyVector = FALSE)
+  extra <- setdiff(names(rj$sets), vapply(sets, function(s) as.character(s$id), ""))
+  if (length(extra)) f <- c(f, paste("reviews.json has sets that are not in the index:", paste(extra, collapse = ", ")))
+  if (length(rj$unmatched)) f <- c(f, paste("unmatched review issues:", paste(vapply(rj$unmatched, function(u) sprintf("#%s (%s: %s)", u$number, u$kind, u$set_id), ""), collapse = ", ")))
+  for (s in sets) { e <- rj$sets[[s$id]]
+    if (!is.null(e) && !identical(as.character(e$status), as.character(nz(s$review$status)))) f <- c(f, sprintf("%s: index review status differs from reviews.json", s$id)) }
+}
+if (!is.na(lvl)) verdict("(index)", "reviews", f)
 
 rep_df <- do.call(rbind, rows)
 rep_df <- rep_df[order(rep_df$set, rep_df$check), ]

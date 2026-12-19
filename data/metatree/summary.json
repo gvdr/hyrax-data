@@ -1,0 +1,1041 @@
+{
+  "title": "HYRAX metatree",
+  "label": "assembled from published trees; joins secondary-dated; for cross-clade questions, not for divergence-time claims",
+  "built": "2026-12-19 13:21:35.423317",
+  "seed": 20261219,
+  "counts": {
+    "tips": 128884,
+    "clades": 18,
+    "top_level_clades": 13,
+    "draws": 100,
+    "join_nodes": 12,
+    "root_age_ma": 4290,
+    "tips_with_accepted_id": 124693
+  },
+  "backbone": {
+    "source": "Open Tree of Life synthetic tree",
+    "synthesis": "opentree16.1",
+    "ott": "3.7draft3",
+    "manual": "Trilobita placed as sister of Araneae"
+  },
+  "clades": [
+    {
+      "id": "actinopterygii",
+      "label": "Actinopterygii",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 11638,
+      "share": 0.0903,
+      "crown_median_ma": 368.03,
+      "crown_q025_ma": 368.03,
+      "crown_q975_ma": 368.03,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 1,
+      "samples_used": 1,
+      "source": "Fish Tree of Life actinopt_12k_treePL.tre (sequenced species only; fishtreeoflife.org/downloads)",
+      "citation": "Rabosky DL et al. 2018 An inverse latitudinal gradient in speciation rate for marine fishes. Nature 559:392",
+      "version": "actinopt_12k_treePL.tre, downloaded 2026-12-17 (sha256 in cache/fishtree/SHA256SUMS)",
+      "licence": "no licence stated in the files used (Fish Tree of Life, fishtreeoflife.org)",
+      "posterior_source": "one published chronogram, no posterior (the 100 TACT-completed trees are the opt-in variant)"
+    },
+    {
+      "id": "amphibia",
+      "label": "Amphibia",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 7238,
+      "share": 0.05616,
+      "crown_median_ma": 310.39,
+      "crown_q025_ma": 273.7,
+      "crown_q975_ma": 340.12,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 100,
+      "samples_used": 100,
+      "source": "Jetz & Pyron 2018 Nat Ecol Evol 2:850 amphibian tree, 100-tree set (human outgroup dropped)",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "version": "TetrapodTraits 1.0.0 PhylogenySets Amph_100Trees",
+      "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)",
+      "posterior_source": "the source's 100 trees (sample draws without replacement; reference = tree 1)"
+    },
+    {
+      "id": "anthophila",
+      "label": "Anthophila",
+      "nested_in": "hexapoda",
+      "kind": "extant",
+      "tips": 4586,
+      "share": 0.03558,
+      "crown_median_ma": 117.31,
+      "crown_q025_ma": 100.76,
+      "crown_q975_ma": 131.33,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 1001,
+      "samples_used": 100,
+      "source": "BeeTree BEE_mat7_IQTufbs_tplo_1001bin (beetreeoflife.org; line 1 ML chronogram, lines 2-1001 bootstrap chronograms)",
+      "citation": "Henriquez Piskulich PA, Talavera G, et al. 2024 Bee Tree of Life. Syst Entomol / beetreeoflife.org",
+      "version": "BEE_mat7_IQTufbs_tplo_1001bin.zip (cache/beetree, 2026-12-18)",
+      "licence": "CC-BY-4.0 (as recorded for the BeeTree stage mut_poll_euppollnet_bees)",
+      "posterior_source": "100 of the 1000 bootstrap chronograms (seeded draw); the ML chronogram is the reference"
+    },
+    {
+      "id": "araneae",
+      "label": "Araneae",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 164,
+      "share": 0.00127,
+      "crown_median_ma": 415.4,
+      "crown_q025_ma": 415.4,
+      "crown_q975_ma": 415.4,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 1,
+      "samples_used": 1,
+      "source": "Fernandez et al. 2018 PhyloBayes chronogram (Open Tree of Life study ot_1255, tree1; 164 spider tips after 4 chelicerate outgroups were dropped)",
+      "citation": "Fernandez R, Kallal RJ, Dimitrov D, Ballesteros JA, Arnedo MA, Giribet G, Hormiga G 2018 Curr Biol 28:1489",
+      "version": "OTL study ot_1255 tree1, downloaded 2026-12-18",
+      "licence": "CC0 (Open Tree of Life archive, study ot_1255)",
+      "posterior_source": "one chronogram, no posterior"
+    },
+    {
+      "id": "aves",
+      "label": "Aves",
+      "nested_in": "dinosauria",
+      "kind": "extant",
+      "tips": 9993,
+      "share": 0.07753,
+      "crown_median_ma": 110.01,
+      "crown_q025_ma": 97.06,
+      "crown_q975_ma": 135.78,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 100,
+      "samples_used": 100,
+      "source": "BirdTree (Jetz et al. 2012 Nature 491:444), Ericson backbone, 100-tree set, all species (about a third of the species are placed from taxonomy by BirdTree, not sequenced)",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "version": "TetrapodTraits 1.0.0 PhylogenySets Aves_100Trees",
+      "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets; BirdTree itself asks for citation, research use)",
+      "posterior_source": "the source's 100 trees (sample draws without replacement; reference = tree 1)"
+    },
+    {
+      "id": "bacteria",
+      "label": "Bacteria",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 129,
+      "share": 0.001,
+      "crown_median_ma": 3091.21,
+      "crown_q025_ma": 3091.21,
+      "crown_q975_ma": 3091.21,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 100,
+      "samples_used": 73,
+      "source": "GTDB R11-RS232 bac120 topology pruned to the species representatives used by the store (129), dated by secondary calibration (chronos, congruified to Hedges et al. 2015 TTOL = OTL ot_409), stage sym_ancient_oral_microbiome_fellowsyates2021",
+      "citation": "Parks DH et al. 2022 NAR 50:D785 (GTDB, CC BY-SA 4.0); Hedges SB et al. 2015 Mol Biol Evol 32:835",
+      "version": "GTDB v232 (2026-04-15)",
+      "licence": "CC-BY-SA-4.0 (GTDB R11-RS232 topology)",
+      "posterior_source": "73 of the stage's 100 chronos fits (leave-out calibration subsets, smoothing parameters) whose crown is not older than 4250 Ma; the rest are dropped (kept/total)"
+    },
+    {
+      "id": "cetacea",
+      "label": "Cetacea (total group)",
+      "nested_in": "mammals",
+      "kind": "fossil",
+      "tips": 494,
+      "share": 0.00383,
+      "crown_median_ma": 52.75,
+      "crown_q025_ma": 50.1,
+      "crown_q975_ma": 56.04,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 1500,
+      "samples_used": 100,
+      "source": "Lloyd & Slater 2021 'Safe' metatree posterior (494 tips, 89 extant; stage foss_tree_cetacea_metatree_safe)",
+      "citation": "Lloyd GT, Slater GJ 2021 Syst Biol 70:922 (Zenodo 4456088 / Dryad 10.5061/dryad.vq83bk3qf)",
+      "version": "stage foss_tree_cetacea_metatree_safe (Zenodo 4456088)",
+      "licence": "CC0-1.0 (Zenodo 4456088)",
+      "posterior_source": "100 of the 1500 post-burn-in BEAST trees (seeded draw); tip ages differ between samples within each fossil's range; the median tree is the reference"
+    },
+    {
+      "id": "crocodylia",
+      "label": "Crocodylia",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 27,
+      "share": 0.00021,
+      "crown_median_ma": 93.47,
+      "crown_q025_ma": 84.13,
+      "crown_q975_ma": 97.64,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 100,
+      "samples_used": 100,
+      "source": "VertLife turtles + crocodilians set (Thomson et al. 2021 PNAS 118:e2023719118 for turtles), TetrapodTraits PhylogenySets TurtCrocs_100",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "version": "TetrapodTraits 1.0.0 PhylogenySets",
+      "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)",
+      "posterior_source": "100 trees; the turtle + crocodilian root (the Archelosauria split) is cut off, each crown is grafted whole"
+    },
+    {
+      "id": "dinosauria",
+      "label": "Dinosauria + Dinosauromorpha",
+      "nested_in": "",
+      "kind": "fossil",
+      "tips": 623,
+      "share": 0.00483,
+      "crown_median_ma": 256.71,
+      "crown_q025_ma": 253.54,
+      "crown_q975_ma": 258.71,
+      "tips_replaced_by_nested": 1,
+      "samples_available": 200,
+      "samples_used": 100,
+      "source": "Benson et al. 2014 composite dinosaur topologies 1 and 2, time-scaled with paleotree (624 taxa; stage foss_tree_dinosauria_benson2014)",
+      "citation": "Benson RBJ et al. 2014 PLoS Biol 12:e1001853 (Dryad 10.5061/dryad.pb3dj, CC0); time-scaling HYRAX stage",
+      "version": "stage foss_tree_dinosauria_benson2014",
+      "licence": "CC0-1.0 (Dryad)",
+      "posterior_source": "100 time-scaled trees per composite (tip ages redrawn within stratigraphic ranges, polytomies re-resolved); not a Bayesian posterior; draws alternate the two composites"
+    },
+    {
+      "id": "foraminifera",
+      "label": "Cenozoic planktonic Foraminifera (macroperforate morphospecies)",
+      "nested_in": "",
+      "kind": "fossil",
+      "tips": 339,
+      "share": 0.00263,
+      "crown_median_ma": 69.2,
+      "crown_q025_ma": 69.2,
+      "crown_q975_ma": 69.2,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 1,
+      "samples_used": 1,
+      "source": "Aze et al. 2011 stratophylogeny (bifurcating-budding form via paleotree 3.4.7 foramAMb; stage foss_tree_aze_forams)",
+      "citation": "Aze T et al. 2011 Biol Rev 86:900, Appendix S5; Bapst 2012 paleotree",
+      "version": "stage foss_tree_aze_forams",
+      "licence": "CC0-1.0 (paleotree data package; Aze et al. 2011 supplement)",
+      "posterior_source": "single published tree, no posterior"
+    },
+    {
+      "id": "hexapoda",
+      "label": "Hexapoda",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 812,
+      "share": 0.0063,
+      "crown_median_ma": 478.09,
+      "crown_q025_ma": 478.09,
+      "crown_q975_ma": 478.09,
+      "tips_replaced_by_nested": 62,
+      "samples_available": 1,
+      "samples_used": 1,
+      "source": "Rainford et al. 2014 PLoS ONE 9:e109085, Datafile S1 'Dated_Tree' (874 family tips)",
+      "citation": "Rainford JL, Hofreiter M, Nicholson DB, Mayhew PJ 2014 PLoS ONE 9:e109085 (CC BY 4.0)",
+      "version": "Datafile S1 (pone.0109085.s004, .s008)",
+      "licence": "CC-BY-4.0 (PLoS ONE supplement)",
+      "posterior_source": "one published dated tree, no posterior"
+    },
+    {
+      "id": "mammals",
+      "label": "Mammalia",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 5744,
+      "share": 0.04457,
+      "crown_median_ma": 217.84,
+      "crown_q025_ma": 217.84,
+      "crown_q975_ma": 217.84,
+      "tips_replaced_by_nested": 87,
+      "samples_available": 1000,
+      "samples_used": 100,
+      "source": "PHYLACINE 1.2.1 Complete_phylogeny.nex (1000 posterior trees; Faurby et al. 2018 Ecology 99:2626, built on Upham et al. 2019 / Faurby & Svenning 2015), via stage foss_tree_phylacine",
+      "citation": "Faurby S et al. 2018 PHYLACINE 1.2: the Phylogenetic Atlas of Mammal Macroecology. Ecology 99:2626 (CC0)",
+      "version": "PHYLACINE 1.2.1",
+      "licence": "CC0-1.0 (PHYLACINE 1.2.1)",
+      "posterior_source": "100 of the 1000 posterior trees (seeded draw, includes the MCC tree #692, which is the reference); the Late Quaternary extinct tips are shortened to their extinction age"
+    },
+    {
+      "id": "papilionoidea",
+      "label": "Papilionoidea",
+      "nested_in": "hexapoda",
+      "kind": "extant",
+      "tips": 2245,
+      "share": 0.01742,
+      "crown_median_ma": 101.41,
+      "crown_q025_ma": 101.41,
+      "crown_q975_ma": 101.41,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 1,
+      "samples_used": 1,
+      "source": "Kawahara et al. 2023 Data S24 RevBayes MAP chronogram of Papilionoidea (2,248 tips before duplicate species were dropped)",
+      "citation": "Kawahara AY et al. 2023 Nat Ecol Evol 7:903, doi:10.1038/s41559-023-02041-9",
+      "version": "Data.S24.RevBayes_Papilionoidea_BDS_rates_MAP2.tre",
+      "licence": "no licence stated in the files used (Kawahara et al. 2023 Data S24)",
+      "posterior_source": "one MAP chronogram, no posterior"
+    },
+    {
+      "id": "psocodea",
+      "label": "Psocodea",
+      "nested_in": "hexapoda",
+      "kind": "extant",
+      "tips": 105,
+      "share": 0.00081,
+      "crown_median_ma": 191.16,
+      "crown_q025_ma": 189.93,
+      "crown_q975_ma": 192.39,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 2,
+      "samples_used": 2,
+      "source": "de Moya et al. 2021 MCMCtree posterior-mean time trees, runs 1 and 2 (Zenodo 10.5281/zenodo.4072202, CC0), branch lengths x100 Myr; duplicate WGS / reference-sequence tips dropped",
+      "citation": "de Moya RS, Yoshizawa K, Walden KKO, Sweet AD, Dietrich CH, Johnson KP 2021 Phylogenomics of parasitic and non-parasitic lice. Syst Biol 70:719",
+      "version": "Zenodo 4072202 (data_dryad_files.zip)",
+      "licence": "CC0-1.0 (Zenodo 4072202)",
+      "posterior_source": "the two independent MCMCtree runs (alternating); not a posterior sample proper"
+    },
+    {
+      "id": "spermatophyta",
+      "label": "Spermatophyta",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 74529,
+      "share": 0.57826,
+      "crown_median_ma": 400.79,
+      "crown_q025_ma": 400.79,
+      "crown_q975_ma": 400.79,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 1,
+      "samples_used": 1,
+      "source": "GBOTB.extended.TPL.tre (github.com/megatrees/plant_20221214; Smith & Brown 2018 GBOTB megatree with the V.PhyloMaker extension)",
+      "citation": "Smith SA, Brown JW 2018 Constructing a broadly inclusive seed plant phylogeny. Am J Bot 105:302; Jin Y, Qian H 2019 V.PhyloMaker. Ecography 42:1353",
+      "version": "plant_20221214 (cache/gbotb, downloaded 2026-12-17)",
+      "licence": "no licence stated (GBOTB.extended, github.com/megatrees/plant_20221214)",
+      "posterior_source": "one published chronogram with polytomies, no posterior"
+    },
+    {
+      "id": "squamata",
+      "label": "Squamata",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 9754,
+      "share": 0.07568,
+      "crown_median_ma": 186.52,
+      "crown_q025_ma": 177.44,
+      "crown_q975_ma": 204.6,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 100,
+      "samples_used": 100,
+      "source": "Tonini et al. 2016 Biol Conserv 204:23 squamate tree, 100-tree set (Sphenodon outgroup dropped)",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "version": "TetrapodTraits 1.0.0 PhylogenySets Squamates_100Trees",
+      "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)",
+      "posterior_source": "the source's 100 trees (sample draws without replacement; reference = tree 1)"
+    },
+    {
+      "id": "testudines",
+      "label": "Testudines",
+      "nested_in": "",
+      "kind": "extant",
+      "tips": 357,
+      "share": 0.00277,
+      "crown_median_ma": 178.55,
+      "crown_q025_ma": 169.44,
+      "crown_q975_ma": 189.46,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 100,
+      "samples_used": 100,
+      "source": "VertLife turtles + crocodilians set (Thomson et al. 2021 PNAS 118:e2023719118 for turtles), TetrapodTraits PhylogenySets TurtCrocs_100",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "version": "TetrapodTraits 1.0.0 PhylogenySets",
+      "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)",
+      "posterior_source": "100 trees; the turtle + crocodilian root (the Archelosauria split) is cut off, each crown is grafted whole"
+    },
+    {
+      "id": "trilobita",
+      "label": "Trilobita (Cambrian)",
+      "nested_in": "",
+      "kind": "fossil",
+      "tips": 107,
+      "share": 0.00083,
+      "crown_median_ma": 535.23,
+      "crown_q025_ma": 522,
+      "crown_q975_ma": 541.68,
+      "tips_replaced_by_nested": 0,
+      "samples_available": 6,
+      "samples_used": 6,
+      "source": "Paterson, Edgecombe & Lee 2019 tip-dated Bayesian trees of 107 Cambrian trilobites (stage foss_tree_trilobites_paterson2019), six published consensus analyses",
+      "citation": "Paterson JR, Edgecombe GD, Lee MSY 2019 PNAS 116:4394, doi:10.1073/pnas.1819366116 (Dryad 10.5061/dryad.v7q827k, CC0)",
+      "version": "stage foss_tree_trilobites_paterson2019",
+      "licence": "CC0-1.0 (Dryad v7q827k)",
+      "posterior_source": "the six published consensus trees (epoch clock root 522 Ma and root-free, UCLN, strict, BDSS, SABD) used in turn; reference = epoch clock root 522; they are alternative analyses, not one posterior"
+    }
+  ],
+  "joins": [
+    {
+      "node": 14,
+      "label": "cellular_organisms",
+      "leaves": "actinopterygii|amphibia|araneae|bacteria|crocodylia|dinosauria|foraminifera|hexapoda|mammals|spermatophyta|squamata|testudines|trilobita",
+      "ref_age_ma": 4290,
+      "q025": 3091.714,
+      "median": 3948.507,
+      "q975": 4512.95,
+      "delrisco_ma": 4290,
+      "ttol_ma": 4246.667,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0.05
+    },
+    {
+      "node": 15,
+      "label": "Eukaryota",
+      "leaves": "actinopterygii|amphibia|araneae|crocodylia|dinosauria|foraminifera|hexapoda|mammals|spermatophyta|squamata|testudines|trilobita",
+      "ref_age_ma": 2101,
+      "q025": 1592.698,
+      "median": 2246.515,
+      "q975": 3068.775,
+      "delrisco_ma": 2101,
+      "ttol_ma": 1724.729,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0
+    },
+    {
+      "node": 16,
+      "label": "",
+      "leaves": "foraminifera|spermatophyta",
+      "ref_age_ma": 1250.894,
+      "q025": 996.743,
+      "median": 1323.652,
+      "q975": 1734.782,
+      "delrisco_ma": 440,
+      "ttol_ma": 1724.729,
+      "status": "interpolated",
+      "share_draws_raised": 0
+    },
+    {
+      "node": 17,
+      "label": "",
+      "leaves": "actinopterygii|amphibia|araneae|crocodylia|dinosauria|hexapoda|mammals|squamata|testudines|trilobita",
+      "ref_age_ma": 797,
+      "q025": 604.179,
+      "median": 852.2,
+      "q975": 1164.119,
+      "delrisco_ma": 797,
+      "ttol_ma": 846.999,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0
+    },
+    {
+      "node": 18,
+      "label": "Euteleostomi",
+      "leaves": "actinopterygii|amphibia|crocodylia|dinosauria|mammals|squamata|testudines",
+      "ref_age_ma": 435,
+      "q025": 368.527,
+      "median": 465.128,
+      "q975": 635.372,
+      "delrisco_ma": 435,
+      "ttol_ma": 429.622,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0.07
+    },
+    {
+      "node": 19,
+      "label": "Tetrapoda",
+      "leaves": "amphibia|crocodylia|dinosauria|mammals|squamata|testudines",
+      "ref_age_ma": 361,
+      "q025": 298.647,
+      "median": 379.761,
+      "q975": 562.01,
+      "delrisco_ma": 361,
+      "ttol_ma": 355.742,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0.14
+    },
+    {
+      "node": 20,
+      "label": "Amniota",
+      "leaves": "crocodylia|dinosauria|mammals|squamata|testudines",
+      "ref_age_ma": 325,
+      "q025": 256.212,
+      "median": 339.082,
+      "q975": 561.51,
+      "delrisco_ma": 325,
+      "ttol_ma": 320.524,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0.07
+    },
+    {
+      "node": 21,
+      "label": "Sauria",
+      "leaves": "crocodylia|dinosauria|squamata|testudines",
+      "ref_age_ma": 275,
+      "q025": 255.272,
+      "median": 280.254,
+      "q975": 453.487,
+      "delrisco_ma": 275,
+      "ttol_ma": 277.777,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0.37
+    },
+    {
+      "node": 22,
+      "label": "",
+      "leaves": "crocodylia|dinosauria|testudines",
+      "ref_age_ma": 269,
+      "q025": 254.772,
+      "median": 274.14,
+      "q975": 452.987,
+      "delrisco_ma": 269,
+      "ttol_ma": 252.592,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0.32
+    },
+    {
+      "node": 23,
+      "label": "",
+      "leaves": "crocodylia|dinosauria",
+      "ref_age_ma": 254,
+      "q025": 254.097,
+      "median": 259.166,
+      "q975": 452.487,
+      "delrisco_ma": 254,
+      "ttol_ma": 238.337,
+      "status": "delrisco (TTOL agrees within 25%)",
+      "share_draws_raised": 0.5
+    },
+    {
+      "node": 24,
+      "label": "Arthropoda",
+      "leaves": "araneae|hexapoda|trilobita",
+      "ref_age_ma": 669.667,
+      "q025": 533.548,
+      "median": 716.048,
+      "q975": 978.133,
+      "delrisco_ma": 797,
+      "ttol_ma": 669.667,
+      "status": "ttol_fallback (no Del Risco estimate)",
+      "share_draws_raised": 0.06
+    },
+    {
+      "node": 25,
+      "label": "",
+      "leaves": "araneae|trilobita",
+      "ref_age_ma": 595.834,
+      "q025": 531.524,
+      "median": 625.536,
+      "q975": 755.322,
+      "delrisco_ma": null,
+      "ttol_ma": 358,
+      "status": "interpolated",
+      "share_draws_raised": 0
+    }
+  ],
+  "overview_newick": "(((Spermatophyta__74529_tips:850.11,Cenozoic_planktonic_Foraminifera__macroperforate_morphospecies___339_tips:1181.69):850.11,((((Mammalia___Cetacea__6238_tips:107.16,(((Dinosauria___Aves__10616_tips:4.7,Crocodylia__27_tips:160.89):15,Testudines__357_tips:92.34):6,Squamata__9754_tips:94.41):50):36,Amphibia__7238_tips:42.44):74,Actinopterygii__11638_tips:66.97):362,(Hexapoda__insect_families__butterflies__bees__lice___7748_tips:191.58,(Araneae__164_tips:180.43,Trilobita__Cambrian___107_tips:73.83):73.83):127.33):1304):2189,Bacteria__129_tips:1198.79);",
+  "validation": {
+    "crown_vs_source": {
+      "clades": 18,
+      "max_abs_ratio_dev": 0
+    },
+    "crown_vs_delrisco": {
+      "clades": 10,
+      "median_ratio": 0.958369,
+      "min": 0.898465,
+      "max": 1.343164
+    },
+    "crown_vs_ttol": {
+      "clades": 10,
+      "median_ratio": 1.033857,
+      "min": 0.852103,
+      "max": 1.589546
+    },
+    "join_vs_independent": [
+      {
+        "node": "node 19 Tetrapoda [amphibia,crocodylia,dinosauria,mammals,squamata,testudines]",
+        "metatree_ma": 361,
+        "independent_ma": 342.8,
+        "ratio": 1.053,
+        "estimate": "Tetrapoda: Homo-amphibian split in the Jetz & Pyron 2018 trees (VertLife amphibian set)",
+        "note": "independent range over 100 trees: 330.8-350.0 Ma"
+      },
+      {
+        "node": "node 20 Amniota [crocodylia,dinosauria,mammals,squamata,testudines]",
+        "metatree_ma": 325,
+        "independent_ma": 318,
+        "ratio": 1.022,
+        "estimate": "Amniota: 318 Ma, Benton et al. 2015 (value used by factory/build_webs.R bb_ages)",
+        "note": ""
+      },
+      {
+        "node": "node 21 Sauria [crocodylia,dinosauria,squamata,testudines]",
+        "metatree_ma": 275,
+        "independent_ma": 280.9,
+        "ratio": 0.979,
+        "estimate": "Sauria: Sphenodon outgroup split in the VertLife turtle + crocodilian set (TurtCrocs_100)",
+        "note": "independent range over 100 trees: 273.2-285.9 Ma"
+      },
+      {
+        "node": "node 22  [crocodylia,dinosauria,testudines]",
+        "metatree_ma": 269,
+        "independent_ma": 259,
+        "ratio": 1.039,
+        "estimate": "Archelosauria: turtle-archosaur split in the VertLife turtle + crocodilian set (Gallus outgroup)",
+        "note": "independent range over 100 trees: 242.8-267.8 Ma"
+      },
+      {
+        "node": "node 23  [crocodylia,dinosauria]",
+        "metatree_ma": 254,
+        "independent_ma": 237.1,
+        "ratio": 1.071,
+        "estimate": "Archosauria: Gallus-crocodilian split in the VertLife turtle + crocodilian set",
+        "note": "independent range over 100 trees: 229.0-243.9 Ma"
+      }
+    ],
+    "join_vs_ttol": [
+      {
+        "node": "node 14 cellular_organisms [actinopterygii,amphibia,araneae,bacteria,crocodylia,dinosauria,foraminifera,hexapoda,mammals,spermatophyta,squamata,testudines,trilobita]",
+        "metatree_ma": 4290,
+        "ttol_ma": 4246.7,
+        "ratio": 1.01
+      },
+      {
+        "node": "node 15 Eukaryota [actinopterygii,amphibia,araneae,crocodylia,dinosauria,foraminifera,hexapoda,mammals,spermatophyta,squamata,testudines,trilobita]",
+        "metatree_ma": 2101,
+        "ttol_ma": 1724.7,
+        "ratio": 1.218
+      },
+      {
+        "node": "node 17 [actinopterygii,amphibia,araneae,crocodylia,dinosauria,hexapoda,mammals,squamata,testudines,trilobita]",
+        "metatree_ma": 797,
+        "ttol_ma": 847,
+        "ratio": 0.941
+      },
+      {
+        "node": "node 18 Euteleostomi [actinopterygii,amphibia,crocodylia,dinosauria,mammals,squamata,testudines]",
+        "metatree_ma": 435,
+        "ttol_ma": 429.6,
+        "ratio": 1.013
+      },
+      {
+        "node": "node 19 Tetrapoda [amphibia,crocodylia,dinosauria,mammals,squamata,testudines]",
+        "metatree_ma": 361,
+        "ttol_ma": 355.7,
+        "ratio": 1.015
+      },
+      {
+        "node": "node 20 Amniota [crocodylia,dinosauria,mammals,squamata,testudines]",
+        "metatree_ma": 325,
+        "ttol_ma": 320.5,
+        "ratio": 1.014
+      },
+      {
+        "node": "node 21 Sauria [crocodylia,dinosauria,squamata,testudines]",
+        "metatree_ma": 275,
+        "ttol_ma": 277.8,
+        "ratio": 0.99
+      },
+      {
+        "node": "node 22 [crocodylia,dinosauria,testudines]",
+        "metatree_ma": 269,
+        "ttol_ma": 252.6,
+        "ratio": 1.065
+      },
+      {
+        "node": "node 23 [crocodylia,dinosauria]",
+        "metatree_ma": 254,
+        "ttol_ma": 238.3,
+        "ratio": 1.066
+      },
+      {
+        "node": "node 24 Arthropoda [araneae,hexapoda,trilobita]",
+        "metatree_ma": 669.7,
+        "ttol_ma": 669.7,
+        "ratio": 1
+      }
+    ],
+    "error_model": [
+      {
+        "node_age_ma": "10-50 Ma",
+        "n": 217,
+        "median_ratio_delrisco_over_clade": 1.093,
+        "q025": 0.609,
+        "q975": 2.89
+      },
+      {
+        "node_age_ma": "50-150 Ma",
+        "n": 641,
+        "median_ratio_delrisco_over_clade": 1.045,
+        "q025": 0.715,
+        "q975": 2.302
+      },
+      {
+        "node_age_ma": "150-700 Ma",
+        "n": 198,
+        "median_ratio_delrisco_over_clade": 0.99,
+        "q025": 0.679,
+        "q975": 1.645
+      }
+    ],
+    "integrity": [
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 114.885844,
+        "expected": 114.889421
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 318.554524,
+        "expected": 318.558079
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 180.587974,
+        "expected": 180.59153
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 176.652074,
+        "expected": 176.65563
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 93.110774,
+        "expected": 93.114328
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 217.836444,
+        "expected": 217.84
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 368.023494,
+        "expected": 368.027045
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 400.784104,
+        "expected": 400.787658
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 478.084954,
+        "expected": 478.08851
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 101.401454,
+        "expected": 101.405307
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 119.997254,
+        "expected": 120.000004
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 192.389354,
+        "expected": 192.3942
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 415.401144,
+        "expected": 415.4047
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 3091.210444,
+        "expected": 3091.214001
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 521.996454,
+        "expected": 522.000008
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 249.296444,
+        "expected": 249.3
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 53.113624,
+        "expected": 53.117176
+      },
+      {
+        "item": "crown age parsed from the written reference tree minus the age built",
+        "value": 69.196444,
+        "expected": 69.2
+      },
+      {
+        "item": "tips of the reference tree equal the union of clade-tree tips minus nested replacements (count)",
+        "value": 128884,
+        "expected": 128884
+      },
+      {
+        "item": "max |parsed - built| clade crown age over reference and draws 1, 50, 100 (Ma)",
+        "value": 0.007946,
+        "expected": 0.01
+      },
+      {
+        "item": "reference tree root age (Ma)",
+        "value": 4290.0798,
+        "expected": null
+      }
+    ]
+  },
+  "conflicts": [
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 14 cellular_organisms [actinopterygii|amphibia|araneae|bacteria|crocodylia|dinosauria|foraminifera|hexapoda|mammals|spermatophyta|squamata|testudines|trilobita]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.05
+    },
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 18 Euteleostomi [actinopterygii|amphibia|crocodylia|dinosauria|mammals|squamata|testudines]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.07
+    },
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 19 Tetrapoda [amphibia|crocodylia|dinosauria|mammals|squamata|testudines]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.14
+    },
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 20 Amniota [crocodylia|dinosauria|mammals|squamata|testudines]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.07
+    },
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 21 Sauria [crocodylia|dinosauria|squamata|testudines]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.37
+    },
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 22  [crocodylia|dinosauria|testudines]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.32
+    },
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 23  [crocodylia|dinosauria]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.5
+    },
+    {
+      "type": "join_age_raised_in_draws",
+      "item": "node 24 Arthropoda [araneae|hexapoda|trilobita]",
+      "detail": "after the secondary-calibration error draw, the node was not older than its oldest child clade crown",
+      "resolution": "raised to child crown + 0.5 Myr in those draws",
+      "share_of_draws": 0.06
+    },
+    {
+      "type": "nested_clade_crown_older_than_host_node",
+      "item": "cetacea in mammals",
+      "detail": "cetacea crown median 52.8 Ma [50.1-56.0] vs host join median 53.7 Ma [53.7-57.5]; 87 tips of the host replaced; the host node is dated by the host chronogram",
+      "resolution": "in those draws the child hangs from the lowest host ancestor edge older than its crown (a topology change; uniform age within that edge)",
+      "share_of_draws": 0.32
+    },
+    {
+      "type": "nested_clade_crown_older_than_host_node",
+      "item": "aves in dinosauria",
+      "detail": "aves crown median 110.0 Ma [97.1-135.8] vs host join median 119.3 Ma [115.1-138.5]; 1 tips of the host replaced; the host node is dated by the host chronogram",
+      "resolution": "in those draws the child hangs from the lowest host ancestor edge older than its crown (a topology change; uniform age within that edge)",
+      "share_of_draws": 0.18
+    },
+    {
+      "type": "nested_clade_joined_at_host_node (no conflict)",
+      "item": "papilionoidea in hexapoda",
+      "detail": "papilionoidea crown median 101.4 Ma [101.4-101.4] vs host join median 104.7 Ma [104.7-104.7]; 6 tips of the host replaced; the host node is dated by the host chronogram",
+      "resolution": "none needed",
+      "share_of_draws": 0
+    },
+    {
+      "type": "nested_clade_joined_at_host_node (no conflict)",
+      "item": "anthophila in hexapoda",
+      "detail": "anthophila crown median 117.3 Ma [100.8-131.3] vs host join median 154.2 Ma [154.2-154.2]; 7 tips of the host replaced; the host node is dated by the host chronogram",
+      "resolution": "none needed",
+      "share_of_draws": 0
+    },
+    {
+      "type": "nested_clade_joined_at_host_node (no conflict)",
+      "item": "psocodea in hexapoda",
+      "detail": "psocodea crown median 191.2 Ma [189.9-192.4] vs host join median 416.6 Ma [416.6-416.6]; 49 tips of the host replaced; the host node is dated by the host chronogram",
+      "resolution": "none needed",
+      "share_of_draws": 0
+    }
+  ],
+  "variants": {
+    "tact": {
+      "grafted_tips": 5224,
+      "by_clade": [
+        {
+          "clade": "papilionoidea",
+          "N": 2202
+        },
+        {
+          "clade": "spermatophyta",
+          "N": 2275
+        },
+        {
+          "clade": "aves",
+          "N": 22
+        },
+        {
+          "clade": "mammals",
+          "N": 29
+        },
+        {
+          "clade": "squamata",
+          "N": 16
+        },
+        {
+          "clade": "amphibia",
+          "N": 5
+        },
+        {
+          "clade": "testudines",
+          "N": 3
+        },
+        {
+          "clade": "actinopterygii",
+          "N": 672
+        }
+      ],
+      "draws": 10
+    },
+    "fallback": {
+      "n_groups": 225,
+      "n_taxa": 257505,
+      "n_no": 103927,
+      "n_fam_store": 4296,
+      "n_fam_dr": 2492,
+      "n_fam_fb": 737,
+      "n_tips": 2492,
+      "root": 4290
+    }
+  },
+  "files": [
+    {
+      "file": "clades.csv",
+      "bytes": 11680,
+      "md5": "fcf0e3c71cff0a2ac70aa86960bb2537"
+    },
+    {
+      "file": "conflicts.csv",
+      "bytes": 3548,
+      "md5": "90a899d3642f0b18618c488b8803fab0"
+    },
+    {
+      "file": "draw_join_ages.csv",
+      "bytes": 39169,
+      "md5": "6670ba5219b85e6f5a7485d7417edf7f"
+    },
+    {
+      "file": "draws.csv",
+      "bytes": 48319,
+      "md5": "99604cc7fbdb44a7b5b3de60ebb12535"
+    },
+    {
+      "file": "integrity_check.csv",
+      "bytes": 4337,
+      "md5": "8b21a092849572f4a21d916b644cc42c"
+    },
+    {
+      "file": "join_nodes.csv",
+      "bytes": 3930,
+      "md5": "c192cbc561eb9f35a2a75a663953d390"
+    },
+    {
+      "file": "metatree_posterior_part1of4.tre.gz",
+      "bytes": 46108760,
+      "md5": "738eb23ee92280468910a924ebb34ece"
+    },
+    {
+      "file": "metatree_posterior_part2of4.tre.gz",
+      "bytes": 46108038,
+      "md5": "00640fda9516e9061795966642214967"
+    },
+    {
+      "file": "metatree_posterior_part3of4.tre.gz",
+      "bytes": 46108563,
+      "md5": "66515c2bf10c62095a5dcfd3b05679d2"
+    },
+    {
+      "file": "metatree_posterior_part4of4.tre.gz",
+      "bytes": 46110248,
+      "md5": "5fc16b926db56e07f54478781a419d28"
+    },
+    {
+      "file": "metatree_reference.tre",
+      "bytes": 4747752,
+      "md5": "33b4699a6ae941149921bbbecbe7a67a"
+    },
+    {
+      "file": "metatree_reference.tre.gz",
+      "bytes": 1842407,
+      "md5": "5d1ea78f2a2b3f85beca6adfed2a3275"
+    },
+    {
+      "file": "provenance.json",
+      "bytes": 9761,
+      "md5": "4978cbfb9342c28dada3902d8e96e87e"
+    },
+    {
+      "file": "README.md",
+      "bytes": 15380,
+      "md5": "8f050e31b6c541895b90c2664665f264"
+    },
+    {
+      "file": "superseded_tips.csv",
+      "bytes": 6348,
+      "md5": "488011d9c6e5d9076b42990b9ce085a8"
+    },
+    {
+      "file": "tips.csv.gz",
+      "bytes": 2660139,
+      "md5": "72f1338fb42009cc1ec772db99705ef5"
+    },
+    {
+      "file": "validation.csv",
+      "bytes": 35715,
+      "md5": "9cd2c1db1f0df9dd667d172a625dbdd8"
+    },
+    {
+      "file": "variants/fallback_groups.csv",
+      "bytes": 52247,
+      "md5": "5f9ff07504724b6269cab585730eba98"
+    },
+    {
+      "file": "variants/fallback_tips.csv",
+      "bytes": 108581,
+      "md5": "d2450cf5091c360fbe1b1441344cafc4"
+    },
+    {
+      "file": "variants/metatree_fallback_taxon_tree.tre",
+      "bytes": 50648,
+      "md5": "980db965b98fb22f22441b5437b50eff"
+    },
+    {
+      "file": "variants/README.md",
+      "bytes": 3191,
+      "md5": "4db6a233067a0e0501de909d06f06cb1"
+    },
+    {
+      "file": "variants/tact/grafted_tips.csv",
+      "bytes": 1252328,
+      "md5": "ef7b76eb4d3501a634fc282bd4138085"
+    },
+    {
+      "file": "variants/tact/metatree_tact_posterior_10_draws.tre.gz",
+      "bytes": 19146192,
+      "md5": "75ca9d58ce36c1df3548457cd2382e0b"
+    },
+    {
+      "file": "variants/tact/metatree_tact_reference.tre.gz",
+      "bytes": 1912796,
+      "md5": "a05254a16fc6dd89d66d6f2cd30d24b0"
+    }
+  ]
+}

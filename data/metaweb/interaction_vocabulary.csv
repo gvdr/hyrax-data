@@ -1,0 +1,10 @@
+type,definition
+pollination,"Flower visitor or pollinator of a plant (visitation records included; the source label is kept in interaction_raw)."
+frugivory_seed_dispersal,"Animal eats fruit or disperses seeds of a plant (frugivory, endozoochory, seed dispersal)."
+herbivory,"Consumption of living plant tissue: leaves, sap, roots, seeds (seed predation), larval herbivory, browsing and grazing."
+predation,"Animal eats animal, and generic trophic links of food webs (source label eats / feeding with no split into predation, herbivory, detritivory). type_basis tells the two apart."
+parasitism,"Parasite, parasitoid, hyperparasitoid or pathogen on a host."
+mutualism_other,"Symbioses and mutualisms that are not pollination, frugivory or mycorrhiza (coral and lichen symbionts, gut microbiota, as the source labels them)."
+commensalism,"Commensal association (e.g. oral microbiome members in dental calculus)."
+mycorrhiza,"Mycorrhizal fungus and its plant (arbuscular, ecto- and other types as the source labels them)."
+other,"Anything else (co-occurrence, seed parasitism of an ant-seed mutualism, unmapped labels). type_basis is 'unmapped' for labels not yet classified."

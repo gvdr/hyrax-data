@@ -19,7 +19,7 @@ and two dated trees.
 |---|---|
 | `index.html`, `assets/` | The static site (plain HTML, CSS and JavaScript, with no build step) |
 | `data/index.json` | Every set: metadata, counts, time layers, quality scores, stand-in tree flags |
-| `data/sets/<id>.json` | Taxa, links and reference trees (all sets except the restricted ones) |
+| `data/sets/<id>.json` | Taxa, links and reference trees (every set) |
 | `data/download/<id>.zip` | The full set for download: CSVs, trees, README, licence and citation (same sets) |
 | `data/catalogue.json` | Candidate datasets not yet built (metadata only) |
 | `build/` | The scripts that generate `data/` from the HYRAX store (`export.R`, `quality.R`) |
@@ -29,12 +29,16 @@ and two dated trees.
 - **Data:** each set keeps its source's licence where the source states one.
 - **Sets whose source states no licence:** published as factual data on species interactions and phylogenies,
   re-derived here, with full attribution. They are labelled as such, and no licence is asserted for them.
-- **Metadata-only sets:** sets whose source sets explicit restrictive terms (e.g. non-commercial) are listed with
-  their counts, quality scores and source, so you can get the data from the original authors.
+- **Non-commercial sets:** sets under non-commercial licences (e.g. CC BY-NC) are published with their terms passed
+  through: reuse them for non-commercial work, with attribution.
 - **Removal requests:** if you hold rights in a source and want a set removed, open an issue; requests are honoured.
 - **Citation:** cite the original sources given with each set, as well as this collection.
 - **Code:** the site and build code are under the MIT licence (`LICENSE`).
 
 ## Problems
 
-If you find a wrong link, a misattributed source or a data error, please open an issue.
+If you find a wrong link, a misattributed source or a data error, please open an issue ([report an error](https://github.com/gvdr/hyrax-data/issues/new?template=data-error.yml)).
+
+## Reviewing
+
+Independent review of every set, of the methods and of the assembled products is welcome and credited. See [REVIEWING.md](REVIEWING.md) (what to check, how to spot-check links, how verdicts are recorded) and [`methods/`](methods/) (the grafting review, the rollout table, the same-mask experiment, the quality definitions, the automated checks). Reviews are GitHub issues made with the forms in `.github/ISSUE_TEMPLATE/`; `build/reviews.R` collects them into `build/reviews.json` at release time.

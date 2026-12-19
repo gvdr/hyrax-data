@@ -1,0 +1,245 @@
+name: Review a set
+description: "Record an independent review of one HYRAX set: its data, its trees and its documentation."
+title: "Review: "
+labels: ["review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reviewing. Read [REVIEWING.md](https://github.com/gvdr/hyrax-data/blob/main/REVIEWING.md) first: it says what to check in each file of the set's download and how to spot-check links.
+        The maintainer confirms your review with a verdict label; it then appears with your name on the set page and in the release notes.
+  - type: input
+    id: set_id
+    attributes:
+      label: Set id
+      description: "The id of the set, as in its download (`<id>.zip`) and the address of its page. Do not review several sets in one issue."
+      placeholder: "herb_gaytan2026_europe"
+    validations:
+      required: true
+  - type: input
+    id: zip_reviewed
+    attributes:
+      label: Version reviewed
+      description: "The release, or the date you downloaded the zip."
+    validations:
+      required: true
+  - type: input
+    id: reviewer
+    attributes:
+      label: Reviewer name
+      description: "As you want it published. This and the ORCID iD are shown on the set page."
+    validations:
+      required: true
+  - type: input
+    id: orcid
+    attributes:
+      label: ORCID iD (optional)
+      description: "Optional, 0000-0002-1825-0097 style. Listed beside your name."
+      placeholder: "0000-0000-0000-0000"
+  - type: markdown
+    attributes:
+      value: |
+        ## Checklist
+        Mark each item: **Pass**, **Issue** (say what in the findings box), **Not checked**, or **Not applicable** (the set has no such file). A partial review is welcome; leave what you did not check as Not checked.
+  - type: dropdown
+    id: check_sources
+    attributes:
+      label: "Sources and construction (README.md, dataset.csv)"
+      description: "The sources named in the README are the right ones; what the README says about construction (counts, merges, exclusions) is true of the files."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_links
+    attributes:
+      label: "Source fidelity of links (links.csv, refs.csv)"
+      description: "The spot-checked links match the cited source (counts below). The refs resolve."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_names
+    attributes:
+      label: "Name resolution and synonyms (taxa.csv)"
+      description: "name, resolved and rank are right; synonyms are merged only where they are the same taxon; nothing is lost or wrongly merged."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_placement
+    attributes:
+      label: "Placement on trees (taxa.csv, trees/published/)"
+      description: "Tips, node placements (stem, crown, mrca) and unplaced taxa are right; the tip labels are the taxon."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_standin
+    attributes:
+      label: "Stand-in and derived trees (trees.csv)"
+      description: "A tree that is a stand-in, rescaled, re-dated or built here is flagged; the tree's source and choice describe what it is."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_time
+    attributes:
+      label: "Time layers and ages (layers.csv, age_ma of taxa.csv)"
+      description: "Layer ages and ranges, and the ages of fossil taxa, agree with the source; no link sits in a layer older than its taxa."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_evidence
+    attributes:
+      label: "Evidence types (links.csv)"
+      description: "The evidence column is no stronger than what the source supports (observed, gut contents, literature, expert metaweb, inferred)."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_grafted
+    attributes:
+      label: "Grafted and taxon trees (grafted.csv, graft_review.csv, graft_validation.csv, trees/grafted, trees/scaffold)"
+      description: "Grafted tips are model placements and labelled as such; anchors, methods and validation are sound; the review list is sensible. Not applicable if the set has none."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_collapsed
+    attributes:
+      label: "Genus-collapsed tree (collapse.csv, trees/collapsed)"
+      description: "Collapsed genera are monophyletic in the published tree and carry no taxon of their own; fans have a stated reason. Not applicable if the set has none."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_whichtree
+    attributes:
+      label: "Which-tree advice (WHICH_TREE.md)"
+      description: "The variants, graft fractions and suitability table describe this set correctly."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_licence
+    attributes:
+      label: "Licence and attribution (LICENCE.txt, CITATION.txt, dataset.csv)"
+      description: "The licence recorded is the source's; the LICENCE.txt statement fits it (open, no licence stated, non-commercial); the citation is complete."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: dropdown
+    id: check_repro
+    attributes:
+      label: "Reproducibility (zip and README seed)"
+      description: "The counts and tree files of the zip agree (methods/repro.R or your own check); seeds and software are stated and the grafted tips can be traced."
+      options:
+        - Pass
+        - Issue (explain below)
+        - Not checked
+        - Not applicable
+      default: 2
+    validations:
+      required: true
+  - type: input
+    id: links_checked
+    attributes:
+      label: Links spot-checked (n)
+      description: "How many links you compared with the cited source. Ten is the aim (all of them for a set with fewer)."
+      placeholder: "10"
+    validations:
+      required: true
+  - type: input
+    id: links_mismatched
+    attributes:
+      label: Links that did not match their source (n)
+      description: "How many of those did not match. List them in the findings box."
+      placeholder: "0"
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings
+      description: "One finding per line: the file, the row or taxon, what is wrong, and where in the source you checked (page, table, record). For the spot-checked links, list the ones you checked (a, b, layer) and what you found."
+    validations:
+      required: false
+  - type: textarea
+    id: comments
+    attributes:
+      label: Other comments
+      description: "Anything else a user of the set should know, and any relationship you have to the source (author, curator, user)."
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Overall verdict
+      description: "Accept = no issue that changes a result. Accept with minor issues = wording, small errors that do not change a result. Needs changes = an error that would change a result, a wrong licence or attribution, or a claim the data do not support."
+      options:
+        - Accept
+        - Accept with minor issues
+        - Needs changes
+    validations:
+      required: true
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Agreement
+      options:
+        - label: I have read REVIEWING.md and agree to its code of conduct line. I agree that my name, ORCID iD (if given) and verdict are published on the set page and in the release notes.
+          required: true

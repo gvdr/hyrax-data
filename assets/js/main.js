@@ -1,3 +1,4 @@
+import { loadAssets } from './assets.js';
 import { h, $, $$, fmtInt, fetchJSON } from './util.js';
 import { renderOverview, renderSets } from './overview.js';
 
@@ -75,6 +76,15 @@ async function route() {
       if (token !== routeToken) return;
       document.title = 'Catalogue · HYRAX';
       result = await renderCatalogue(view, app, query);
+    } else if (name === 'metatree') {
+      const { renderMetatree } = await import('./metatree.js');
+      if (token !== routeToken) return;
+      document.title = 'Metatree · HYRAX';
+      result = await renderMetatree(view, app);
+    } else if (name === 'metaweb') {
+      const { renderMetaweb } = await import('./metaweb.js');
+      if (token !== routeToken) return;
+      result = renderMetaweb(view, app, query);
     } else if (name === 'about') {
       const { renderAbout } = await import('./about.js');
       if (token !== routeToken) return;
@@ -101,13 +111,14 @@ async function route() {
 async function boot() {
   try {
     prepare(await fetchJSON('data/index.json'));
+    app.assets = await loadAssets();
   } catch (e) {
     console.error(e);
     errorView('The collection did not load', `data/index.json could not be read (${e.message}). Check your connection and try again.`, () => location.reload());
     return;
   }
   const nRef = app.sets.filter((x) => x.kind === 'tree_resource').length;
-  $('#totals').textContent = `${fmtInt(app.index.n_sets - nRef)} interaction sets · ${fmtInt(nRef)} reference trees · ${fmtInt(app.index.n_open)} with data · ${fmtInt(app.index.n_metadata_only)} metadata-only`;
+  $('#totals').textContent = `${fmtInt(app.index.n_sets - nRef)} interaction sets · ${fmtInt(nRef)} reference trees · ${fmtInt(app.index.n_open)} sets with data${app.index.n_metadata_only ? ` · ${fmtInt(app.index.n_metadata_only)} metadata-only` : ''}`;
   window.addEventListener('hashchange', route);
   route();
 }

@@ -62,11 +62,12 @@ export function renderAbout(root, app, query) {
   section(
     'licences',
     'Data and licences',
-    h('p', null, `Full data (taxa, links, trees and the download) are published for ${fmtInt(idx.n_open)} of the ${fmtInt(idx.n_sets)} sets. Each set page says on what basis. There are three:`),
+    h('p', null, `Full data (taxa, links, trees and the download) are published for ${fmtInt(idx.n_open)} of the ${fmtInt(idx.n_sets)} sets. Each set page says on what basis. ${hasBasis && !nBasis('restricted') ? 'There are three:' : 'They are:'}`),
     h('ul', null,
       h('li', null, h('b', null, 'An open licence. '), `The source licence allows redistribution${hasBasis ? ` (${fmtInt(nBasis('licence'))} sets)` : ''}. The set keeps that licence.`),
+      h('li', null, h('b', null, 'A non-commercial licence. '), `The source licence is CC BY-NC${hasBasis ? ` (${fmtInt(nBasis('licence_nc'))} sets)` : ''}. The data are free to reuse for non-commercial work, with attribution, and the set keeps that licence.`),
       h('li', null, h('b', null, 'Factual data, no licence stated. '), `The source states no licence. The set is redistributed as factual data (who interacts with whom, and where taxa sit in a tree), and the set page and the download carry its citation${hasBasis ? ` (${fmtInt(nBasis('facts_no_licence'))} sets)` : ''}. Cite the source.`),
-      h('li', null, h('b', null, 'Restricted. '), `The source restricts redistribution${hasBasis ? ` (${fmtInt(nBasis('restricted'))} sets)` : ''}. These sets appear with metadata, counts, quality scores, layer names and ages, and a link to the source, and the page says why nothing more is shown.`),
+      !hasBasis || nBasis('restricted') ? h('li', null, h('b', null, 'Restricted. '), `The source restricts redistribution${hasBasis ? ` (${fmtInt(nBasis('restricted'))} sets)` : ''}. These sets appear with metadata, counts, quality scores, layer names and ages, and a link to the source, and the page says why nothing more is shown.`) : null,
     ),
     h('p', { class: 'rule' }, h('b', null, 'Takedown. '), 'Rights-holders who want a set removed can ask through ', h('a', { href: REPO_URL + '/issues', rel: 'noopener', target: '_blank' }, 'an issue in the repository'), '. Requests are honoured. The export script checks the rule with assertions every time it runs, including that no taxon name of a restricted set turns up in a published one.'),
   );
@@ -78,7 +79,7 @@ export function renderAbout(root, app, query) {
     h('ul', null,
       h('li', null, h('b', null, 'Published trees. '), 'The tree and its posterior sample as the authors released them, never replaced or edited. A taxon\u2019s tip in the data table is always a tip of a published tree.'),
       h('li', null, h('b', null, 'Node placement. '), 'A taxon that the source resolved only to a clade (a genus, a family, or a stem or ancestor position) has no tip. It is not given one. The figure draws it as a short fan of dashed, hollow-ended branches hanging from the node where it was placed, so that no position inside the clade is implied. Its row or column in the matrix sits beside that node. Nothing is imputed.'),
-      h('li', null, h('b', null, 'Genus collapse. '), 'Where species are missing from genera that the tree samples, the published tree can be cut at genus: one tip per genus, and the taxa of that genus share it. This is the genus-level convention of rtrees and V.PhyloMaker. Nothing is imputed: every genus tip is the published tree\u2019s own lineage, and each genus is checked for monophyly in the published tree before it is cut. Sets that have this view open on it, and the species tree is the other choice; genus tips are drawn as ordinary solid tips, and their tooltips say they are the published tree cut at its stem.'),
+      h('li', null, h('b', null, 'Genus collapse. '), 'Where species are missing from genera that the tree samples, the published tree can be cut at genus: one tip per genus, and the taxa of that genus share it. This is the genus-level convention of rtrees and V.PhyloMaker. Nothing is imputed: every genus tip is the published tree\u2019s own lineage, and each genus is checked for monophyly in the published tree before it is cut. A set that has a genus-collapsed view opens on it, and the species tree is the other choice. Genus tips are drawn as ordinary solid tips, and their tooltips say they are the published tree cut at its stem.'),
       h('li', null, h('b', null, 'Taxonomic addition. '), 'For modern species missing from genera that the tree samples, the site uses a published pre-imputed set where one exists (BirdTree, Upham et al. 2019 for mammals, the Fish Tree of Life), always beside its sequenced-only version. Otherwise it runs TACT (', DOI('10.1093/sysbio/syz081', 'Chang, Rabosky & Alfaro 2020'), ') with 100 or more seeded samples paired to the posterior samples of the backbone, a crown-capture probability of 0.8 and one taxonomy from a pinned backbone. The result is a separate tree, named like the published one with \u201C_grafted\u201D, and its grafted tips are drawn dashed and lighter. Whole missing genera are not grafted: the set gets a collapsed view instead, and those taxa are drawn at their family.'),
       h('li', null, h('b', null, 'Taxon trees. '), 'Cambrian multi-phylum sets have no phylogeny for most of their taxa. They get a taxon tree built from the Paleobiology Database classification with the paleotree package (', DOI('10.1111/j.2041-210X.2012.00223.x', 'Bapst 2012'), '). It is a classification drawn as a tree, not a phylogeny: node ages are first-appearance bounds, not divergence times, and ranks are not comparable between phyla.'),
       h('li', null, h('b', null, 'Clade grafts. '), 'Where a real tree exists for one clade (the tip-dated trilobite tree of Paterson et al. 2019), it is grafted into the taxon tree in place of that clade\u2019s classification, and the figure keeps its branches solid.'),
@@ -112,6 +113,25 @@ export function renderAbout(root, app, query) {
     ),
     h('p', null, 'A score is withheld unless its key ingredient exists: robustness needs a posterior support value and sampling needs a completeness estimate. Without them the remaining terms are the easy ones, and a single published tree or a single compilation would outscore sets that can really be checked.'),
     h('p', null, h('b', null, 'These are screening scores, not validated quality measures. '), `They mix different evidence across sets and say nothing about whether any ancient interaction is right. Use them to rank and to spot gaps. ${fmtInt(scored.length)} of ${fmtInt(idx.n_sets)} sets have both scores now; the rest are counted on the overview and will be scored as the work extends.`),
+  );
+
+  section(
+    'metaweb',
+    'The metaweb',
+    h('p', null, 'The ', h('a', { href: '#/metaweb' }, 'Metaweb page'), ' puts every link of every set into one table and matches taxa across sets where the name is an exact or synonym match to an accepted GBIF id. It is a union index, not an ecological network and not a set of validated interactions: sampling is uneven, types and times are mixed, and a missing link only means it was not recorded. Names that were fuzzy or above species level are never merged. The page runs its queries in your browser with DuckDB-WASM, which is served from this site and loaded only on that page.'),
+  );
+
+  section(
+    'metatree',
+    'The metatree',
+    h('p', null, 'The ', h('a', { href: '#/metatree' }, 'Metatree page'), ' puts the clade chronograms of the store on one time axis: each clade is a published tree kept as its authors made it, and the joins between clades are dated from other dated trees (a secondary calibration). It is for cross-clade questions, not for divergence-time claims, and nothing in it validates an ancient interaction. The page lists its clades, joins, validation and downloads.'),
+  );
+
+  section(
+    'review',
+    'How sets are reviewed',
+    h('p', null, 'Anyone can review a set. A reviewer checks the set against its source and a checklist, and opens one issue per set from the Review this set button on its page. The maintainer reads the review, confirms it with a verdict label (accept, accept with minor issues, or needs changes) and credits the reviewer by name, with an ORCID where given. Until then a review counts only as pending. Errors in the data can be reported from the Report an error button, and the open ones are counted on the set\u2019s page.'),
+    h('p', null, 'The process is written down in ', h('a', { href: REPO_URL + '/blob/main/REVIEWING.md', rel: 'noopener', target: '_blank' }, 'REVIEWING.md'), ', and the methods are on the ', h('a', { href: 'methods/' }, 'methods page'), '. The overview lists unreviewed sets to start with, and the ', h('a', { href: '#/sets?review=unreviewed' }, 'Sets table'), ' can be filtered by review status.'),
   );
 
   section(

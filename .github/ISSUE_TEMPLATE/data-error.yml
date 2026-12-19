@@ -1,0 +1,53 @@
+name: Report a data error
+description: "A wrong link, name, age, tree placement, licence or attribution in a HYRAX set. A quick report; for a full review use \"Review a set\"."
+title: "Error: "
+labels: ["data-error"]
+body:
+  - type: input
+    id: set_id
+    attributes:
+      label: Set id
+      description: "The id of the set, as in its download (`<id>.zip`) and the address of its page."
+      placeholder: "herb_gaytan2026_europe"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where is the error
+      options:
+        - A link (links.csv)
+        - A taxon name or its resolution (taxa.csv)
+        - A taxon's placement on a tree (taxa.csv, trees/)
+        - A time layer or an age (layers.csv, taxa.csv)
+        - An evidence type (links.csv)
+        - A tree (trees.csv, trees/)
+        - A grafted tip or a taxon tree (grafted.csv, graft_review.csv)
+        - Licence or attribution (LICENCE.txt, CITATION.txt)
+        - The README or WHICH_TREE.md
+        - How the site shows the set
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong
+      description: "The file, the row or the taxon names (for a link: a, b, layer), what it says now and what it should say."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How you know
+      description: "The source: reference or DOI, and the page, table or record. A link to a database record is enough."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "The release, or the date you downloaded the zip."
+  - type: input
+    id: reporter
+    attributes:
+      label: Your name (optional)
+      description: "If you want to be credited in the release notes."

@@ -274,25 +274,6 @@ main:focus {
 }
 
 /* Overview */
-.question {
-  padding: 16px var(--pad) 14px;
-  border-bottom: 1px solid var(--rule);
-  display: flex;
-  gap: 40px;
-  align-items: baseline;
-}
-.question h1 {
-  font-size: 22px;
-  line-height: 1.25;
-  font-weight: 600;
-  max-width: 620px;
-  text-wrap: balance;
-  flex: none;
-}
-.question p {
-  max-width: 640px;
-  color: var(--ink-2);
-}
 .work {
   display: grid;
   grid-template-columns: minmax(360px, 40%) minmax(0, 1fr);
@@ -755,8 +736,7 @@ table.cat th:nth-child(3) { width: 8%; }
 table.cat th:nth-child(4) { width: 12%; }
 table.cat th:nth-child(5) { width: 9%; }
 table.cat th:nth-child(6) { width: 11%; }
-table.cat th:nth-child(7) { width: 9%; }
-table.cat th:nth-child(8) { width: 9%; }
+table.cat th:nth-child(7) { width: 19%; }
 table.cat td.id {
   max-width: none;
   white-space: normal;
@@ -787,8 +767,9 @@ table.cat td.txt {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-table.cat td.built.none {
-  color: var(--ink-3);
+table.cat .built-sets {
+  display: block;
+  overflow-wrap: anywhere;
 }
 .disc {
   width: 22px;
@@ -1468,10 +1449,6 @@ button.lay-chip {
   .set-head {
     grid-template-columns: minmax(0, 1fr);
   }
-  .question {
-    flex-direction: column;
-    gap: 8px;
-  }
 }
 @media (max-width: 900px) {
   table.cat {
@@ -1530,9 +1507,6 @@ button.lay-chip {
   }
   .totals {
     display: none;
-  }
-  .question h1 {
-    font-size: 19px;
   }
   .col-kind,
   .col-taxa,
@@ -1943,29 +1917,35 @@ td.tcover.ref {
   border: 1.5px solid var(--ink);
   flex: none;
 }
-table.sets.full th.col-id { width: 17%; }
-table.sets.full th.col-trees { width: 7.5%; }
-table.sets.full th.col-interaction { width: 9%; }
-table.sets.full th.col-region { width: 9.5%; }
-table.sets.full th.col-taxa { width: 5.5%; }
-table.sets.full th.col-links { width: 6%; }
-table.sets.full th.col-phylo { width: 6.5%; }
-table.sets.full th.col-samp { width: 6.5%; }
-table.sets.full th.col-access { width: 9.5%; }
+table.sets.full th.col-id { width: 15%; }
+table.sets.full th.col-kind { width: 6.5%; }
+table.sets.full th.col-trees { width: 7%; }
+table.sets.full th.col-interaction { width: 8%; }
+table.sets.full th.col-region { width: 8.5%; }
+table.sets.full th.col-taxa { width: 5%; }
+table.sets.full th.col-links { width: 5.5%; }
+table.sets.full th.col-layers { width: 7.5%; }
+table.sets.full th.col-oldest { width: 7.5%; }
+table.sets.full th.col-phylo { width: 6%; }
+table.sets.full th.col-samp { width: 6%; }
+table.sets.full th.col-access { width: 8.5%; }
+table.sets.full th.col-review { width: 9%; }
 @media (max-width: 1180px) {
-  table.sets.full th.col-id { width: 20%; }
-  table.sets.full th.col-kind { width: 8%; }
-  table.sets.full th.col-trees { width: 9%; }
-  table.sets.full th.col-taxa { width: 7%; }
-  table.sets.full th.col-links { width: 8%; }
-  table.sets.full th.col-layers { width: 10%; }
-  table.sets.full th.col-oldest { width: 10%; }
-  table.sets.full th.col-phylo { width: 9%; }
-  table.sets.full th.col-samp { width: 9%; }
+  table.sets.full th.col-id { width: 18%; }
+  table.sets.full th.col-kind { width: 7%; }
+  table.sets.full th.col-trees { width: 8%; }
+  table.sets.full th.col-taxa { width: 6%; }
+  table.sets.full th.col-links { width: 7%; }
+  table.sets.full th.col-layers { width: 9%; }
+  table.sets.full th.col-oldest { width: 9%; }
+  table.sets.full th.col-phylo { width: 8%; }
+  table.sets.full th.col-samp { width: 8%; }
   table.sets.full th.col-access { width: 10%; }
+  table.sets.full th.col-review { width: 10%; }
 }
 @media (max-width: 700px) {
-  .col-trees {
+  .col-trees,
+  .col-review {
     display: none;
   }
 }
@@ -1978,4 +1958,313 @@ table.sets.compact td.id {
 }
 table.sets.compact td {
   padding: 0 6px;
+}
+
+/* Review: actions on the set page, the status flag, the Help review strip */
+.rv-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.rv-line {
+  margin: 0 0 8px;
+}
+.flag.rv {
+  margin-right: 4px;
+}
+.reviewers ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  max-width: 90ch;
+}
+table.sets td.rvcell {
+  font-size: 12.5px;
+}
+.pending.help {
+  border-top: 1px solid var(--rule-2);
+}
+
+/* Metaweb */
+.page.metaweb {
+  padding: 0 var(--pad) 72px;
+}
+.metaweb .page-head {
+  padding-left: 0;
+  padding-right: 0;
+}
+.metaweb .mw-banner {
+  margin-bottom: 18px;
+}
+.metaweb .mw-banner p {
+  margin: 0 0 4px;
+}
+.mw-lic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 4px 0 0;
+}
+.mw-lic .chk {
+  height: auto;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.mw-search {
+  position: relative;
+  max-width: 480px;
+}
+.mw-search .find {
+  width: 100%;
+  height: 36px;
+  font-size: 14px;
+}
+.mw-hits {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--ink);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.mw-hits[hidden] {
+  display: none;
+}
+.mw-hits button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 7px 10px;
+  font: 13px Geist, sans-serif;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mw-hits button:hover,
+.mw-hits button:focus-visible {
+  background: var(--wash);
+}
+.mw-hits .none {
+  padding: 7px 10px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.mw-card {
+  margin-top: 18px;
+}
+.mw-card h2 {
+  font-size: 19px;
+  margin-bottom: 8px;
+}
+.mw-partners {
+  margin-top: 22px;
+}
+.mw-partners h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.mw-filters {
+  margin-bottom: 8px;
+}
+.mw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+table.mw-table td,
+table.mw-table th {
+  vertical-align: top;
+}
+.mw-sql {
+  display: block;
+  width: 100%;
+  max-width: 90ch;
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  padding: 8px 10px;
+  font: 13px/1.5 Geist, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #fff;
+  white-space: pre;
+  resize: vertical;
+}
+.mw-canned {
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.mw-qnote {
+  margin: 0 0 8px;
+}
+.mw-out {
+  margin-top: 8px;
+}
+.mw-dl,
+.mw-how {
+  padding-left: 18px;
+  max-width: 90ch;
+}
+.mw-dl li,
+.mw-how li {
+  margin-bottom: 4px;
+}
+
+/* Metatree */
+.page.metatree {
+  padding: 0 var(--pad) 72px;
+}
+.metatree .page-head {
+  padding-left: 0;
+  padding-right: 0;
+}
+.metatree .mt-banner {
+  margin-bottom: 14px;
+}
+.metatree .mt-banner p {
+  margin: 0 0 4px;
+}
+.mt-facts {
+  max-width: 100ch;
+  color: var(--ink-2);
+  margin: 0 0 4px;
+}
+table.mt-table th,
+table.mt-table td {
+  vertical-align: top;
+}
+table.mt-table tr.nested th {
+  font-weight: 400;
+  padding-left: 22px;
+}
+.mt-nest {
+  color: var(--ink-3);
+}
+.mt-block {
+  display: block;
+}
+.mt-share {
+  min-width: 140px;
+  white-space: nowrap;
+}
+.mt-bar {
+  display: inline-block;
+  height: 10px;
+  max-width: 100px;
+  background: var(--ink);
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.mt-pct {
+  font-variant-numeric: tabular-nums;
+}
+.mt-cite summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.mt-cite span {
+  display: block;
+  max-width: 60ch;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.mt-md5 {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.mt-val {
+  padding-left: 18px;
+  max-width: 100ch;
+}
+.mt-val li {
+  margin-bottom: 8px;
+}
+.mt-svgwrap {
+  min-width: 760px;
+  max-width: 1100px;
+}
+.mt-svg {
+  display: block;
+  font-family: Geist, sans-serif;
+}
+.mt-br {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.mt-grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.mt-lead {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+}
+.mt-join {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.mt-leaf {
+  fill: var(--ink);
+}
+.mt-age,
+.mt-tick,
+.mt-axis {
+  font-size: 11.5px;
+  fill: var(--ink-2);
+}
+.mt-age {
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.mt-lab {
+  font-size: 12.5px;
+  fill: var(--ink);
+}
+.mt-n {
+  fill: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+table.mt-clades {
+  table-layout: fixed;
+  min-width: 980px;
+}
+table.mt-clades th:nth-child(1) { width: 15%; }
+table.mt-clades th:nth-child(2) { width: 7%; }
+table.mt-clades th:nth-child(3) { width: 12%; }
+table.mt-clades th:nth-child(4) { width: 12%; }
+table.mt-clades th:nth-child(5) { width: 9%; }
+table.mt-clades th:nth-child(6) { width: 27%; }
+table.mt-clades th:nth-child(7) { width: 18%; }
+
+.metatree .tbl-scroll {
+  margin: 8px 0 16px;
+}
+.mt-val + .tbl-scroll {
+  margin-top: 4px;
+}
+
+table.plain.mt-clades thead th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+table.mt-clades td {
+  overflow-wrap: anywhere;
+}
+
+.chooser table th:nth-child(5),
+.chooser table td:nth-child(5) {
+  min-width: 220px;
 }

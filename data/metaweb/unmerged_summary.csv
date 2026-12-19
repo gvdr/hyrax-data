@@ -1,0 +1,16 @@
+reason,n_stage_taxa,n_names,n_stages
+molecular_unit,50228,49669,8
+higherrank,14457,13411,99
+fuzzy,5742,5349,89
+none,4200,4012,70
+ambiguous,3659,2905,88
+life_stage,1382,1380,13
+morphotype,235,230,19
+functional_group,178,111,16
+indeterminate,170,162,18
+composite,112,108,22
+non_living,80,67,14
+uncertain_id,79,77,13
+damage_type,50,50,1
+trace_record,37,37,1
+synonym,1,1,1

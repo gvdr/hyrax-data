@@ -70,8 +70,8 @@ export function buildPlot(sets, { navigate }) {
   const key = h(
     'ul',
     { class: 'key' },
-    h('li', null, h('span', { class: 'mk open', 'aria-hidden': 'true' }), 'Solid outline: open'),
-    h('li', null, h('span', { class: 'mk meta', 'aria-hidden': 'true' }), 'Dashed outline: metadata only, the source restricts redistribution'),
+    h('li', null, h('span', { class: 'mk open', 'aria-hidden': 'true' }), sets.some((x) => !x.open) ? 'Solid outline: data published' : 'Data published for every set'),
+    sets.some((x) => !x.open) ? h('li', null, h('span', { class: 'mk meta', 'aria-hidden': 'true' }), 'Dashed outline: metadata only, the source restricts redistribution') : null,
     // Fill: which sides have a tree (rows are side a, columns side b).
     ...['both', 'rows', 'cols', 'none'].map((st) => h('li', null, keySwatch(st), { both: 'Tree on both sides', rows: 'Rows only', cols: 'Columns only', none: 'No tree' }[st])),
     ranged.length ? h('li', null, svg('svg', { class: 'kg-r', width: 14, height: 18, viewBox: '0 0 14 18', 'aria-hidden': 'true' }, svg('line', { x1: 7, y1: 3, x2: 7, y2: 15, class: 'k-ink' }), svg('line', { x1: 7, y1: 3, x2: 7, y2: 15, class: 'k-fill' }), svg('line', { x1: 2, y1: 3, x2: 12, y2: 3, class: 'k-tick' }), svg('line', { x1: 2, y1: 15, x2: 12, y2: 15, class: 'k-tick' })), 'Range: one ingredient missing') : null,

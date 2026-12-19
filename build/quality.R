@@ -281,7 +281,7 @@ score_stage <- function(id) {
   side_info <- function(keys, label) {
     t <- tx[match(keys, tx$taxon), ]; n <- nrow(t); tid <- t$tree_id
     on_standin <- !is.na(tid) & tclass[tid] %in% "standin"
-    list(n = n, tree_ids = unique(na.omit(tid)), flag = sum(flag[match(keys, tx$taxon)]),
+    list(n = n, tree_ids = intersect(unique(na.omit(tid)), trs$tree_id), flag = sum(flag[match(keys, tx$taxon)]),
          pen = sum(on_standin & !flag[match(keys, tx$taxon)]), unplaced = sum(is.na(tid)), label = label,
          grafted = sum(grafted_tip[match(keys, tx$taxon)]))
   }

@@ -2,8 +2,9 @@ import { h, icon, fmtInt, fmtScore, fmtAge } from './util.js';
 import { ageColour, fmtAgeFull } from './ics.js';
 import { register, bindHot, setVisible } from './linked.js';
 import { treeCell, treeChip, treeCover, STATE_RANK } from './treemark.js';
+import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js';
 
-export const FILTER = { kind: '', age: '', open: false, scored: false, q: '', ageEq: null, sort: 'oldest', dir: -1 };
+export const FILTER = { kind: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null, sort: 'oldest', dir: -1 };
 
 const KINDS = ['bipartite', 'foodweb', 'multitime'];
 const AGE_OPTS = [
@@ -40,6 +41,7 @@ export function matches(s) {
   const f = FILTER;
   if (!inKind(s)) return false;
   if (f.age && !ageOk(f.age, s.oldest)) return false;
+  if (f.review && reviewOf(s).status !== f.review) return false;
   if (f.ageEq != null && s.oldest !== f.ageEq) return false;
   if (f.open && !s.open) return false;
   if (f.scored && !s.scored) return false;
@@ -73,6 +75,7 @@ const COLS = {
       h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.id), mode === 'full' ? h('span', { class: 'ttl' }, s.title) : null, h('span', { class: 'sub-sm' }, treeChip(s), ` ${s.kind} · ${fmtInt(s.counts.taxa)} taxa`)),
   },
   kind: { label: 'Kind', get: (s) => s.kind, cell: (s) => h('td', { class: 'kind' }, s.kind) },
+  review: { label: 'Review', get: (s) => STATUS_RANK[reviewOf(s).status], cell: (s) => h('td', { class: 'rvcell' }, STATUS_WORD[reviewOf(s).status]) },
   trees: { label: 'Trees', get: (s) => STATE_RANK[treeCover(s).state], cell: (s) => treeCell(s) },
   interaction: { label: 'Interaction', get: (s) => s.interaction || '', cell: (s) => h('td', { class: 'txt' }, s.interaction || '–') },
   region: { label: 'Region', get: (s) => s.region || '', cell: (s) => h('td', { class: 'txt' }, s.region || '–') },
@@ -85,15 +88,16 @@ const COLS = {
   access: { label: 'Access', get: (s) => (s.open ? 0 : 1), cell: (s, mode) => h('td', { class: 'accc' }, access(s, mode)) },
 };
 
-const SORT_WORDS = { trees: 'trees first', oldest: 'oldest first', id: 'by name', kind: 'by kind', taxa: 'by taxa', links: 'by links', layers: 'by layers', phylo: 'by phylogeny score', samp: 'by sampling score', access: 'open first', interaction: 'by interaction', region: 'by region' };
+const SORT_WORDS = { review: 'by review status', trees: 'trees first', oldest: 'oldest first', id: 'by name', kind: 'by kind', taxa: 'by taxa', links: 'by links', layers: 'by layers', phylo: 'by phylogeny score', samp: 'by sampling score', access: 'open first', interaction: 'by interaction', region: 'by region' };
 
 export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
-  const cols = mode === 'full' ? ['id', 'kind', 'trees', 'interaction', 'region', 'taxa', 'links', 'layers', 'oldest', 'phylo', 'samp', 'access'] : ['id', 'kind', 'trees', 'taxa', 'links', 'layers', 'oldest', 'access'];
+  const cols = mode === 'full' ? ['id', 'kind', 'trees', 'interaction', 'region', 'taxa', 'links', 'layers', 'oldest', 'phylo', 'samp', 'access', 'review'] : ['id', 'kind', 'trees', 'taxa', 'links', 'layers', 'oldest', 'access'];
 
   // Toolbar
   const q = h('input', { type: 'search', placeholder: 'Find by name, region, interaction', 'aria-label': 'Find a set', value: FILTER.q, class: 'find', autocomplete: 'off', spellcheck: 'false' });
   const kind = h('select', { 'aria-label': 'Kind' }, h('option', { value: '' }, 'Interaction sets'), KINDS.map((k) => h('option', { value: k }, k)), h('option', { value: 'tree_resource' }, 'Reference trees'), h('option', { value: 'all' }, 'Everything'));
   const age = h('select', { 'aria-label': 'Age reached by the oldest layer' }, AGE_OPTS.map(([v, l]) => h('option', { value: v }, l)));
+  const review = h('select', { 'aria-label': 'Review status' }, h('option', { value: '' }, 'Any review status'), Object.entries(STATUS_WORD).map(([k, w]) => h('option', { value: k }, w)));
   const open = h('input', { type: 'checkbox' });
   const scored = h('input', { type: 'checkbox' });
   const chip = h('button', { type: 'button', class: 'chip', hidden: true }, '');
@@ -105,6 +109,7 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
     q,
     kind,
     age,
+    review,
     h('label', { class: 'chk' }, open, 'Open only'),
     h('label', { class: 'chk' }, scored, 'Scored only'),
     chip,
@@ -158,7 +163,7 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
   const wrap = h('div', { class: 'tbl-wrap', tabindex: '-1' }, table);
 
   function resetFilters() {
-    Object.assign(FILTER, { kind: '', age: '', open: false, scored: false, q: '', ageEq: null });
+    Object.assign(FILTER, { kind: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null });
     syncInputs();
     update();
   }
@@ -167,6 +172,7 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
     q.value = FILTER.q;
     kind.value = FILTER.kind;
     age.value = FILTER.age;
+    review.value = FILTER.review;
     open.checked = FILTER.open;
     scored.checked = FILTER.scored;
   }
@@ -190,7 +196,7 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
     for (const [id, tr] of rows) tr.hidden = !visible.has(id);
     for (const s of list) body.insertBefore(rows.get(s.id), emptyRow);
     emptyRow.hidden = list.length > 0;
-    const active = FILTER.kind || FILTER.age || FILTER.open || FILTER.scored || FILTER.q || FILTER.ageEq != null;
+    const active = FILTER.kind || FILTER.age || FILTER.review || FILTER.open || FILTER.scored || FILTER.q || FILTER.ageEq != null;
     clear.hidden = !active;
     chip.hidden = FILTER.ageEq == null;
     if (FILTER.ageEq != null) {
@@ -224,6 +230,10 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
     FILTER.ageEq = null;
     update();
   });
+  review.addEventListener('change', () => {
+    FILTER.review = review.value;
+    update();
+  });
   open.addEventListener('change', () => {
     FILTER.open = open.checked;
     update();
@@ -246,6 +256,7 @@ export function filterToQuery() {
   const p = new URLSearchParams();
   if (FILTER.kind) p.set('kind', FILTER.kind);
   if (FILTER.age) p.set('age', FILTER.age);
+  if (FILTER.review) p.set('review', FILTER.review);
   if (FILTER.open) p.set('open', '1');
   if (FILTER.scored) p.set('scored', '1');
   if (FILTER.q) p.set('q', FILTER.q);
@@ -260,7 +271,7 @@ export function filterToQuery() {
 export function filterFromQuery(qs) {
   const p = new URLSearchParams(qs || '');
   if (![...p.keys()].length) return;
-  Object.assign(FILTER, { kind: p.get('kind') || '', age: p.get('age') || '', open: p.get('open') === '1', scored: p.get('scored') === '1', q: p.get('q') || '', ageEq: p.has('at') ? Number(p.get('at')) : null });
+  Object.assign(FILTER, { kind: p.get('kind') || '', age: p.get('age') || '', review: STATUS_WORD[p.get('review')] ? p.get('review') : '', open: p.get('open') === '1', scored: p.get('scored') === '1', q: p.get('q') || '', ageEq: p.has('at') ? Number(p.get('at')) : null });
   if (p.get('sort') && COLS[p.get('sort')]) {
     FILTER.sort = p.get('sort');
     FILTER.dir = p.get('dir') === 'asc' ? 1 : -1;

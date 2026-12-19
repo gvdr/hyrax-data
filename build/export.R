@@ -19,7 +19,6 @@ stopifnot(dir.exists("store/staged"), file.exists("catalogue/catalogue.csv"), di
 
 STAGED <- "store/staged"
 OUT <- "site/data"
-MAX_POSTERIOR <- 25 * 1024^2            # bytes; larger posterior samples are not offered for download
 SCHEMA_VERSION <- 1L
 ZIP_MTIME <- as.POSIXct("2026-01-01 00:00:00", tz = "UTC")
 EVIDENCE_ORDER <- c("observed", "gut_contents", "coprolite", "adna", "pollen_load", "trace", "literature",
@@ -28,11 +27,42 @@ CERTAINTY <- c("high", "medium", "low")
 # Fields a non-open stage may carry in index.json. Nothing else.
 META_FIELDS <- c("id", "catalogue_id", "title", "kind", "interaction", "sides", "region", "time_frame", "licence",
                  "redistribution", "open", "citation", "source_url", "counts", "quality", "layers", "evidence",
-                 "set", "download", "set_bytes", "download_bytes", "stand_in", "tree_provenance", "has_grafted", "tree_variants", "basis", "collapse_summary", "default_variant", "uses_trees", "used_by")
-PUBLISHABLE <- c("open", "unknown")                                # redistribution values whose data are exported
-BASIS <- c(open = "licence", unknown = "facts_no_licence", restricted = "restricted")
+                 "set", "download", "set_bytes", "download_bytes", "stand_in", "tree_provenance", "has_grafted", "tree_variants", "basis", "collapse_summary", "default_variant", "uses_trees", "used_by", "review", "download_host")
+PUBLISHABLE <- c("open", "unknown", "restricted")                  # redistribution values whose data are exported
+BLOCKED <- character()                                             # redistribution values that are withheld (metadata only); a value listed here must not be in PUBLISHABLE.
+                                                                   # Empty since `restricted` (non-commercial terms) is published with its terms; the leak scan below still runs over it.
+# basis of a stage: open -> licence; unknown -> facts_no_licence; restricted -> read from the licence text of dataset.csv: a source that
+# states no licence ("no licence stated") is facts_no_licence, a non-commercial term (CC BY-NC, "non-commercial") is licence_nc; any
+# other restricted text stops the export so that it is classified by hand.
+basis_of <- function(ds) {
+  r <- ds$redistribution; if (r == "open") return("licence"); if (r == "unknown") return("facts_no_licence")
+  stopifnot(r == "restricted"); l <- if (is.na(ds$licence)) "" else ds$licence
+  if (grepl("no licen[cs]e stated", l, ignore.case = TRUE)) "facts_no_licence"
+  else if (grepl("non-?commercial|\\bBY-NC\\b", l, ignore.case = TRUE)) "licence_nc"
+  else stop("restricted stage ", ds$dataset_id, " has a licence text that is neither 'no licence stated' nor non-commercial: ", l) }
+NC_TEXT <- c("HYRAX is a non-commercial research project and redistributes these data under the source's non-commercial terms, with attribution (CITATION.txt).",
+             "The non-commercial terms pass through to anyone reusing the data: do not use or redistribute them commercially.",
+             "Components of the data may carry other licences (for example CC0 or CC BY), but this archive as a whole is NOT offered under an open licence.")
 NO_LICENCE_TEXT <- c("The source states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution.",
                      "Cite the original source. Rights-holders can request removal: https://github.com/gvdr/hyrax-data/issues")
+# Release assets. GitHub Pages is close to its size limit, so bulky downloads are not published on Pages but staged for a GitHub Release:
+# set zips above RELEASE_MIN bytes, the metatree posterior parts and the metaweb CSV/gz downloads. They are written to
+# site/release-assets/<version>/ (git-ignored; the lead uploads them with `gh release create`), listed with size and sha256 in
+# data/assets.json, and every link in index.json points at the release URL. Version: data-YYYYMMDD of the export date, or HYRAX_RELEASE_VERSION.
+RELEASE_MIN <- 20e6
+RELEASE_VERSION <- Sys.getenv("HYRAX_RELEASE_VERSION", format(Sys.Date(), "data-%Y%m%d"))
+RELEASE_BASE <- "https://github.com/gvdr/hyrax-data/releases/download"
+RELEASE_DIR <- file.path("site", "release-assets", RELEASE_VERSION)
+asset_url <- function(name) paste0(RELEASE_BASE, "/", RELEASE_VERSION, "/", name)
+ASSETS <- list()
+sha <- function(f) sub(" .*$", "", system2("sha256sum", shQuote(f), stdout = TRUE))
+stage_asset <- function(from, name, kind, id = NA_character_) {       # stage a file as a release asset (hard link when possible, else copy); `from` stays
+  dir.create(RELEASE_DIR, recursive = TRUE, showWarnings = FALSE); to <- file.path(RELEASE_DIR, name); stopifnot(!name %in% names(ASSETS))
+  if (!suppressWarnings(file.link(from, to))) stopifnot(file.copy(from, to, overwrite = TRUE))
+  ASSETS[[name]] <<- list(kind = kind, id = id, sha256 = sha(to)); asset_url(name)
+}
+move_asset <- function(from, name, kind, id = NA_character_) { u <- stage_asset(from, name, kind, id); unlink(from); u }   # a file of data/ leaves Pages
+METAWEB_RELEASE_RE <- "^(taxa|links|stage_taxa|review|unmatched)(\\.part[0-9]+)?\\.csv(\\.gz)?$"
 # ELEFANT-derived sets: their own redistribution value decides, checked explicitly after writing.
 ELEFANT_DERIVED <- function(ids) ids[grepl("^elefant_", ids)  | ids %in% c("sym_am_fungi_plants_maarjam", "mammals_plants", "birds_plants")]
 
@@ -62,6 +92,14 @@ arr <- function(x) I(x)                                   # force a JSON array e
 
 unlink(OUT, recursive = TRUE)
 dir.create(OUT, recursive = TRUE)
+unlink(RELEASE_DIR, recursive = TRUE)
+
+# ---- reviews (site/build/reviews.R writes reviews.json from the GitHub issues; optional, never required) ---------------------------
+# Every index set carries `review` = {status, open_data_errors, reviews}: its entry of reviews.json as is, else the default
+# (unreviewed, no reviews). Top level: review_counts (sets per status) and methods_reviews. Names in the reviews are untrusted text.
+REVIEWS <- if (file.exists("site/build/reviews.json")) fromJSON("site/build/reviews.json", simplifyVector = FALSE) else NULL
+review_of <- function(id) { r <- REVIEWS$sets[[id]]
+  if (is.null(r)) list(status = "unreviewed", open_data_errors = 0L, reviews = list()) else r[c("status", "open_data_errors", "reviews")] }
 
 # ---- read the store ---------------------------------------------------------------------------------------------
 ids <- sort(list.files(STAGED))
@@ -81,7 +119,7 @@ QUALITY_TXT <- c(support_basis = "support_basis", completeness_basis = "complete
 read_stage <- function(id) {
   d <- file.path(STAGED, id); f <- function(n) file.path(d, n)
   ds <- rd(f("dataset.csv")); stopifnot(nrow(ds) == 1, ds$dataset_id == id)
-  stopifnot(ds$redistribution %in% c("open", "restricted", "unknown"))
+  stopifnot(ds$redistribution %in% c("open", "restricted", "unknown", BLOCKED), !any(BLOCKED %in% PUBLISHABLE))
   gr <- if (file.exists(f("grafted.csv"))) rd(f("grafted.csv")) else NULL
   if (!is.null(gr)) { stopifnot(c("taxon", "tree_id", "tip_label", "method") %in% names(gr), gr$method %in% GRAFT_METHODS,
                                 !anyDuplicated(gr[c("tree_id", "tip_label")])) }
@@ -395,7 +433,7 @@ metadata_entry <- function(st) {
     id = st$id, catalogue_id = ds$catalogue_id, title = ds$title, kind = ds$kind, interaction = ds$interaction,
     sides = list(a = ds$side_a, b = ds$side_b), region = ds$region, time_frame = ds$time_frame,
     licence = ds$licence, redistribution = ds$redistribution, open = ds$redistribution %in% PUBLISHABLE,
-    basis = unname(BASIS[ds$redistribution]),
+    basis = basis_of(ds),
     citation = ds$citation, source_url = ds$source_url,
     counts = list(taxa = nrow(tx), by_side = by_side, placed = sum(placed), tip_placed = sum(tip_placed),
                   links = nrow(lk), pairs = nrow(unique(lk[c("a", "b")])), layers = nrow(lt), trees = nrow(tr),
@@ -485,8 +523,11 @@ tree_entry <- function(st, i) {
   post <- NULL
   if (!is.na(tr$posterior)) {
     bytes <- file.size(if (!is.na(tr$src_posterior)) tr$src_posterior else file.path(st$dir, tr$posterior))
+    # every posterior is a release asset `<set>--<variant>--<tree>.posterior.tre.gz` (it is in no zip); in_download = it can be downloaded
+    aname <- paste0(st$id, "--", variant_of(st)[[tr$tree_id]], "--", tr$tree_id, ".posterior.tre.gz")
+    aurl <- stage_asset(if (!is.na(tr$src_posterior)) tr$src_posterior else file.path(st$dir, tr$posterior), aname, "posterior", st$id)
     post <- list(n_samples = as.integer(tr$n_samples), source = tr$posterior_source, file = tr$posterior,
-                 bytes = bytes, in_download = bytes <= MAX_POSTERIOR)
+                 bytes = bytes, in_download = TRUE, host = "release", url = aurl, sha256 = ASSETS[[aname]]$sha256)
   }
   list(id = tr$tree_id, clade = tr$clade, source = tr$source, choice = tr$choice, newick = nw, tips = arr(tips),
        n_tips = length(tips), root_age_ma = num(tr$root_age_ma), ultrametric = identical(toupper(tr$ultrametric), "TRUE"),
@@ -636,50 +677,54 @@ zip_set <- function(st, meta, trees) {
   synth <- synth[!is.na(synth) & !is.na(names(synth))]
   stopifnot(!any(names(synth) %in% files)); files <- c(files, names(synth))
   srcpath <- function(f) if (f %in% names(synth)) synth[[f]] else file.path(st$dir, f)
-  omitted <- do.call(rbind, lapply(trees, function(t) if (!is.null(t$posterior) && !t$posterior$in_download)
-    data.frame(file = t$posterior$file, mb = round(t$posterior$bytes / 1024^2, 1), n = t$posterior$n_samples,
-               stringsAsFactors = FALSE)))
+  files <- setdiff(files, st$trees$posterior[!is.na(st$trees$posterior)])      # posteriors are release assets, not zip members
   # tree files move to trees/<variant>/ (published, collapsed, grafted, scaffold); trees.csv is rewritten to the new paths
   vr <- variant_of(st); dest <- setNames(files, files)
   for (i in seq_len(nrow(st$trees))) for (col in c("file", "posterior")) {
     p <- st$trees[[col]][i]; if (!is.na(p) && p %in% files) dest[[p]] <- file.path("trees", vr[[st$trees$tree_id[i]]], basename(p)) }
   stopifnot(!anyDuplicated(dest))
-  if (!is.null(omitted)) omitted$file <- unname(dest[omitted$file])
-  files <- setdiff(files, names(dest)[dest %in% omitted$file])
   for (f in files) { dir.create(dirname(file.path(tmp, dest[[f]])), recursive = TRUE, showWarnings = FALSE)
     stopifnot(file.copy(srcpath(f), file.path(tmp, dest[[f]]))) }
   tz <- st$trees; tz$src_file <- NULL; tz$src_posterior <- NULL
   for (col in c("file", "posterior")) { w <- !is.na(tz[[col]]) & tz[[col]] %in% names(dest); tz[[col]][w] <- unname(dest[tz[[col]][w]]) }
+  purl <- setNames(vapply(trees, function(t) if (is.null(t$posterior)) NA_character_ else t$posterior$url, ""), vapply(trees, `[[`, "", "id"))
+  tz$posterior <- ifelse(is.na(tz$posterior), NA_character_, unname(purl[tz$tree_id]))                 # the release URL of the posterior
   tz$variant <- unname(vr[tz$tree_id])
   write.csv(tz, file.path(tmp, "trees.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   for (t in trees) { d <- file.path(tmp, "trees", vr[[t$id]]); dir.create(d, recursive = TRUE, showWarnings = FALSE)
     write.csv(tips_table(st, t), file.path(d, paste0(t$id, ".tips.csv")), row.names = FALSE, na = "", fileEncoding = "UTF-8") }
   if (!is.null(st$collapse$audit)) write.csv(st$collapse$audit, file.path(tmp, "collapse.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   write_text(file.path(tmp, "WHICH_TREE.md"), which_tree_md(st, meta, trees))
+  pt <- Filter(function(t) !is.null(t$posterior), trees)
+  if (length(pt)) write_text(file.path(tmp, "POSTERIORS.md"), paste(c(
+    paste0("# Posterior samples of ", st$id), "",
+    "The posterior samples are too large for the site and are not in this archive. Each is a release asset of the HYRAX data repository: download it from its URL and check the sha256.",
+    "A posterior file is gzip-compressed Newick, one tree per line, in the tip order of the reference tree of its folder (`trees/<variant>/<tree>.tre`).", "",
+    "| file | tree | variant | samples | bytes | sha256 | url |", "|---|---|---|---|---|---|---|",
+    vapply(pt, function(t) paste0("| `", basename(t$posterior$url), "` | ", t$id, " | ", vr[[t$id]], " | ", t$posterior$n_samples, " | ", t$posterior$bytes, " | ", t$posterior$sha256, " | ", t$posterior$url, " |"), "")), collapse = "\n"))
   note <- paste0("\n\n## HYRAX site download\n\nThis archive is the staged HYRAX dataset `", st$id,
                  "` as published on the HYRAX site: the CSV tables, the trees, the stage README above, ",
-                 "`WHICH_TREE.md` (which tree variant to use for which analysis), `LICENCE.txt` and `CITATION.txt`. ",
+                 "`WHICH_TREE.md` (which tree variant to use for which analysis), `POSTERIORS.md` (where the posterior samples are), `LICENCE.txt` and `CITATION.txt`. ",
                  "Trees are sorted into `trees/<variant>/` (`published`, `collapsed`, `grafted`, `scaffold`; only the variants of this set exist): each folder holds the reference tree ",
-                 "`<tree_id>.tre`, its posterior `<tree_id>.posterior.tre.gz` and the per-tip provenance `<tree_id>.tips.csv`; `trees.csv` in this archive names the new paths and a `variant` column. ",
+                 "`<tree_id>.tre` and the per-tip provenance `<tree_id>.tips.csv`; `trees.csv` in this archive names the new paths, a `variant` column and, in `posterior`, the release URL of the posterior. ",
                  "The data are an input for experiments, not evidence for any ancient interaction.\n")
   if (!is.null(st$grafted))
     note <- paste0(note, "\nGrafted and scaffold trees (`grafted.csv`, `graft_review.csv`, `graft_validation.csv`): the published trees are unchanged, a grafted tip is a model-based placement and the scaffold is a taxon tree, not a phylogeny; ",
                    "read `WHICH_TREE.md` before using them.\n")
-  have_post <- sum(vapply(trees, function(t) !is.null(t$posterior) && t$posterior$in_download, TRUE))
-  if (have_post) note <- paste0(note, "\nPosterior samples (`trees/<variant>/*.posterior.tre.gz`, one Newick per line) are included for ",
-                                have_post, " tree(s).\n")
-  if (!is.null(omitted) && nrow(omitted))
-    note <- paste0(note, "\n**Posterior samples left out of this download.** ",
-                   "The HYRAX site is static hosting with no object storage (no S3), so a posterior file is offered only up to 25 MB. ",
-                   "These files are larger and are not in this archive, although `trees.csv` still names them: ",
-                   paste0("`", omitted$file, "` (", omitted$mb, " MB, ", omitted$n, " samples)", collapse = "; "),
-                   ". The reference tree of each is included in `trees/`.\n")
+  if (length(pt)) note <- paste0(note, "\n**Posterior samples are not in this archive.** They are release assets (", length(pt), " file(s)); `POSTERIORS.md` lists each with its URL, size, sha256 and number of samples.\n")
   readme <- file.path(tmp, "README.md")
   base <- if (file.exists(readme)) paste(readLines(readme, warn = FALSE, encoding = "UTF-8"), collapse = "\n") else paste0("# ", ds$title)
   writeLines(c(sub("\n+$", "", base), note), readme, useBytes = TRUE)
-  write_text(file.path(tmp, "LICENCE.txt"), paste(if (identical(ds$redistribution, "unknown")) c(
+  write_text(file.path(tmp, "LICENCE.txt"), paste(if (identical(basis_of(ds), "facts_no_licence")) c(
     paste0("Terms for ", st$id, " (", ds$title, ")"), "",
     NO_LICENCE_TEXT, "",
+    paste0("Source: ", ds$source_url)) else if (identical(basis_of(ds), "licence_nc")) c(
+    paste0("Licence and terms for ", st$id, " (", ds$title, ")"), "",
+    "Terms stated by the source (dataset.csv, verbatim):",
+    paste0("  ", ds$licence), "",
+    "Redistribution status in the HYRAX store: restricted (non-commercial terms).", "",
+    NC_TEXT, "",
+    "Cite the original sources (CITATION.txt, refs.csv) whenever you use these data.", "",
     paste0("Source: ", ds$source_url)) else c(
     paste0("Licence and terms for ", st$id, " (", ds$title, ")"), "",
     paste0("Redistribution status in the HYRAX store: ", ds$redistribution),
@@ -717,12 +762,14 @@ for (id in ids) {
     st$trees <- as.data.frame(rbindlist(list(cbind(st$trees, src_file = NA_character_, src_posterior = NA_character_), cr), fill = TRUE))
   } else st$trees <- cbind(st$trees, src_file = NA_character_, src_posterior = NA_character_)
   meta <- metadata_entry(st)
+  meta$review <- review_of(id)
   meta$set <- NULL; meta$download <- NULL
   if (meta$open) {
     s <- set_json(st, meta)
     write_text(file.path(OUT, "sets", paste0(id, ".json")), s$json)
     meta$download_bytes <- zip_set(st, meta, s$trees)
-    meta$set <- paste0("data/sets/", id, ".json"); meta$download <- paste0("data/download/", id, ".zip")
+    meta$set <- paste0("data/sets/", id, ".json"); meta$download <- paste0("data/download/", id, ".zip"); meta$download_host <- "pages"
+    if (meta$download_bytes > RELEASE_MIN) { meta$download <- move_asset(file.path(OUT, "download", paste0(id, ".zip")), paste0(id, ".zip"), "download", id); meta$download_host <- "release" }
     meta$set_bytes <- file.size(file.path(OUT, "sets", paste0(id, ".json")))
     meta$posterior <- list(trees = sum(vapply(s$trees, function(t) !is.null(t$posterior), TRUE)),
                            in_download = sum(vapply(s$trees, function(t) !is.null(t$posterior) && t$posterior$in_download, TRUE)))
@@ -735,7 +782,7 @@ for (id in RESOURCE_IDS)                 # reverse link of a tree resource: the 
 entries <- unname(entries)
 for (i in seq_along(entries)) {        # stable key order and explicit nulls for the metadata-only stages
   e <- entries[[i]]
-  if (is.null(e$set)) { e$set <- NA; e$download <- NA; e$set_bytes <- NA; e$download_bytes <- NA }
+  if (is.null(e$set)) { e$set <- NA; e$download <- NA; e$set_bytes <- NA; e$download_bytes <- NA; e$download_host <- NA }
   if (is.null(e$quality)) e["quality"] <- list(NULL)
   entries[[i]] <- e
 }
@@ -771,6 +818,11 @@ waiting_class <- function(cid, note) {
   else if (grepl("bot wall|Cloudflare|Wiley|PNAS|Royal Society|Proc R Soc|rspb|10\\.1098", txt, ignore.case = TRUE)) "publisher_wall"
   else if (grepl("host table|host-use table|supplementary table|not in any deposited", txt, ignore.case = TRUE)) "data_not_deposited"
   else "other" }
+# queue_wave: the plan wave (integer) of a candidate that is still todo and planned (action build or tree), else null: a todo row without it is
+# an idea, not queued. skip_reason: the plan note of a skipped candidate, else null.
+plan_row <- match(cat_rows$id, plan$id)
+queue_wave <- ifelse(build_status == "todo" & !is.na(plan_row) & plan$action[plan_row] %in% c("build", "tree"), suppressWarnings(as.integer(plan$wave[plan_row])), NA_integer_)
+skip_reason <- ifelse(build_status == "skipped" & !is.na(plan_row), plan$note[plan_row], NA_character_)
 waiting <- lapply(seq_len(nrow(cat_rows)), function(i) {
   if (build_status[i] != "blocked") return(list(waiting_for = NA_character_, waiting_detail = NA_character_, expected_files = NULL))
   cid <- cat_rows$id[i]; m <- manifest[[cid]]; w <- waiting_class(cid, cat_state[[i]]$note)
@@ -784,29 +836,124 @@ pending <- lapply(setNames(WAITING_FOR, WAITING_FOR), function(w) sum(vapply(wai
 blocked_jobs <- sub("\\.tsv$", "", list.files("queue/state", "\\.tsv$"))
 blocked_jobs <- blocked_jobs[vapply(blocked_jobs, function(j) identical(job_state(j)$status, "blocked"), TRUE)]
 stopifnot(all(blocked_jobs %in% cat_rows$id[build_status == "blocked"]), sum(build_status == "blocked") == length(blocked_jobs))
+# ---- products: the metatree (metatree/out/, built by metatree/build.R; copied verbatim into data/metatree/) ---------------------------------
+# A product is a published artefact that is not a set. Its index entry lists the files with size and md5 (deterministic). The copy is gated
+# on `metatree/check.R` (exit 0), so a half-built folder is never published; *.tmp files are skipped; no file is re-encoded or split (the
+# posterior is already shipped as four gz parts).
+copy_dir <- function(src, dst) {
+  fs <- sort(list.files(src, recursive = TRUE), method = "radix"); fs <- fs[!grepl("\\.tmp(\\.|$)", fs)]
+  for (f in fs) { dir.create(dirname(file.path(dst, f)), recursive = TRUE, showWarnings = FALSE); stopifnot(file.copy(file.path(src, f), file.path(dst, f), overwrite = TRUE)) }
+  fs
+}
+products <- list()
+if (dir.exists("metatree/out")) {
+  stopifnot(file.exists("metatree/check.R"), system2("Rscript", "metatree/check.R", stdout = FALSE, stderr = FALSE) == 0)
+  mt_files <- copy_dir("metatree/out", file.path(OUT, "metatree"))
+  mt_moved <- setNames(character(), character())                  # file -> release URL: the posterior parts
+  for (f in grep("posterior.*\\.tre\\.gz$", mt_files, value = TRUE)) mt_moved[[f]] <- move_asset(file.path(OUT, "metatree", f), paste0("metatree-", gsub("/", "--", f)), "metatree")   # every posterior file, variants included
+  mt_cl <- rd("metatree/out/clades.csv"); mt_dr <- rd("metatree/out/draws.csv"); mt_jn <- rd("metatree/out/join_nodes.csv")
+  products[[1]] <- list(id = "metatree", title = "HYRAX metatree", path = "data/metatree/",
+    label = "assembled from published trees; joins secondary-dated; for cross-clade questions, not for divergence-time claims",
+    counts = list(tips = sum(as.integer(mt_cl$n_tips_in_metatree)), clades = nrow(mt_cl), join_nodes = nrow(mt_jn), draws = length(unique(mt_dr$draw))),
+    licence_basis = "mixed, per clade, see clades.csv",
+    files = lapply(mt_files, function(f) { p <- if (f %in% names(mt_moved)) file.path(RELEASE_DIR, paste0("metatree-", gsub("/", "--", f))) else file.path(OUT, "metatree", f)
+      c(list(path = f, bytes = file.size(p), md5 = unname(tools::md5sum(p))), if (f %in% names(mt_moved)) list(host = "release", url = mt_moved[[f]]) else list(host = "pages")) }))
+}
 index <- list(schema_version = SCHEMA_VERSION, n_sets = length(entries),
               n_open = sum(vapply(entries, `[[`, TRUE, "open")),
               n_metadata_only = sum(!vapply(entries, `[[`, TRUE, "open")),
-              evidence_order = arr(EVIDENCE_ORDER), pending = pending, sets = entries)
+              evidence_order = arr(EVIDENCE_ORDER), pending = pending,
+              review_counts = lapply(as.list(table(factor(vapply(entries, function(e) e$review$status, ""), c("unreviewed", "under_review", "reviewed", "needs_changes")))), as.integer),   # from the sets, so it always adds up (reviews.json may predate new stages)
+              methods_reviews = if (is.null(REVIEWS)) list() else REVIEWS$methods_reviews, products = products, sets = entries)
 write_text(file.path(OUT, "index.json"), jsonify(index))
 
 # ---- catalogue (metadata only) -----------------------------------------------------------------------------------
 cat_out <- list(schema_version = SCHEMA_VERSION, n = nrow(cat_rows),
                 columns = arr(names(cat_rows)),
                 candidates = lapply(seq_len(nrow(cat_rows)), function(i) c(as.list(cat_rows[i, ]), list(staged = staged[[i]], build_status = build_status[i],
-                  waiting_for = waiting[[i]]$waiting_for, waiting_detail = waiting[[i]]$waiting_detail, expected_files = waiting[[i]]$expected_files))))
+                  waiting_for = waiting[[i]]$waiting_for, waiting_detail = waiting[[i]]$waiting_detail, expected_files = waiting[[i]]$expected_files,
+                  queue_wave = queue_wave[i], skip_reason = skip_reason[i]))))
 write_text(file.path(OUT, "catalogue.json"), jsonify(cat_out))
+
+# ---- metaweb tables (built by metaweb/build.R into metaweb/out/; copied byte for byte into data/metaweb/) ---------------------------------
+# Every file of metaweb/out/ except *.tmp. A file above METAWEB_SPLIT bytes is split by row range (csv, csv.gz: the header is repeated in
+# every part, `<name>.partNNN.<ext>`; parquet: duckdb row ranges, `<name>.partNNN.parquet`) so that no file reaches the 100 MB limit.
+# LICENCE.txt: each link row carries the licence_basis of its stage; non-commercial rows keep their terms; see the text below.
+METAWEB_SPLIT <- 90e6; METAWEB_PART <- 60e6
+copy_metaweb <- function(src = "metaweb/out", dst = file.path(OUT, "metaweb"), split_at = METAWEB_SPLIT, part_bytes = METAWEB_PART) {
+  fs <- sort(list.files(src, no.. = TRUE), method = "radix"); fs <- fs[!grepl("\\.tmp$|\\.tmp\\.", fs)]
+  dir.create(dst, recursive = TRUE, showWarnings = FALSE); split <- character()
+  for (f in fs) {
+    from <- file.path(src, f); sz <- file.size(from)
+    if (sz <= split_at) { stopifnot(file.copy(from, file.path(dst, f), overwrite = TRUE)); next }
+    n_parts <- ceiling(sz / part_bytes); ext <- sub("^[^.]*", "", f); stem <- sub("\\..*$", "", f)
+    pn <- function(k) file.path(dst, sprintf("%s.part%03d%s", stem, k, ext))
+    if (grepl("\\.parquet$", f)) {
+      n <- as.numeric(system2("duckdb", c("-no-agent", "-csv", "-noheader", "-c", shQuote(sprintf("select count(*) from '%s'", from))), stdout = TRUE)); per <- ceiling(n / n_parts)
+      for (k in seq_len(n_parts)) system2("duckdb", c("-no-agent", "-c", shQuote(sprintf("copy (select * from '%s' order by file_row_number limit %d offset %d) to '%s' (format parquet)", from, per, (k - 1) * per, pn(k)))), stdout = FALSE)
+    } else {
+      stopifnot(grepl("\\.csv(\\.gz)?$", f)); con <- if (grepl("\\.gz$", f)) gzfile(from, "rt") else file(from, "rt")
+      ln <- readLines(con, encoding = "UTF-8"); close(con); hd <- ln[1]; ln <- ln[-1]; per <- ceiling(length(ln) / n_parts)
+      for (k in seq_len(n_parts)) { i <- ((k - 1) * per + 1):min(k * per, length(ln)); o <- if (grepl("\\.gz$", f)) gzfile(pn(k), "wb") else file(pn(k), "wb")
+        writeLines(c(hd, ln[i]), o, useBytes = TRUE); close(o) }
+    }
+    split <- c(split, f)
+  }
+  if (length(split)) message("metaweb: split into parts (over ", split_at / 1e6, " MB): ", paste(split, collapse = ", "))
+  invisible(split)
+}
+if (dir.exists("metaweb/out")) {
+  # copy only a metaweb that passes its own check; a stale metaweb (stages added since its build) stops the export here
+  stopifnot("metaweb/out is stale or broken: Rscript metaweb/check.R fails; rebuild metaweb (metaweb/build.R) and export again" =
+              file.exists("metaweb/check.R") && system2("Rscript", "metaweb/check.R", stdout = FALSE, stderr = FALSE) == 0)
+  copy_metaweb()
+  for (f in sort(list.files(file.path(OUT, "metaweb")), method = "radix")[grepl(METAWEB_RELEASE_RE, sort(list.files(file.path(OUT, "metaweb")), method = "radix"))])
+    move_asset(file.path(OUT, "metaweb", f), paste0("metaweb-", f), "metaweb")
+  src <- rd("metaweb/out/sources.csv"); nl <- as.integer(src$n_links); nl[is.na(nl)] <- 0L
+  ib <- setNames(vapply(entries, function(e) e$basis, ""), vapply(entries, function(e) e$id, "")); sb <- unname(ib[src$stage_id])   # basis as in index.json
+  tot <- function(b) sum(nl[sb %in% b]); nst <- function(b) sum(sb %in% b & nl > 0)
+  write_text(file.path(OUT, "metaweb", "LICENCE.txt"), paste(c(
+    "Licence and terms for the HYRAX metaweb (data/metaweb/)", "",
+    "The metaweb is an index and a derivative union of the HYRAX stages: a merged taxon table, one table of links (a row per link of a stage,",
+    "with its stage_id and licence_basis) and the per-stage sources. It adds no rights of its own. sources.csv gives the citation, source URL,",
+    "licence text and basis of every stage: cite the stages, whose data you use, whenever you use these tables.", "",
+    "The licence_basis of a link row is the basis of its stage in index.json:", "",
+    sprintf("- licence (%s links of %d stages): the licence of the stage allows redistribution; the licence text is in sources.csv.", format(tot("licence"), big.mark = ","), nst("licence")), "",
+    sprintf("- facts_no_licence (%s links of %d stages): the source states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution. Cite the original source. Rights-holders can request removal: https://github.com/gvdr/hyrax-data/issues", format(tot("facts_no_licence"), big.mark = ","), nst("facts_no_licence")), "",
+    sprintf("- licence_nc (%s links of %d stages): the source allows non-commercial reuse with attribution. HYRAX is a non-commercial research project and redistributes these rows under the source's non-commercial terms (the licence text of each stage is in sources.csv).",
+            format(tot("licence_nc"), big.mark = ","), nst("licence_nc")),
+    "  The non-commercial terms pass through to anyone reusing these rows: do not use or redistribute them commercially. Filter on licence_basis to leave them out.", "",
+    "The tables as a whole are NOT offered under an open licence: each row keeps the terms of its stage, and the strictest basis present governs a use of the whole.",
+    "Cite the original sources (sources.csv) whenever you use these data."), collapse = "\n"))
+}
+
+# ---- hero.json: the hero visualisation (site/build/hero.R reads metatree/out and metaweb/out; deterministic, at most 2 MB) ---------------------------
+if (file.exists("site/build/hero.R")) {
+  stopifnot("site/build/hero.R failed" = system2("Rscript", "site/build/hero.R", stdout = FALSE, stderr = FALSE) == 0)
+  stopifnot(file.exists(file.path(OUT, "hero.json")), file.size(file.path(OUT, "hero.json")) <= 2e6)
+} else message("note: site/build/hero.R not found, no hero.json")
+
+# ---- assets.json: the release assets (file, size, sha256, URL) ---------------------------------------------------------------------------
+an <- sort(as.character(names(ASSETS)), method = "radix")   # assets.json is always written, with assets [] when nothing moved
+assets_json <- list(schema_version = 1L, version = RELEASE_VERSION, base_url = paste0(RELEASE_BASE, "/", RELEASE_VERSION, "/"), n = length(an),
+  total_bytes = sum(file.size(file.path(RELEASE_DIR, an))),
+  assets = lapply(an, function(n) list(file = n, kind = ASSETS[[n]]$kind, id = ASSETS[[n]]$id, size = file.size(file.path(RELEASE_DIR, n)),
+                                       sha256 = ASSETS[[n]]$sha256, url = asset_url(n))))
+write_text(file.path(OUT, "assets.json"), jsonify(assets_json))
 
 # ---- licence assertions: re-read the store, check what was written -----------------------------------------------
 fresh <- vapply(ids, function(id) rd(file.path(STAGED, id, "dataset.csv"))$redistribution, "")
 open_ids <- ids[fresh %in% PUBLISHABLE]
 files <- sort(list.files(OUT, recursive = TRUE), method = "radix")
-stopifnot(length(files) > 0, all(grepl("^(index|catalogue)\\.json$|^sets/[a-z0-9_]+\\.json$|^download/[a-z0-9_]+\\.zip$", files)))
+stopifnot(length(files) > 0, all(grepl("^(index|catalogue|hero)\\.json$|^sets/[a-z0-9_]+\\.json$|^download/[a-z0-9_]+\\.zip$|^assets\\.json$|^metaweb/[A-Za-z0-9_.-]+$|^metatree/([A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$", files)))
+files <- files[!startsWith(files, "metaweb/") & !startsWith(files, "metatree/")]
+mw_files <- sort(list.files(file.path(OUT, "metaweb")), method = "radix"); mt_out <- sort(list.files(file.path(OUT, "metatree"), recursive = TRUE), method = "radix")
 set_ids <- sub("\\.json$", "", basename(grep("^sets/", files, value = TRUE)))
-zip_ids <- sub("\\.zip$", "", basename(grep("^download/", files, value = TRUE)))
+zip_ids <- sort(c(sub("\\.zip$", "", basename(grep("^download/", files, value = TRUE))),
+                  unname(vapply(ASSETS[vapply(ASSETS, function(a) identical(a$kind, "download"), TRUE)], function(a) a$id, ""))), method = "radix")
 # 1. per-set data files exist exactly for the open stages
 stopifnot(identical(set_ids, open_ids), identical(zip_ids, open_ids))
-stopifnot(!any(c(set_ids, zip_ids) %in% ids[!fresh %in% PUBLISHABLE]))
+stopifnot(!any(c(set_ids, zip_ids) %in% ids[fresh %in% BLOCKED]))
 # 2. ELEFANT-derived sets follow their own redistribution value
 ed <- ELEFANT_DERIVED(ids)
 stopifnot(length(ed) >= 6, all((ed %in% set_ids) == (fresh[ed] %in% PUBLISHABLE)), all((ed %in% zip_ids) == (fresh[ed] %in% PUBLISHABLE)))
@@ -815,25 +962,26 @@ chk <- fromJSON(file.path(OUT, "index.json"), simplifyVector = FALSE)
 stopifnot(length(chk$sets) == length(ids), identical(vapply(chk$sets, `[[`, "", "id"), ids))
 for (e in chk$sets) {
   stopifnot(e$redistribution == fresh[[e$id]], identical(e$open, e$redistribution %in% PUBLISHABLE),
-            identical(e$basis, unname(BASIS[[e$redistribution]])))
-  if (e$open) stopifnot(file.exists(file.path("site", e$set)), file.exists(file.path("site", e$download)))
+            identical(e$basis, basis_of(rd(file.path(STAGED, e$id, "dataset.csv")))))
+  if (e$open) stopifnot(file.exists(file.path("site", e$set)), if (identical(e$download_host, "release")) (identical(e$download, asset_url(paste0(e$id, ".zip"))) && file.exists(file.path(RELEASE_DIR, paste0(e$id, ".zip")))) else file.exists(file.path("site", e$download)))
   else stopifnot(is.null(e$set), is.null(e$download), is.null(e$set_bytes), is.null(e$download_bytes),
                  all(names(e) %in% c(META_FIELDS, "posterior")), is.null(e$posterior), !any(c("taxa", "links", "trees") %in% names(e)))
 }
 # 4. zip members belong to the zip's own open id; set files name their own id
 for (id in open_ids) {
-  mem <- system2("unzip", c("-Z1", shQuote(file.path(OUT, "download", paste0(id, ".zip")))), stdout = TRUE)
+  zp <- file.path(OUT, "download", paste0(id, ".zip")); if (!file.exists(zp)) zp <- file.path(RELEASE_DIR, paste0(id, ".zip"))
+  mem <- system2("unzip", c("-Z1", shQuote(zp)), stdout = TRUE)
   stopifnot(length(mem) > 0, startsWith(mem, paste0(id, "/")), !any(grepl("\\.\\./", mem)))
 }
 # 5. leak scan: sample taxon names of every non-open stage; one found in an open stage's set file must also occur in
 #    that open stage's own taxa, trees or layers (a name shared with an open stage is legitimate, anything else is a leak)
-sample_names <- unique(unlist(lapply(ids[!fresh %in% PUBLISHABLE], function(id) {
+sample_names <- unique(unlist(lapply(ids[fresh %in% BLOCKED], function(id) {
   tx <- rd(file.path(STAGED, id, "taxa.csv"))
   n <- sort(unique(c(tx$taxon, tx$name)), method = "radix"); n <- n[nchar(n) >= 8 & !grepl("[^ -~]|[\"\\\\]", n)]
   c(head(n, 4), tail(n, 4))
 })))
 leaks <- character()
-for (id in open_ids) {
+for (id in if (length(sample_names)) open_ids else character()) {
   f <- file.path(OUT, "sets", paste0(id, ".json"))
   js <- readChar(f, file.size(f), useBytes = TRUE)
   hit <- sample_names[vapply(sample_names, grepl, TRUE, x = js, fixed = TRUE, useBytes = TRUE)]
@@ -848,10 +996,11 @@ for (id in open_ids) {
 if (length(leaks)) message("LEAKS: ", paste(leaks, collapse = " | "))
 stopifnot(length(leaks) == 0)
 message(sprintf("licence assertions passed: %d open (sets + downloads), %d metadata-only; leak scan over %d sampled names",
-                length(open_ids), sum(!fresh %in% PUBLISHABLE), length(sample_names)))
+                length(open_ids), sum(fresh %in% BLOCKED), length(sample_names)))
 
 # ---- size report -------------------------------------------------------------------------------------------------
+files <- c(files, file.path("metaweb", mw_files), file.path("metatree", mt_out))
 fs <- file.size(file.path(OUT, files)); o <- order(-fs)
-message(sprintf("data/: %d files, %.1f MB total", length(files), sum(fs) / 1e6))
+message(sprintf("data/: %d files, %.1f MB total (metaweb/: %d files, %.1f MB; metatree/: %d files, %.1f MB)", length(files), sum(fs) / 1e6, length(mw_files), sum(file.size(file.path(OUT, "metaweb", mw_files))) / 1e6, length(mt_out), sum(file.size(file.path(OUT, "metatree", mt_out))) / 1e6))
 message(paste(sprintf("  %8.2f MB  %s", fs[head(o, 10)] / 1e6, files[head(o, 10)]), collapse = "\n"))
 stopifnot(max(fs) < 100e6, sum(fs) < 1e9)

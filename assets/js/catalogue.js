@@ -1,7 +1,7 @@
 import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js';
 import { WAIT_ORDER, WAIT_LABEL } from './waiting.js';
 
-const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', built: false, sort: 'id', dir: 1 };
+const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', sort: 'id', dir: 1 };
 
 function uniq(list, key) {
   return [...new Set(list.map((c) => c[key]).filter(Boolean))].sort();
@@ -13,7 +13,21 @@ function sizeText(c) {
   return [taxa ? taxa + ' taxa' : null, c.n_links ? num(c.n_links) + ' links' : null].filter(Boolean);
 }
 
-const STATUS_WORD = { built: 'built', ready: 'ready to download', assemble: 'needs assembly', blocked: 'blocked', idea: 'idea' };
+// The survey's own assessment of a candidate, kept in the detail as "Assessed as".
+const ASSESSED = { built: 'built', ready: 'ready to download', assemble: 'needs assembly', blocked: 'blocked', idea: 'idea' };
+
+// Where a candidate stands now. The survey assessment (`status`, `feasibility`) says what it looked like before anyone built it,
+// so it never decides the label here: built sets win, then what a blocked candidate waits for, then the queue.
+const NOW = { built: 'Built', waiting: 'Waiting for data', queued: 'Queued', skipped: 'Skipped', idea: 'Idea, not queued' };
+const NOW_ORDER = ['built', 'waiting', 'queued', 'skipped', 'idea'];
+// `queue_wave` is the wave of the build queue a todo candidate sits in (null when it is not in the queue). Data without that field
+// fall back to the survey: an idea there is taken as not queued.
+function nowOf(c, hasWave) {
+  if (c.__staged.length || c.build_status === 'staged') return 'built';
+  if (c.__wait || c.build_status === 'blocked') return 'waiting';
+  if (c.build_status === 'skipped') return 'skipped';
+  return (hasWave ? c.queue_wave != null : c.status !== 'idea') ? 'queued' : 'idea';
+}
 
 export async function renderCatalogue(root, app, query) {
   // `?waiting=any` or `?waiting=<kind>` opens the catalogue on the candidates that wait for data.
@@ -29,17 +43,19 @@ export async function renderCatalogue(root, app, query) {
     }
   }
   const cands = app.catalogue.candidates;
+  const hasWave = cands.some((c) => 'queue_wave' in c);
   for (const c of cands) {
     c.__hay = [c.id, c.system, c.clade_a, c.clade_b, c.interaction, c.region_biome, c.data_source, c.notes].filter(Boolean).join(' ').toLowerCase();
     c.__staged = (c.staged || []).filter(Boolean);
-    c.__wait = c.waiting_for && !c.__staged.length ? (WAIT_ORDER.includes(c.waiting_for) ? c.waiting_for : 'other') : null;
+    c.__wait = c.waiting_for && !c.__staged.length ? (WAIT_ORDER.includes(c.waiting_for) ? c.waiting_for : 'other') : c.build_status === 'blocked' && !c.__staged.length ? 'other' : null;
+    c.__now = nowOf(c, hasWave);
     c.__expected = Array.isArray(c.expected_files) ? c.expected_files.filter(Boolean).join(', ') : c.expected_files;
   }
   const waitCount = (k) => cands.filter((c) => c.__wait && (k === 'any' || c.__wait === k)).length;
 
   const q = h('input', { type: 'search', class: 'find', placeholder: 'Find by name, clade, interaction, source', 'aria-label': 'Find a candidate', value: state.q, autocomplete: 'off', spellcheck: 'false' });
   const sel = (label, key, opts) => {
-    const s = h('select', { 'aria-label': label }, h('option', { value: '' }, label), opts.map((o) => h('option', { value: o }, STATUS_WORD[o] && key === 'status' ? STATUS_WORD[o] : o.replace(/_/g, ' '))));
+    const s = h('select', { 'aria-label': label }, h('option', { value: '' }, label), opts.map((o) => h('option', { value: o }, key === 'status' ? NOW[o] : o.replace(/_/g, ' '))));
     s.value = state[key];
     s.addEventListener('change', () => {
       state[key] = s.value;
@@ -49,12 +65,11 @@ export async function renderCatalogue(root, app, query) {
   };
   const kind = sel('Any kind', 'kind', uniq(cands, 'kind'));
   const time = sel('Any time frame', 'time', uniq(cands, 'time_frame'));
-  const status = sel('Any status', 'status', uniq(cands, 'status'));
+  const status = sel('Any status', 'status', NOW_ORDER.filter((k) => cands.some((c) => c.__now === k)));
   const access = sel('Any data access', 'access', uniq(cands, 'data_access'));
-  const built = h('input', { type: 'checkbox', checked: state.built });
   const count = h('p', { class: 'count', 'aria-live': 'polite' });
   const clear = h('button', { type: 'button', class: 'linkbtn', hidden: true }, 'Clear filters');
-  const bar = h('div', { class: 'filters', role: 'search' }, q, kind, time, status, access, h('label', { class: 'chk' }, built, 'Staged only'), clear, count);
+  const bar = h('div', { class: 'filters', role: 'search' }, q, kind, time, status, access, clear, count);
   // Candidates waiting for their data: one toggle for all, one per kind (Dryad first). The kind is in the label; no colour carries it.
   const waitBtns = new Map();
   const waitBar = waitCount('any')
@@ -80,14 +95,13 @@ export async function renderCatalogue(root, app, query) {
     ['size', 'Size (taxa, links)'],
     ['fossil_interactions', 'Past interactions'],
     ['data_access', 'Data access'],
-    ['status', 'Status at survey'],
-    ['staged', 'Built here'],
+    ['status', 'Status'],
   ];
   const head = h('tr');
   const ths = {};
   for (const [key, label] of COLS) {
     const th = h('th', { scope: 'col', class: key === 'size' ? 'n size' : '' });
-    if (key === 'size' || key === 'staged') th.append(label);
+    if (key === 'size') th.append(label);
     else {
       const b = h('button', { type: 'button', class: 'sortbtn' }, label, h('span', { class: 'arr' }));
       b.addEventListener('click', () => {
@@ -110,9 +124,16 @@ export async function renderCatalogue(root, app, query) {
     const open = { v: false };
     const toggle = h('button', { type: 'button', class: 'disc', 'aria-expanded': 'false', 'aria-label': `Details for ${c.id}` }, icon('plus'));
     const size = sizeText(c);
-    const builtCell = c.__staged.length
-      ? h('td', { class: 'built' }, c.__staged.slice(0, 3).map((id, i) => [i ? ', ' : null, app.byId.has(id) ? h('a', { href: '#/set/' + id }, id) : id]), c.__staged.length > 3 ? ` and ${c.__staged.length - 3} more` : null)
-      : h('td', { class: 'built none' }, 'Not built');
+    const statusCell = () => {
+      if (c.__now === 'built') {
+        const ids = c.__staged;
+        return h('td', { class: 'txt status built' }, h('b', null, NOW.built), ids.length ? h('span', { class: 'sub-inline built-sets' }, ids.slice(0, 3).map((id, i) => [i ? ', ' : null, app.byId.has(id) ? h('a', { href: '#/set/' + id }, id) : id]), ids.length > 3 ? ` and ${ids.length - 3} more` : null) : null);
+      }
+      if (c.__now === 'waiting') return h('td', { class: 'txt status' }, h('span', { class: 'flag ' + (c.__wait === 'dryad_login' ? 't1' : 't2'), title: c.waiting_detail || '' }, WAIT_LABEL[c.__wait || 'other']));
+      if (c.__now === 'skipped') return h('td', { class: 'txt status' }, NOW.skipped, c.skip_reason ? h('span', { class: 'sub-inline built-sets' }, c.skip_reason) : null);
+      if (c.__now === 'queued') return h('td', { class: 'txt status' }, NOW.queued, c.queue_wave != null ? h('span', { class: 'sub-inline built-sets' }, `wave ${c.queue_wave}`) : null);
+      return h('td', { class: 'txt status' }, NOW.idea);
+    };
     const tr = h(
       'tr',
       { class: 'row' },
@@ -122,13 +143,14 @@ export async function renderCatalogue(root, app, query) {
       h('td', { class: 'n size' }, size.length ? size.map((t, i) => h('span', { class: 'sz' }, t)) : '–'),
       h('td', { class: 'txt' }, (c.fossil_interactions || '–').replace(/_/g, ' ')),
       h('td', { class: 'txt' }, (c.data_access || '–').replace(/_/g, ' ')),
-      h('td', { class: 'txt status' }, c.__wait ? h('span', { class: 'flag ' + (c.__wait === 'dryad_login' ? 't1' : 't2'), title: c.waiting_detail || '' }, WAIT_LABEL[c.__wait]) : STATUS_WORD[c.status] || c.status || '–'),
-      builtCell,
+      statusCell(),
     );
     const dl = h(
       'dl',
       { class: 'facts tight' },
       ...[
+        ['Assessed as', c.status ? [ASSESSED[c.status] || c.status, c.feasibility ? `, feasibility ${c.feasibility} of 5` : null] : null],
+        ['Skipped because', c.__now === 'skipped' ? c.skip_reason : null],
         ['Waiting for', c.__wait ? [WAIT_LABEL[c.__wait], c.waiting_detail ? [': ', ...linkify(c.waiting_detail)] : null] : null],
         ['Expected files', c.__wait ? c.__expected : null],
         ['Clade a', c.clade_a],
@@ -143,7 +165,6 @@ export async function renderCatalogue(root, app, query) {
         ['Past interaction source', c.fossil_interaction_source],
         ['Overlap', c.overlap_note],
         ['Notes', c.notes],
-        ['Feasibility (1 to 5)', c.feasibility],
         ['Checked', c.verified ? c.verified.replace(/_/g, ' ') : null],
       ]
         .filter(([, v]) => v)
@@ -171,21 +192,19 @@ export async function renderCatalogue(root, app, query) {
   function ok(c) {
     if (state.kind && c.kind !== state.kind) return false;
     if (state.time && c.time_frame !== state.time) return false;
-    if (state.status && c.status !== state.status) return false;
+    if (state.status && c.__now !== state.status) return false;
     if (state.access && c.data_access !== state.access) return false;
     if (state.waiting && !(c.__wait && (state.waiting === 'any' || c.__wait === state.waiting))) return false;
-    if (state.built && !c.__staged.length) return false;
     if (state.q && !c.__hay.includes(state.q.toLowerCase())) return false;
     return true;
   }
   function sortVal(c) {
-    return state.sort === 'id' ? c.id : c[state.sort] || '';
+    return state.sort === 'id' ? c.id : state.sort === 'status' ? (NOW_ORDER.indexOf(c.__now) + 1) * 10 + (c.__wait ? WAIT_ORDER.indexOf(c.__wait) : 0) : c[state.sort] || '';
   }
   function reset() {
-    Object.assign(state, { q: '', kind: '', time: '', status: '', access: '', waiting: '', built: false });
+    Object.assign(state, { q: '', kind: '', time: '', status: '', access: '', waiting: '' });
     q.value = '';
     kind.value = time.value = status.value = access.value = '';
-    built.checked = false;
     update();
   }
   function update() {
@@ -208,7 +227,7 @@ export async function renderCatalogue(root, app, query) {
       body.insertBefore(details.get(c.id), empty);
     }
     empty.hidden = list.length > 0;
-    const active = state.q || state.kind || state.time || state.status || state.access || state.waiting || state.built;
+    const active = state.q || state.kind || state.time || state.status || state.access || state.waiting;
     for (const [k, b] of waitBtns) b.setAttribute('aria-pressed', String(state.waiting === k));
     clear.hidden = !active;
     count.textContent = `Showing ${list.length} of ${cands.length} candidates`;
@@ -221,10 +240,6 @@ export async function renderCatalogue(root, app, query) {
   }
   q.addEventListener('input', () => {
     state.q = q.value.trim();
-    update();
-  });
-  built.addEventListener('change', () => {
-    state.built = built.checked;
     update();
   });
   clear.addEventListener('click', reset);

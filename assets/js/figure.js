@@ -404,6 +404,12 @@ export function buildModel(set, view, treeChoice) {
   return model;
 }
 
+// A packed ABGR colour mixed 38% toward the slate ground.
+function dimColour(c) {
+  const mix = (v, g) => Math.round(0.62 * v + 0.38 * g);
+  return (255 << 24) | (mix((c >> 16) & 255, 0x33) << 16) | (mix((c >> 8) & 255, 0x27) << 8) | mix(c & 255, 0x1d);
+}
+
 function nameAt(model, axis, pos) {
   const i = axis.taxonAt[pos];
   const b = axis.bandOf(pos);
@@ -420,6 +426,9 @@ export function buildFigure(model, opts = {}) {
   const t = tip();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const visible = new Array(model.layers.length).fill(true);
+  // opts.focusLayers: layer names drawn as larger cells while every other layer is dimmed toward the ground (the worked example on the overview)
+  const focus = new Set(model.treeOnly ? [] : model.layers.map((l, i) => i).filter((i) => (opts.focusLayers || []).includes(model.layers[i].layer)));
+  const drawCol32 = focus.size ? model.col32.map((c, i) => (focus.has(i) ? c : dimColour(c))) : model.col32;
   let full = false; // show the whole depth even when a tree is older than CLIP_MA
 
   const base = h('canvas', { 'aria-hidden': 'true' });
@@ -628,9 +637,11 @@ export function buildFigure(model, opts = {}) {
     buf.fill(0xff33271d);
     const sx = wD / view.cn;
     const sy = hD / view.rn;
-    const { lr, lc, order, col32 } = model;
+    const { lr, lc, order } = model;
+    const col32 = drawCol32;
     const L = model.set.links;
     const MIN = Math.max(2, Math.round(1.5 * dpr));
+    const FMIN = Math.max(6, Math.round(7 * dpr));
     const r0 = view.r0;
     const r1 = view.r0 + view.rn;
     const c0 = view.c0;
@@ -647,13 +658,14 @@ export function buildFigure(model, opts = {}) {
       let y = (r - r0) * sy;
       let w = sx;
       let hh = sy;
-      if (w < MIN) {
-        x -= (MIN - w) / 2;
-        w = MIN;
+      const mn = focus.has(li) ? FMIN : MIN;
+      if (w < mn) {
+        x -= (mn - w) / 2;
+        w = mn;
       }
-      if (hh < MIN) {
-        y -= (MIN - hh) / 2;
-        hh = MIN;
+      if (hh < mn) {
+        y -= (mn - hh) / 2;
+        hh = mn;
       }
       let xi = Math.floor(x);
       let yi = Math.floor(y);
