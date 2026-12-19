@@ -1,18 +1,34 @@
 {
   "schema_version": 1,
   "repo": "gvdr/hyrax-data",
-  "n_issues": 0,
+  "n_issues": 8,
   "counts": {
-    "unreviewed": 112,
-    "under_review": 0,
+    "unreviewed": 120,
+    "under_review": 5,
     "reviewed": 0,
     "needs_changes": 0
   },
   "sets": {
     "birds_plants": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 1,
+          "reviewer": "Giulio Valentino Dalla Riva",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-19",
+          "url": "https://github.com/gvdr/hyrax-data/issues/1",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "elefant_bats": {
       "status": "unreviewed",
@@ -34,12 +50,38 @@
       "open_data_errors": 0,
       "reviews": []
     },
+    "foss_mermithid_amber_2023": {
+      "status": "under_review",
+      "open_data_errors": 0,
+      "reviews": [
+        {
+          "number": 2,
+          "reviewer": "Giulio Valentino Dalla Riva",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-19",
+          "url": "https://github.com/gvdr/hyrax-data/issues/2",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 5
+        }
+      ]
+    },
     "foss_tree_avotrex_sayol2024": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
     },
     "foss_tree_aze_forams": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_canidae_slater2015": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
@@ -59,6 +101,11 @@
       "open_data_errors": 0,
       "reviews": []
     },
+    "foss_tree_crinoids_wright2017": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
     "foss_tree_dinosauria_benson2014": {
       "status": "unreviewed",
       "open_data_errors": 0,
@@ -70,6 +117,21 @@
       "reviews": []
     },
     "foss_tree_phylacine": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_squamates_simoes2018_brownstein2022": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_squamates_simoes2018_pyron2017_con": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "foss_tree_squamates_simoes2018_pyron2017_gea": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
@@ -115,9 +177,25 @@
       "reviews": []
     },
     "globi_birds_plants_frugivory": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 5,
+          "reviewer": "Giulio Valentino Dalla Riva",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-19",
+          "url": "https://github.com/gvdr/hyrax-data/issues/5",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "globi_hummingbirds_neo_moist": {
       "status": "unreviewed",
@@ -139,7 +217,17 @@
       "open_data_errors": 0,
       "reviews": []
     },
+    "globi_tetrapods_foodweb": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
     "globi_tetrapods_nearctic_desert": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "herb_agromyzidae_2023": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
@@ -155,9 +243,25 @@
       "reviews": []
     },
     "herb_gaytan2026_europe": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 3,
+          "reviewer": "Giulio Valentino Dalla Riva",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-19",
+          "url": "https://github.com/gvdr/hyrax-data/issues/3",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "herb_hosts_lepidoptera": {
       "status": "unreviewed",
@@ -200,6 +304,11 @@
       "reviews": []
     },
     "mut_batbase_global": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "mut_fossil_messel_gut_contents": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
@@ -395,9 +504,25 @@
       "reviews": []
     },
     "sym_malavi_avian_haemosporidia_clock1p2": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 4,
+          "reviewer": "Giulio Valentino Dalla Riva",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-19",
+          "url": "https://github.com/gvdr/hyrax-data/issues/4",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 3
+        }
+      ]
     },
     "sym_mammal_gut_microbiota_groussin2017": {
       "status": "unreviewed",
@@ -419,12 +544,22 @@
       "open_data_errors": 0,
       "reviews": []
     },
+    "sym_rhynie_chert_plant_fungus": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
     "sym_rust_hosts_mctaggart2016": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
     },
     "sym_tachinidae_hosts": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "sym_ticks_hosts_amber": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
@@ -509,6 +644,11 @@
       "open_data_errors": 0,
       "reviews": []
     },
+    "web_marine_reptile_gut_contents": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
     "web_marine_six_cirtwill2018": {
       "status": "unreviewed",
       "open_data_errors": 0,
@@ -525,6 +665,11 @@
       "reviews": []
     },
     "web_pleist_megafauna_pires2015": {
+      "status": "unreviewed",
+      "open_data_errors": 0,
+      "reviews": []
+    },
+    "web_pleist_predator_diets_observed": {
       "status": "unreviewed",
       "open_data_errors": 0,
       "reviews": []
@@ -570,6 +715,46 @@
       "reviews": []
     }
   },
-  "methods_reviews": [],
+  "methods_reviews": [
+    {
+      "number": 6,
+      "product": "Quality score definitions (quality-definitions.md)",
+      "reviewer": "Giulio Valentino Dalla Riva",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": "changes",
+      "claimed_verdict": "changes",
+      "confirmed": true,
+      "state": "closed",
+      "date": "2026-12-19",
+      "url": "https://github.com/gvdr/hyrax-data/issues/6"
+    },
+    {
+      "number": 7,
+      "product": "Automated checks (check.R, checks.md)",
+      "reviewer": "Giulio Valentino Dalla Riva",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": "changes",
+      "claimed_verdict": "changes",
+      "confirmed": true,
+      "state": "closed",
+      "date": "2026-12-19",
+      "url": "https://github.com/gvdr/hyrax-data/issues/7"
+    },
+    {
+      "number": 8,
+      "product": "Export contract and licence rule (build/README.md)",
+      "reviewer": "Giulio Valentino Dalla Riva",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": "minor",
+      "claimed_verdict": "minor",
+      "confirmed": true,
+      "state": "closed",
+      "date": "2026-12-19",
+      "url": "https://github.com/gvdr/hyrax-data/issues/8"
+    }
+  ],
   "unmatched": []
 }
