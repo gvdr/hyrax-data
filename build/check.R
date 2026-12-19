@@ -131,8 +131,18 @@ for (s in sets) {
 
   # ---- 1. structure ---------------------------------------------------------------------------------------------
   f <- character()
-  lens <- vapply(T[c("taxon", "name", "side", "age_ma", "tree", "tip", "placement", "graft_tree", "graft_tip", "tip_source", "collapsed_tree", "collapsed_tip")], length, 0L)
+  lens <- vapply(T[c("taxon", "side", "age_ma", "tree", "tip", "placement", "graft_tree", "graft_tip", "tip_source", "collapsed_tree", "collapsed_tip")], length, 0L)
   if (any(lens != nT)) f <- c(f, "taxa arrays differ in length")
+  for (k in c("name", "resolved")) {          # sparse objects {index: value} of the entries that differ from taxon; {} when none differ
+    v <- T[[k]]
+    if (is.character(v) && length(v) == nT && nT > 1L) { if (anyNA(v)) f <- c(f, sprintf("taxa.%s: a full array has NA", k)); next }   # full array (more than half of the entries differ)
+    if (is.null(v) || (is.character(v) && !length(v))) v <- list()
+    if (length(v) && (is.null(names(v)) || !all(vapply(v, function(x) is.character(x) && length(x) == 1L, TRUE)))) { f <- c(f, sprintf("taxa.%s is not an object of strings", k)); next }
+    ix <- suppressWarnings(as.integer(names(v)))
+    if (anyNA(ix) || any(ix < 0 | ix >= nT) || anyDuplicated(ix)) f <- c(f, sprintf("taxa.%s: keys are not distinct indices in 0..%d", k, nT - 1))
+    else if (length(v) && any(vapply(seq_along(v), function(i) identical(as.character(v[[i]]), as.character(T$taxon[ix[i] + 1])), TRUE))) f <- c(f, sprintf("taxa.%s: an entry equals the taxon key", k))
+  }
+  if (!identical(as.integer(d$schema_version), as.integer(idx$schema_version))) f <- c(f, "set schema_version differs from index.json")
   if (nL) {
     la_ <- as.integer(L$a); lb_ <- as.integer(L$b); ll <- as.integer(L$layer)
     if (any(is.na(la_) | la_ < 0 | la_ >= nT) || any(is.na(lb_) | lb_ < 0 | lb_ >= nT)) f <- c(f, "link taxon index out of range")

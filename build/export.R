@@ -19,7 +19,7 @@ stopifnot(dir.exists("store/staged"), file.exists("catalogue/catalogue.csv"), di
 
 STAGED <- "store/staged"
 OUT <- "site/data"
-SCHEMA_VERSION <- 1L
+SCHEMA_VERSION <- 2L          # 2: sets/<id>.json taxa.name and taxa.resolved are sparse objects {index: value} (entries that differ from taxa.taxon), schema_version in set files
 ZIP_MTIME <- as.POSIXct("2026-01-01 00:00:00", tz = "UTC")
 EVIDENCE_ORDER <- c("observed", "gut_contents", "coprolite", "adna", "pollen_load", "trace", "literature",
                     "expert_metaweb", "inferred_model")
@@ -579,7 +579,12 @@ set_json <- function(st, meta) {
   tx <- tx[o, , drop = FALSE]; ti <- ti[o]; tipi <- tipi[o]; gti <- gti[o]; gtipi <- gtipi[o]; src <- src[o]; cti <- cti[o]; ctipi <- ctipi[o]
   idx <- setNames(seq_len(nrow(tx)) - 1L, tx$taxon)
   lt <- layer_table(st)
-  taxa <- list(taxon = arr(tx$taxon), name = arr(tx$name), resolved = arr(tx$resolved), side = arr(tx$side),
+  # name and resolved nearly always equal the taxon key: only the entries that differ are written, as {"<0-based index into taxa>": value}
+  # an NA or empty value means "none / not resolved" and is written explicitly as ""; {} when nothing differs
+  # when more than half the entries differ (names like "<name> [group]") the sparse object would be larger than the array: the full array is written
+  sparse <- function(x) { x[is.na(x)] <- ""; d <- which(x != tx$taxon)
+    if (length(d) > length(x) / 2) arr(x) else if (length(d)) setNames(as.list(x[d]), as.character(d - 1L)) else setNames(list(), character()) }
+  taxa <- list(taxon = arr(tx$taxon), name = sparse(tx$name), resolved = sparse(tx$resolved), side = arr(tx$side),
                rank = arr(tx$rank), status = arr(tx$status), age_ma = arr(num(tx$age_ma)),
                tree = arr(ifelse(is.na(ti), -1L, ti - 1L)), tip = arr(ifelse(is.na(tipi), -1L, tipi - 1L)),
                placement = arr(tx$placement), graft_tree = arr(ifelse(is.na(gti), -1L, gti - 1L)),
@@ -603,7 +608,7 @@ set_json <- function(st, meta) {
   w <- num(lk$weight); if (any(!is.na(w))) links$weight <- arr(w[o])
   if (any(!is.na(lk$site))) { sd <- sort(unique(lk$site)); links$site <- arr(ifelse(is.na(lk$site), -1L, match(lk$site, sd) - 1L)[o]); dict$site <- arr(sd) }
   q <- quality[quality$dataset == st$id, , drop = FALSE]
-  out <- c(meta[c("id", "title", "kind", "interaction", "sides", "licence", "citation", "source_url")],
+  out <- c(list(schema_version = SCHEMA_VERSION), meta[c("id", "title", "kind", "interaction", "sides", "licence", "citation", "source_url")],
            list(layers = lapply(seq_len(nrow(lt)), function(i)
                   list(layer = lt$layer[i], age_ma = lt$age_ma[i], age_min_ma = lt$age_min_ma[i],
                        age_max_ma = lt$age_max_ma[i], description = lt$description[i])),

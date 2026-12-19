@@ -20,6 +20,17 @@ function packColour(hex) {
 }
 
 /**
+ * `taxa.name` and `taxa.resolved` (set files, schema 2) are objects {"<taxon index>": string} holding only the taxa where the value differs from
+ * `taxon`; "" is stored for a taxon with no name or not resolved. A taxon with no key has the value of `taxon`. Schema 1 files hold the whole
+ * array; it is read the same way ("" or null is none).
+ */
+export function taxaCol(T, col, i) {
+  const c = T[col];
+  if (Array.isArray(c)) return c[i] == null || c[i] === '' ? null : c[i];
+  return c && Object.hasOwn(c, i) ? c[i] : T.taxon[i];
+}
+
+/**
  * Build the data model: axes with tip order, link positions, colours.
  * view: { variant, trees } as from treeVariants() (the published trees when absent). For a set without links,
  * treeChoice picks one tree of the view.
@@ -415,7 +426,7 @@ function nameAt(model, axis, pos) {
   const b = axis.bandOf(pos);
   // a collapsed genus tip is named by its genus, not by the one taxon the row happens to hold
   if (i >= 0 && b && b.members[pos - b.start] > 0 && b.labels[pos - b.start]) return b.labels[pos - b.start];
-  if (i >= 0) return model.T.name[i] || model.T.taxon[i];
+  if (i >= 0) return taxaCol(model.T, 'name', i) || model.T.taxon[i];
   if (b) return b.labels[pos - b.start] ?? '';
   return '';
 }
@@ -1052,7 +1063,8 @@ export function buildFigure(model, opts = {}) {
       out.push(h('div', { class: 'tn' }, role ? h('span', { class: 'role' }, role + ' ') : null, h('b', null, nameAt(model, axis, pos))));
       const bits = [];
       if (!(b && b.members[pos - b.start] > 0)) {
-        if (T.resolved[i] && T.resolved[i] !== T.name[i]) bits.push('as ' + T.resolved[i]);
+        const as = taxaCol(T, 'resolved', i);
+        if (as && as !== taxaCol(T, 'name', i)) bits.push('as ' + as);
         if (T.rank[i]) bits.push(T.rank[i]);
         if (T.status[i]) bits.push(T.status[i] + (T.age_ma[i] ? ' ' + fmtAge(T.age_ma[i]) : ''));
       }
