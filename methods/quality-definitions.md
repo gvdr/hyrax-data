@@ -37,8 +37,17 @@ link_completeness       Chao1 completeness L_obs / (L_obs + f1^2 / (2 f2)) (f1 (
 row_/col_singleton_share share of linked row (col) taxa with exactly one link.
 effort_degree_rho       Spearman correlation between a row taxon's degree and its number of distinct references (all
                         refs, as in the old script); NA without `refs`.
-phylo_score             mean of the available terms {mean of row/col support, 1 - mean of row/col (surrogate + penalty)};
-                        NA unless a support value exists (partial scores are withheld, as before).
+phylo_score             RULE min_of_sides (changed after review #6 of gvdr/hyrax-data; the old rule averaged the sides, so a
+                        well-supported side hid a side made of stand-ins). Per side: side = mean(support, 1 - surrogate),
+                        surrogate = min(1, share + penalty); a food web has one side (support pooled, surrogate = mean of row
+                        and col). Headline phylo_score = min(side_a, side_b) for two-sided sets. NA, with a withheld_reason,
+                        when a side has no tree or a surrogate share >= .999; a side whose support is missing is a RANGE
+                        (support 0..1), and then phylo_score is NA and the headline is the range
+                        phylo_lo = min(lo of sides) .. phylo_hi = min(hi of sides). Scaffold trees (listed in grafted.csv, or
+                        matching the stand-in regex: scaffold, taxon tree, taxonomy scaffold, not a phylogeny) are never
+                        scored as support.
+phylo_side_a, phylo_side_b, phylo_rule   the point value of each side (NA for a range or withheld side; food webs and tree
+                        resources fill side a only) and the rule name, "min_of_sides".
 sampling_score          mean of the available terms {link completeness, 1 - mean singleton share, 1 - max(0, rho)};
                         NA unless link completeness exists. tree_resource stages (no links) get phylo_score only.
 
@@ -46,8 +55,9 @@ sampling_score          mean of the available terms {link completeness, 1 - mean
 phylo_score / sampling_score keep the definitions above: NA when the key ingredient is missing, and they are NEVER filled by
 anything below, so the headline numbers stay comparable with the original definition.
 phylo_lo, phylo_hi, sampling_lo, sampling_hi   bounds of each score when its ingredient is missing: the missing term (the
-    support term of the phylo score, the link-completeness term of the sampling score) is set to 0 and to 1 in the same mean
-    formula as the score itself. When the score exists, lo = hi = score. tree_resource stages: sampling bounds are NA.
+    support term of a side, the link-completeness term of the sampling score) is set to 0 and to 1 in the same mean
+    formula as the score itself; the phylo bounds are then combined by min over the sides. NA when the phylo score is
+    withheld (no tree / all-surrogate side). When the score exists, lo = hi = score. tree_resource stages: sampling bounds are NA.
 phylo_support_kind  posterior (support from a posterior / bootstrap, the phylo_score is defined) | alternative_trees (no
     posterior, but the weak support below exists, phylo_score_weak is defined) | none.
 completeness_kind   incidence (link completeness from counts, sampling_score is defined) | refs_proxy (no counts, but the

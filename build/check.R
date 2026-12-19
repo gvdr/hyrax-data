@@ -15,7 +15,16 @@ OUT <- "site/build/check-report.csv"
 WARN_PCT <- 0.005; FAIL_PCT <- 0.05       # calendar error, relative to max(age_ma, AGE_FLOOR)
 AGE_FLOOR <- 0.1                          # Ma: also the line between extant-like and fossil taxa
 STAND_IN_RE <- c("UPGMA", "STAND-IN|built here", "rescaled to Myr|Not an authors' dated tree", "Del Risco",
-                 "extant[- ]only|MCC[- ]only", "re-dated|dated with ape::chronos", "read from the drawing|vector PDF", "secondary calibrations")  # export.R STANDIN_REASONS
+                 "extant[- ]only|MCC[- ]only", "re-dated|dated with ape::chronos", "read from the drawing|vector PDF", "secondary calibrations",
+                 "(?i)scaffold|taxon tree|taxonomy scaffold|not a phylogeny")  # export.R STANDIN_REASONS
+NO_LICENCE_RE <- "(?i)\\bno (data |open )?licen[cs]e|licen[cs]e (is )?(not stated|unknown)|not stated|\\bunknown\\b|without a (stated )?licen|all rights reserved"   # export.R NO_LICENCE_RE: a component states no licence
+STATED_LICENCE_RE <- "(?i)\\bCC0|\\bCC[ -]BY|\\bGPL|\\bMIT\\b|\\bBSD|public domain|open access|\\bODbL|\\bCC-?BY"
+IMAP <- read.csv("metaweb/interaction_map.csv", colClasses = "character", na.strings = "")
+imap_type <- function(stage, raw) {   # stage-specific row first, then the generic row; NA when the raw value has no row
+  sp <- IMAP[!is.na(IMAP$stage_id), ]; ge <- IMAP[is.na(IMAP$stage_id), ]
+  i <- match(paste(stage, raw), paste(sp$stage_id, sp$interaction_raw)); j <- match(raw, ge$interaction_raw)
+  ifelse(!is.na(i), sp$type[i], ge$type[j])
+}
 
 rows <- list()
 add <- function(set, check, level, detail = "") {
@@ -60,7 +69,7 @@ for (s in sets) {
     f <- character(); w <- character()
     unit <- c("phylo_score", "sampling_score", "row_tree_support", "col_tree_support", "row_surrogate_share",
               "col_surrogate_share", "link_completeness", "row_singleton_share", "col_singleton_share",
-              "row_tree_penalty", "col_tree_penalty", "phylo_lo", "phylo_hi", "sampling_lo", "sampling_hi", "phylo_score_weak",
+              "row_tree_penalty", "col_tree_penalty", "phylo_lo", "phylo_hi", "phylo_side_a", "phylo_side_b", "sampling_lo", "sampling_hi", "phylo_score_weak",
               "sampling_score_weak", "row_alt_support", "col_alt_support")
     for (k in unit) { v <- num1(q[[k]]); if (!is.na(v) && (v < 0 || v > 1)) f <- c(f, sprintf("%s=%s outside [0,1]", k, v)) }
     for (k in c("phylo_score", "sampling_score")) if (is.na(num1(q[[k]]))) w <- c(w, paste(k, "missing (set is unscored)"))
@@ -77,16 +86,19 @@ for (s in sets) {
     if (file.exists(fzip)) f <- c(f, "metadata-only set has a zip")
     if (!is.null(s$set) || !is.null(s$download)) f <- c(f, "metadata-only set points at a file")
   }
-  want_basis <- switch(as.character(s$redistribution), open = "licence", unknown = "facts_no_licence", restricted = c("facts_no_licence", "licence_nc"), "none")
+  nolic <- isTRUE(grepl(NO_LICENCE_RE, s$licence, perl = TRUE)); mixed <- nolic && isTRUE(grepl(STATED_LICENCE_RE, s$licence, perl = TRUE))
+  want_basis <- switch(as.character(s$redistribution), open = if (nolic) "none" else "licence", unknown = "facts_no_licence", restricted = c("facts_no_licence", "licence_nc"), "none")   # licence rule: one component without a stated licence makes the set facts_no_licence
   fixed_basis <- c(pieridae = "facts_no_licence", pacific_fish = "licence_nc", web_barents_planque2014 = "licence_nc")   # owner's decisions
   if (!isTRUE(s$basis %in% c("licence", "facts_no_licence", "licence_nc")) || !isTRUE(s$open) || !s$basis %in% want_basis ||
       (id %in% names(fixed_basis) && !identical(s$basis, fixed_basis[[id]])))
     f <- c(f, paste("basis", paste(s$basis, collapse = ""), "missing or inconsistent with redistribution", s$redistribution, "/ open", s$open))
   if (identical(s$basis, "facts_no_licence") && file.exists(fzip)) {   # no licence may be asserted for a set whose source states none
     lt <- paste(zip_text(fzip, file.path(id, "LICENCE.txt")), collapse = "\n")
-    if (!grepl("The source states no licence.", lt, fixed = TRUE) || !grepl("https://github.com/gvdr/hyrax-data/issues", lt, fixed = TRUE))
+    stmt <- if (mixed) "One or more component sources state no licence (see component terms above)." else "The source states no licence."
+    if (!grepl(stmt, lt, fixed = TRUE) || !grepl("https://github.com/gvdr/hyrax-data/issues", lt, fixed = TRUE))
       f <- c(f, "LICENCE.txt of a no-licence set lacks the no-licence statement or the removal contact")
-    if (grepl("CC[ -]BY|CC0|Creative Commons|licensed under", lt, ignore.case = FALSE)) f <- c(f, "LICENCE.txt of a no-licence set asserts a licence")
+    if (mixed && !grepl(s$licence, lt, fixed = TRUE)) f <- c(f, "LICENCE.txt of a mixed set does not quote the component terms")
+    if (!mixed && grepl("CC[ -]BY|CC0|Creative Commons|licensed under", lt, ignore.case = FALSE)) f <- c(f, "LICENCE.txt of a no-licence set asserts a licence")
   }
   if (identical(s$basis, "licence_nc") && file.exists(fzip)) {   # non-commercial terms must pass through; nothing may offer the whole set under an open licence
     lt <- paste(zip_text(fzip, file.path(id, "LICENCE.txt")), collapse = "\n")
@@ -148,7 +160,8 @@ for (s in sets) {
     if (any(is.na(la_) | la_ < 0 | la_ >= nT) || any(is.na(lb_) | lb_ < 0 | lb_ >= nT)) f <- c(f, "link taxon index out of range")
     if (any(is.na(ll) | ll < 0 | ll >= length(d$dict$layer))) f <- c(f, "link layer index out of range of dict.layer")
     else if (!all(d$dict$layer %in% lnames)) f <- c(f, "dict.layer names a layer not in layers")
-    for (k in c("evidence", "interaction")) {
+    for (k in c("evidence", "interaction", "interaction_type")) {
+      if (is.null(L[[k]])) { f <- c(f, sprintf("links lack %s", k)); next }
       v <- as.integer(L[[k]]); if (any(is.na(v) | v < 0 | v >= length(d$dict[[k]]))) f <- c(f, sprintf("link %s index out of range", k))
     }
   }
@@ -553,6 +566,69 @@ for (s in sets) {
   if (length(setdiff(want, have))) f <- c(f, paste("stand-in text but not flagged:", paste(setdiff(want, have), collapse = ",")))
   if (length(setdiff(have, want))) f <- c(f, paste("flagged but no stand-in text:", paste(setdiff(have, want), collapse = ",")))
   verdict(id, "flags_stand_in", f)
+
+  # ---- 7. vocabularies: evidence and normalized interaction type -------------------------------------------------
+  f <- character()
+  ev <- as.character(d$dict$evidence); eo <- as.character(idx$evidence_order)
+  if (length(setdiff(ev, eo))) f <- c(f, sprintf("evidence outside the vocabulary (index evidence_order): %s", paste(setdiff(ev, eo), collapse = ", ")))
+  if (length(setdiff(names(s$evidence), eo))) f <- c(f, sprintf("index evidence outside the vocabulary: %s", paste(setdiff(names(s$evidence), eo), collapse = ", ")))
+  verdict(id, "evidence_vocab", f)
+  f <- character()
+  raw <- as.character(d$dict$interaction); ityp <- as.character(d$dict$interaction_type)
+  if (nL && length(raw) && length(ityp)) {
+    got <- ityp[as.integer(L$interaction_type) + 1]; wantt <- imap_type(id, raw[as.integer(L$interaction) + 1])
+    nomap <- unique(raw[as.integer(L$interaction) + 1][is.na(wantt)])
+    if (length(nomap)) f <- c(f, sprintf("raw interaction with no row in metaweb/interaction_map.csv: %s", paste(nomap, collapse = ", ")))
+    if (any(!is.na(wantt) & got != wantt)) f <- c(f, sprintf("interaction_type differs from the map for %d links", sum(!is.na(wantt) & got != wantt)))
+    if (any(ityp == "unmapped")) f <- c(f, "interaction_type unmapped")
+  }
+  verdict(id, "interaction_type", f)
+
+  # ---- 8. zip text: WHICH_TREE.md agrees with the variants; tree sources are cited; links.csv carries interaction_type ------------------
+  if (file.exists(fzip)) {
+    f <- character()
+    wt <- zip_text(fzip, file.path(id, "WHICH_TREE.md")); wtt <- paste(wt, collapse = "\n")
+    heads <- c(published = "Published", collapsed = "Collapsed", grafted = "Grafted", scaffold = "Taxon tree")
+    for (v in names(heads)) {
+      line <- grep(sprintf("^- \\*\\*%s\\*\\* \\(", heads[[v]]), wt, value = TRUE); tv_ <- Filter(function(x) identical(as.character(x$variant), v), s$tree_variants)
+      if (length(tv_) != (length(line) > 0)) f <- c(f, sprintf("WHICH_TREE.md %s the %s variant but the set %s it", if (length(line)) "describes" else "omits", v, if (length(tv_)) "has" else "lacks"))
+      else if (length(tv_)) for (sd in names(tv_[[1]]$graft_fraction_by_side)) { fr <- num1(tv_[[1]]$graft_fraction_by_side[[sd]])
+        if (!is.na(fr) && !grepl(sprintf("side %s %.1f%%", sd, 100 * fr), paste(line, collapse = " "), fixed = TRUE)) f <- c(f, sprintf("WHICH_TREE.md %s graft fraction differs from index (side %s %.1f%%)", v, sd, 100 * fr)) }
+    }
+    si_ <- have[vdir[match(have, tid_all)] %in% c("published", "collapsed")]
+    bgp <- any(vapply(Filter(function(x) x$variant %in% c("published", "collapsed"), s$tree_variants), function(x) any(unlist(x$graft_fraction_by_side) > 0, na.rm = TRUE), TRUE))
+    chk <- function(cond, txt, what) if (cond != grepl(txt, wtt, fixed = TRUE)) f <<- c(f, sprintf("WHICH_TREE.md %s '%s'", if (cond) "lacks" else "has", what))
+    chk(length(deriv) > 0, "Always run a grafted analysis next to the published-tree analysis", "grafted-analysis advice")
+    chk(length(deriv) == 0, "This set has no grafted or taxon-tree variant", "no-graft statement")
+    chk(length(deriv) > 0, "Validation of the grafted and scaffold trees", "validation section")
+    chk(length(si_) > 0, "Stand-in trees in this set", "stand-in note")
+    chk(length(si_) == 0 && "published" %in% vdir, "as the source published them", "published-as-source wording")
+    chk(bgp, "grafted or attached by the builder", "builder-graft note")
+    verdict(id, "which_tree_text", f)
+    f <- character()
+    lz <- tryCatch(read.csv(text = paste(zip_text(fzip, file.path(id, "links.csv")), collapse = "\n"), colClasses = "character", na.strings = ""), error = function(e) NULL)
+    if (is.null(lz) || !"interaction_type" %in% names(lz)) f <- c(f, "zip links.csv has no interaction_type column")
+    else if (nrow(lz)) { m <- imap_type(id, lz$interaction); if (anyNA(m) || any(m != lz$interaction_type)) f <- c(f, "zip links.csv interaction_type differs from the map") }
+    verdict(id, "zip_links_type", f)
+    # tree sources of trees.csv cited in dataset.csv citation and CITATION.txt: fail for factory stages, warn for the free text of every other stage
+
+    f <- character(); w <- character()
+    tz <- tryCatch(read.csv(text = paste(zip_text(fzip, file.path(id, "trees.csv")), collapse = "\n"), colClasses = "character", na.strings = ""), error = function(e) NULL)
+    dz <- tryCatch(read.csv(text = paste(zip_text(fzip, file.path(id, "dataset.csv")), collapse = "\n"), colClasses = "character", na.strings = ""), error = function(e) NULL)
+    if (is.null(tz) || is.null(dz)) f <- c(f, "zip lacks a readable trees.csv or dataset.csv")
+    else {
+      cit <- paste(zip_text(fzip, file.path(id, "CITATION.txt")), collapse = "\n"); dcit <- dz$citation
+      srcs <- unique(tz$source[!is.na(tz$source) & !grepl("^HYRAX export:", tz$source)])
+      factory <- grepl("factory/build_webs.R", paste(dz$builder, dz$notes), fixed = TRUE)
+      for (x in srcs) {
+        miss <- c(if (!grepl(x, dcit, fixed = TRUE)) "dataset.csv citation", if (!grepl(x, cit, fixed = TRUE)) "CITATION.txt")
+        if (!length(miss)) next
+        msg <- sprintf("tree source not cited in %s: %s", paste(miss, collapse = " and "), substr(x, 1, 70))
+        if (factory) f <- c(f, msg) else w <- c(w, msg)
+      }
+    }
+    verdict(id, "tree_citations", f, w)
+  }
 }
 
 # ---- tree-resource links: uses_trees (every set) and used_by (tree_resource sets) must be mutually consistent --------------------

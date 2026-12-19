@@ -20,8 +20,16 @@ stopifnot(dir.exists("store/staged"), file.exists("catalogue/catalogue.csv"), di
 STAGED <- "store/staged"
 OUT <- "site/data"
 SCHEMA_VERSION <- 2L          # 2: sets/<id>.json taxa.name and taxa.resolved are sparse objects {index: value} (entries that differ from taxa.taxon), schema_version in set files
+# Normalized interaction type of a link (metaweb/interaction_map.csv, the map the metaweb uses): a stage-specific row wins over the generic
+# one; a raw value with no row is "unmapped" (check.R fails on it). The raw `interaction` of a link is kept.
+IMAP <- read.csv("metaweb/interaction_map.csv", colClasses = "character", na.strings = "")
+interaction_type <- function(stage, raw) {
+  sp <- IMAP[!is.na(IMAP$stage_id), ]; ge <- IMAP[is.na(IMAP$stage_id), ]
+  i <- match(paste(stage, raw), paste(sp$stage_id, sp$interaction_raw)); j <- match(raw, ge$interaction_raw)
+  ifelse(!is.na(i), sp$type[i], ifelse(!is.na(j), ge$type[j], "unmapped"))
+}
 ZIP_MTIME <- as.POSIXct("2026-01-01 00:00:00", tz = "UTC")
-EVIDENCE_ORDER <- c("observed", "gut_contents", "coprolite", "adna", "pollen_load", "trace", "literature",
+EVIDENCE_ORDER <- c("observed", "gut_contents", "isotope", "coprolite", "adna", "pollen_load", "trace", "den_assemblage", "literature",
                     "expert_metaweb", "inferred_model")
 CERTAINTY <- c("high", "medium", "low")
 # Fields a non-open stage may carry in index.json. Nothing else.
@@ -31,11 +39,20 @@ META_FIELDS <- c("id", "catalogue_id", "title", "kind", "interaction", "sides", 
 PUBLISHABLE <- c("open", "unknown", "restricted")                  # redistribution values whose data are exported
 BLOCKED <- character()                                             # redistribution values that are withheld (metadata only); a value listed here must not be in PUBLISHABLE.
                                                                    # Empty since `restricted` (non-commercial terms) is published with its terms; the leak scan below still runs over it.
-# basis of a stage: open -> licence; unknown -> facts_no_licence; restricted -> read from the licence text of dataset.csv: a source that
+# basis of a stage (rule in site/build/README.md, "Licence rule"): the builder's `redistribution` is "open" only when every component of
+# the set carries an open licence; a component with no stated licence makes it "unknown" (basis facts_no_licence). Safety net: an "open"
+# stage whose licence text still says a component states no licence stops the export. open -> licence; unknown -> facts_no_licence; restricted -> read from the licence text of dataset.csv: a source that
 # states no licence ("no licence stated") is facts_no_licence, a non-commercial term (CC BY-NC, "non-commercial") is licence_nc; any
 # other restricted text stops the export so that it is classified by hand.
+NO_LICENCE_RE <- "(?i)\\bno (data |open )?licen[cs]e|licen[cs]e (is )?(not stated|unknown)|not stated|\\bunknown\\b|without a (stated )?licen|all rights reserved"
+STATED_LICENCE_RE <- "(?i)\\bCC0|\\bCC[ -]BY|\\bGPL|\\bMIT\\b|\\bBSD|public domain|open access|\\bODbL|\\bCC-?BY"
+no_licence_component <- function(l) !is.na(l) && grepl(NO_LICENCE_RE, l, perl = TRUE)
+# a no-licence set whose licence text also names components with a stated licence: its LICENCE.txt says "One or more component sources..."
+mixed_licence <- function(ds) no_licence_component(ds$licence) && grepl(STATED_LICENCE_RE, ds$licence, perl = TRUE)
 basis_of <- function(ds) {
-  r <- ds$redistribution; if (r == "open") return("licence"); if (r == "unknown") return("facts_no_licence")
+  r <- ds$redistribution
+  if (r == "open") { if (no_licence_component(ds$licence)) stop("open stage ", ds$dataset_id, " has a component without a stated licence: ", ds$licence); return("licence") }
+  if (r == "unknown") return("facts_no_licence")
   stopifnot(r == "restricted"); l <- if (is.na(ds$licence)) "" else ds$licence
   if (grepl("no licen[cs]e stated", l, ignore.case = TRUE)) "facts_no_licence"
   else if (grepl("non-?commercial|\\bBY-NC\\b", l, ignore.case = TRUE)) "licence_nc"
@@ -43,6 +60,7 @@ basis_of <- function(ds) {
 NC_TEXT <- c("HYRAX is a non-commercial research project and redistributes these data under the source's non-commercial terms, with attribution (CITATION.txt).",
              "The non-commercial terms pass through to anyone reusing the data: do not use or redistribute them commercially.",
              "Components of the data may carry other licences (for example CC0 or CC BY), but this archive as a whole is NOT offered under an open licence.")
+NO_LICENCE_MIXED <- "One or more component sources state no licence (see component terms above)."
 NO_LICENCE_TEXT <- c("The source states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution.",
                      "Cite the original source. Rights-holders can request removal: https://github.com/gvdr/hyrax-data/issues")
 # Release assets. GitHub Pages is close to its size limit, so bulky downloads are not published on Pages but staged for a GitHub Release:
@@ -341,19 +359,30 @@ variant_of <- function(st) {
   role <- tree_roles(st)
   setNames(ifelse(role == "published" & grepl("_collapsed$", names(role)), "collapsed", unname(role)), names(role))
 }
-# Per variant present: its trees and, per side, the share of the taxa with a tip on that variant whose tip is grafted (taxa of
-# grafted.csv on the variant's trees without a tip on a published tree, over those and the taxa with a published tip). 0 for the
-# published and collapsed variants, null when the side has no taxon with a tip.
+# Taxa whose published tip was put there by the builder (a tip of the tree file grafted or attached when the builder made it, not a tip
+# of the source's tree): the taxa.csv `graft_method` is set, or placement_source / source_placement records a graft, an attach_fossil
+# call or an AVOTREX code. Such a tip stays `published` in the provenance counts; it counts towards the graft fraction.
+BUILDER_GRAFT_RE <- "(?i)attach_fossil|graft|avotrex.*\\b(codes?|rules?)\\b|^avotrex:"
+builder_grafted <- function(st) {
+  tx <- st$taxa; pub <- !is.na(tx$tree_id) & !is.na(tx$tip)
+  txt <- function(nm) if (nm %in% names(tx)) ifelse(is.na(tx[[nm]]), "", tx[[nm]]) else rep("", nrow(tx))
+  gm <- if ("graft_method" %in% names(tx)) !is.na(tx$graft_method) else rep(FALSE, nrow(tx))
+  pub & (gm | grepl(BUILDER_GRAFT_RE, paste(txt("placement_source"), txt("source_placement")), perl = TRUE))
+}
+# Per variant present: its trees and, per side, the share of the taxa with a tip on that variant whose tip is grafted: taxa of
+# grafted.csv on the variant's trees without a tip on a published tree, and builder-made grafts (builder_grafted), over those and the
+# taxa with a published tip. Published and collapsed variants count only the builder grafts. null when the side has no taxon with a tip.
 variants_of_stage <- function(st) {
   v <- variant_of(st); tx <- st$taxa; gr <- st$grafted
   sides <- sort(unique(tx$side), method = "radix"); pub <- !is.na(tx$tree_id) & !is.na(tx$tip)
+  bg <- builder_grafted(st)
   out <- list()
   for (k in VARIANTS) {
     ids <- names(v)[v == k]; if (!length(ids)) next
     gt <- if (is.null(gr)) character() else unique(gr$taxon[gr$tree_id %in% ids & !is.na(gr$taxon)])
     frac <- lapply(setNames(sides, sides), function(s) {
-      if (k %in% c("published", "collapsed")) return(0)
-      g <- sum(tx$side == s & !pub & tx$taxon %in% gt); d <- g + sum(tx$side == s & pub)
+      g <- sum(tx$side == s & pub & bg) + if (k %in% c("published", "collapsed")) 0L else sum(tx$side == s & !pub & tx$taxon %in% gt)
+      d <- sum(tx$side == s & pub) + if (k %in% c("published", "collapsed")) 0L else sum(tx$side == s & !pub & tx$taxon %in% gt)
       if (d == 0) NA_real_ else round(g / d, 4) })
     e <- list(variant = k, tree_ids = arr(ids), graft_fraction_by_side = frac)
     if (k == "collapsed") e[c("genera_collapsed", "anchor_tips_removed")] <- st$collapse$summary[c("genera_collapsed", "anchor_tips_removed")]
@@ -374,6 +403,7 @@ STANDIN_REASONS <- list(
   c("extant[- ]only|MCC[- ]only", "extant-only or consensus-only stand-in tree"),
   c("re-dated|dated with ape::chronos", "topology re-dated here (chronos) on chosen calibrations, not the authors' dating"),
   c("read from the drawing|vector PDF", "tree reconstructed here from a published figure"),
+  c("(?i)scaffold|taxon tree|taxonomy scaffold|not a phylogeny", "taxonomy scaffold or taxon tree (classification), not a phylogeny"),
   c("secondary calibrations", "secondary-dated tree (topology from a taxonomy or supertree, ages from secondary calibrations; deep nodes highly uncertain)"))
 # Grafted, scaffold and clade-grafted trees are listed too (reasons GRAFT_REASONS for the methods their grafted.csv rows use).
 stand_in_trees <- function(st) {
@@ -383,6 +413,7 @@ stand_in_trees <- function(st) {
   out <- list()
   for (i in seq_len(nrow(tr))) {
     hit <- Filter(function(r) grepl(r[1], txt[i], perl = TRUE), STANDIN_REASONS)
+    if (!is.null(gr) && tr$tree_id[i] %in% gr$tree_id) hit <- Filter(function(r) !grepl("scaffold", r[1]), hit)   # a grafted or scaffold tree states its method below
     if (grepl("UPGMA", txt[i])) hit <- Filter(function(r) r[1] != "STAND-IN|built here", hit)
     why <- vapply(hit, `[`, "", 2)
     if (!is.null(gr) && tr$tree_id[i] %in% gr$tree_id)
@@ -601,7 +632,9 @@ set_json <- function(st, meta) {
   o <- ord(a, b, lay, evi, iti)
   links <- list(a = arr(unname(a[o])), b = arr(unname(b[o])), layer = arr(lay[o]), evidence = arr(evi[o]),
                 interaction = arr(iti[o]))
-  dict <- list(layer = arr(lt$layer), evidence = arr(evd), interaction = arr(itd))
+  ity <- if (nrow(lk)) interaction_type(st$id, lk$interaction) else character(); itt <- sort(unique(ity))
+  links$interaction_type <- arr(match(ity, itt)[o] - 1L)
+  dict <- list(layer = arr(lt$layer), evidence = arr(evd), interaction = arr(itd), interaction_type = arr(itt))
   cert <- match(lk$certainty, CERTAINTY) - 1L
   if (any(!is.na(cert))) { links$certainty <- arr(ifelse(is.na(cert), -1L, cert)[o]); dict$certainty <- arr(CERTAINTY) }
   for (col in c("n_records", "n_refs")) { v <- num(lk[[col]]); if (any(!is.na(v))) links[[col]] <- arr(na0(v)[o]) }
@@ -638,11 +671,19 @@ tips_table <- function(st, tr) {
 }
 
 # WHICH_TREE.md of a zip, from site/build/WHICH_TREE.template.md. Template lines starting `@<variant> ` (or `@derived `: a grafted or
-# scaffold tree is present) are kept only when that variant is in the set; {{id}} {{title}} {{ids:<variant>}} {{frac:<variant>}}
-# are substituted; the line {{validation}} becomes the validation medians of every grafted or scaffold tree.
+# scaffold tree is present) are kept only when that variant is in the set; `@standin` (a published or collapsed tree is a stand-in),
+# `@bgraft` (builder-made grafts on the published tree) and `@nograft` (no grafted or scaffold variant) are kept when true;
+# {{id}} {{title}} {{ids:<variant>}} {{frac:<variant>}} {{pubwhat}} {{standin}} {{bgnote}} are substituted; the line {{validation}} becomes the validation medians of every grafted or scaffold tree.
 which_tree_md <- function(st, meta, trees) {
   tpl <- readLines("site/build/WHICH_TREE.template.md", warn = FALSE, encoding = "UTF-8")
-  vs <- meta$tree_variants; have <- vapply(vs, `[[`, "", "variant"); tags <- c(have, if (any(c("grafted", "scaffold") %in% have)) "derived")
+  vs <- meta$tree_variants; have <- vapply(vs, `[[`, "", "variant"); vr <- variant_of(st)
+  si <- Filter(function(x) vr[[x$tree_id]] %in% c("published", "collapsed"), meta$stand_in)
+  bgp <- any(vapply(Filter(function(v) v$variant %in% c("published", "collapsed"), vs), function(v) any(unlist(v$graft_fraction_by_side) > 0, na.rm = TRUE), TRUE))
+  derived <- any(c("grafted", "scaffold") %in% have)
+  tags <- c(have, if (derived) "derived" else "nograft", if (length(si)) "standin", if (bgp) "bgraft")
+  pubwhat <- if (length(si)) "the tree(s) of the set; the stand-in trees listed below were built or adapted for this archive and are not the source's published phylogeny" else "the tree(s) as the source published them"
+  standin <- paste(sprintf("`%s` (%s)", vapply(si, `[[`, "", "tree_id"), vapply(si, `[[`, "", "reason")), collapse = "; ")
+  bgnote <- if (bgp) " Some tips were grafted or attached by the builder when it made the tree (extinct species placed by AVOTREX rules, fossils attached with `attach_fossil`, taxa grafted at build time); they count in this fraction and are not a published topology." else ""
   fmt <- function(x) ifelse(is.na(x), "", format(signif(x, 3), trim = TRUE, scientific = FALSE))
   val <- unlist(lapply(trees, function(t) {
     if (!length(t$validation)) return(if (t$role != "published") c(paste0("**`", t$id, "`**: no validation rows."), ""))
@@ -656,6 +697,7 @@ which_tree_md <- function(st, meta, trees) {
     m <- regmatches(ln, regexec("^@([a-z]+) (.*)$", ln, perl = TRUE))[[1]]
     if (length(m)) { if (!m[2] %in% tags) next; ln <- m[3] }
     if (identical(ln, "{{validation}}")) { out <- c(out, val); next }
+    ln <- gsub("{{pubwhat}}", pubwhat, ln, fixed = TRUE); ln <- gsub("{{standin}}", standin, ln, fixed = TRUE); ln <- gsub("{{bgnote}}", bgnote, ln, fixed = TRUE)
     ln <- gsub("{{id}}", st$id, ln, fixed = TRUE); ln <- gsub("{{title}}", st$ds$title, ln, fixed = TRUE)
     cs <- meta$collapse_summary
     ln <- gsub("{{collapse}}", sprintf("%d genera collapsed to one tip (%d anchor tips replaced), %d genera left as fans%s", cs$genera_collapsed, cs$anchor_tips_removed, cs$genera_fan,
@@ -690,6 +732,8 @@ zip_set <- function(st, meta, trees) {
   stopifnot(!anyDuplicated(dest))
   for (f in files) { dir.create(dirname(file.path(tmp, dest[[f]])), recursive = TRUE, showWarnings = FALSE)
     stopifnot(file.copy(srcpath(f), file.path(tmp, dest[[f]]))) }
+  lz <- st$links; lz$interaction_type <- if (nrow(lz)) interaction_type(st$id, lz$interaction) else character()     # links.csv with the normalized type as an extra last column
+  write.csv(lz, file.path(tmp, dest[["links.csv"]]), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   tz <- st$trees; tz$src_file <- NULL; tz$src_posterior <- NULL
   for (col in c("file", "posterior")) { w <- !is.na(tz[[col]]) & tz[[col]] %in% names(dest); tz[[col]][w] <- unname(dest[tz[[col]][w]]) }
   purl <- setNames(vapply(trees, function(t) if (is.null(t$posterior)) NA_character_ else t$posterior$url, ""), vapply(trees, `[[`, "", "id"))
@@ -720,7 +764,13 @@ zip_set <- function(st, meta, trees) {
   readme <- file.path(tmp, "README.md")
   base <- if (file.exists(readme)) paste(readLines(readme, warn = FALSE, encoding = "UTF-8"), collapse = "\n") else paste0("# ", ds$title)
   writeLines(c(sub("\n+$", "", base), note), readme, useBytes = TRUE)
-  write_text(file.path(tmp, "LICENCE.txt"), paste(if (identical(basis_of(ds), "facts_no_licence")) c(
+  write_text(file.path(tmp, "LICENCE.txt"), paste(if (identical(basis_of(ds), "facts_no_licence") && mixed_licence(ds)) c(
+    paste0("Terms for ", st$id, " (", ds$title, ")"), "",
+    "Component terms stated by the sources (dataset.csv, verbatim):",
+    paste0("  ", ds$licence), "",
+    NO_LICENCE_MIXED, "These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution.", NO_LICENCE_TEXT[2], "",
+    "The components that state a licence keep it; the HYRAX compilation adds no further rights.", "",
+    paste0("Source: ", ds$source_url)) else if (identical(basis_of(ds), "facts_no_licence")) c(
     paste0("Terms for ", st$id, " (", ds$title, ")"), "",
     NO_LICENCE_TEXT, "",
     paste0("Source: ", ds$source_url)) else if (identical(basis_of(ds), "licence_nc")) c(
@@ -924,7 +974,7 @@ if (dir.exists("metaweb/out")) {
     "licence text and basis of every stage: cite the stages, whose data you use, whenever you use these tables.", "",
     "The licence_basis of a link row is the basis of its stage in index.json:", "",
     sprintf("- licence (%s links of %d stages): the licence of the stage allows redistribution; the licence text is in sources.csv.", format(tot("licence"), big.mark = ","), nst("licence")), "",
-    sprintf("- facts_no_licence (%s links of %d stages): the source states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution. Cite the original source. Rights-holders can request removal: https://github.com/gvdr/hyrax-data/issues", format(tot("facts_no_licence"), big.mark = ","), nst("facts_no_licence")), "",
+    sprintf("- facts_no_licence (%s links of %d stages): the source, or a component of it, states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution. Cite the original source. Rights-holders can request removal: https://github.com/gvdr/hyrax-data/issues", format(tot("facts_no_licence"), big.mark = ","), nst("facts_no_licence")), "",
     sprintf("- licence_nc (%s links of %d stages): the source allows non-commercial reuse with attribution. HYRAX is a non-commercial research project and redistributes these rows under the source's non-commercial terms (the licence text of each stage is in sources.csv).",
             format(tot("licence_nc"), big.mark = ","), nst("licence_nc")),
     "  The non-commercial terms pass through to anyone reusing these rows: do not use or redistribute them commercially. Filter on licence_basis to leave them out.", "",

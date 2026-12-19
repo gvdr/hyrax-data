@@ -6,8 +6,8 @@ This archive carries every tree variant that exists for this dataset. Each varia
 
 ## Variants in this download
 
-@published - **Published** (`trees/published/`, tree ids {{ids:published}}): the tree(s) as the source published them. Graft fraction: {{frac:published}}. A taxon without a tip on them is not placed by this archive; where it has a node placement (genus, family, stem, mrca) it is drawn at that node, position within the node unknown.
-@collapsed - **Collapsed** (`trees/collapsed/`, tree ids {{ids:collapsed}}): the published tree cut at genus where the data are genus-level; no imputation. A genus whose tips are all its congeners in the published tree, carry no taxon of their own and form a monophyletic group is one tip named for the genus, on the clade's stem (the genus-collapse convention of rtrees and V.PhyloMaker); every other genus stays a fan at its node. In this set: {{collapse}}. The audit of every genus, with the reason for each fan, is `collapse.csv`; the site shows this variant by default. Graft fraction: {{frac:collapsed}}.
+@published - **Published** (`trees/published/`, tree ids {{ids:published}}): {{pubwhat}}. Graft fraction: {{frac:published}}.{{bgnote}} A taxon without a tip on them is not placed by this archive; where it has a node placement (genus, family, stem, mrca) it is drawn at that node, position within the node unknown.
+@collapsed - **Collapsed** (`trees/collapsed/`, tree ids {{ids:collapsed}}): the published tree cut at genus where the data are genus-level; no imputation. A genus whose tips are all its congeners in the published tree, carry no taxon of their own and form a monophyletic group is one tip named for the genus, on the clade's stem (the genus-collapse convention of rtrees and V.PhyloMaker); every other genus stays a fan at its node. In this set: {{collapse}}. The audit of every genus, with the reason for each fan, is `collapse.csv`; the site shows this variant by default. Graft fraction: {{frac:collapsed}}.{{bgnote}}
 @grafted - **Grafted** (`trees/grafted/`, tree ids {{ids:grafted}}): the published tree with missing taxa added by taxonomic addition (TACT, Chang, Rabosky and Alfaro 2020, Syst Biol 69:602) inside their genus or family, once per posterior sample, with at least 100 samples paired to the published posterior. A grafted tip is a model-based placement, not an inference from data. Graft fraction (grafted taxa among the taxa with a tip): {{frac:grafted}}.
 @scaffold - **Taxon tree** (`trees/scaffold/`, tree ids {{ids:scaffold}}): a classification tree (Paleobiology Database taxonomy under an Open Tree of Life topology) with real clade trees grafted in where a published dated tree exists. It is a taxon tree, not a phylogeny, and its node ages are first-appearance bounds, not divergence times. Graft fraction (scaffold or grafted taxa among the taxa with a tip): {{frac:scaffold}}.
 
@@ -24,11 +24,14 @@ Measured by the same-mask simulation (`reconstruction/graft-analysis/README.md`,
 @grafted | Grafted, any anchor | Nothing beyond the rows above: other analyses were not tested | Brownian rate sigma^2 (inflated 1.2 to 1.8 times at 10% grafted, up to 7.9 times at 60%), Blomberg's K (lower by 0.11 to 0.80) and any other branch-length-dependent statistic |
 @scaffold | Taxon tree | Group-level analyses only | Tip-level statistics, node ages or divergence times |
 
+@standin **Stand-in trees in this set:** {{standin}}. A stand-in tree is not a published phylogeny: do not read its topology or its branch lengths as the source's result.
+@standin 
 @grafted **Graft fraction of this set against the 30% limit** (grafted tips among the taxa with a tip): {{fracflag:grafted}}. Above about 30% grafted tips, treat the grafted results as exploratory.
 @grafted 
 @scaffold **Taxon tree graft fraction:** {{frac:scaffold}}; the 30% limit of the grafted-tree results does not apply to a taxon tree, which is group-level only.
 
-Always run a grafted analysis next to the published-tree analysis and report both.
+@derived Always run a grafted analysis next to the published-tree analysis and report both.
+@nograft This set has no grafted or taxon-tree variant: analyses use the published tree(s) or their collapsed view only, and a taxon without a tip is not placed by this archive.
 
 @derived ## Validation of the grafted and scaffold trees
 @derived 
