@@ -1,9 +1,9 @@
 reason,n_stage_taxa,n_names,n_stages
 molecular_unit,50228,49669,8
-higherrank,14571,13515,100
-fuzzy,5740,5348,89
-none,4193,4005,71
-ambiguous,3757,2994,89
+higherrank,14578,13510,100
+fuzzy,5735,5343,89
+none,4196,4008,71
+ambiguous,3757,2992,89
 life_stage,1382,1380,13
 morphotype,234,229,19
 kingdom_mismatch,221,219,12

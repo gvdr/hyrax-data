@@ -1,9 +1,9 @@
 // The overview below the hero: the time ruler, the quality plot and the sets table. Built after the hero is drawn, each in its own task.
 
-import { buildRuler } from './ruler.js?v=ed0ae8fa6b';
-import { buildPlot } from './plot.js?v=ed0ae8fa6b';
-import { buildSetsTable } from './settable.js?v=ed0ae8fa6b';
-import { h, yieldNow } from './util.js?v=ed0ae8fa6b';
+import { buildRuler } from './ruler.js?v=7c7b36fa55';
+import { buildPlot } from './plot.js?v=7c7b36fa55';
+import { buildSetsTable } from './settable.js?v=7c7b36fa55';
+import { h, yieldNow } from './util.js?v=7c7b36fa55';
 
 export async function buildBelow(app, rulerSlot, work, alive) {
   const { sets, navigate } = app;

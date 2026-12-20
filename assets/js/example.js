@@ -1,8 +1,8 @@
 // The worked example under the hero: birds_plants, the present-day bird x plant network on its two dated trees, with the
 // Eocene Messel fossil links drawn large in their time colour. The drawing is figure.js (tree-matrix canvas) with one option.
 
-import { h, fmtInt, fetchJSON } from './util.js?v=ed0ae8fa6b';
-import { fmtAge } from './ics.js?v=ed0ae8fa6b';
+import { h, fmtInt, fetchJSON } from './util.js?v=7c7b36fa55';
+import { fmtAge } from './ics.js?v=7c7b36fa55';
 
 const ID = 'birds_plants';
 const FOCUS = 'eocene_messel';
@@ -49,8 +49,8 @@ export function buildExample(app, ready) {
           bar.style.width = Math.min(100, (got / tot) * 100) + '%';
           sub.textContent = `${(got / 1e6).toFixed(1)} of ${(tot / 1e6).toFixed(1)} MB`;
         }, s.set_bytes),
-        import('./figure.js?v=ed0ae8fa6b'),
-        import('./place.js?v=ed0ae8fa6b'),
+        import('./figure.js?v=7c7b36fa55'),
+        import('./place.js?v=7c7b36fa55'),
       ]);
       started.catch(() => (started = null));
     }

@@ -750,9 +750,9 @@ which_tree_md <- function(st, meta, trees) {
                else "The published trees are kept intact; this set has no other variant, and the site opens on `default_variant` from `index.json`."
   pubwhat <- if (length(si)) "the tree(s) of the set; the stand-in trees listed below were built or adapted for this archive and are not the source's published phylogeny" else "the tree(s) as the source published them"
   standin <- paste(sprintf("`%s` (%s)", vapply(si, `[[`, "", "tree_id"), vapply(si, `[[`, "", "reason")), collapse = "; ")
-  # grafted samples: "paired to the published posterior" only when the base tree of every grafted tree has a posterior; otherwise say what trees.csv says
+  # grafted samples: "paired to the published posterior" only when the base tree of every grafted tree is a PUBLISHED tree (role published) with a posterior (a scaffold's own samples are not the published posterior); otherwise say what trees.csv says
   gtr <- Filter(function(t) identical(t$role, "grafted"), trees)
-  paired <- length(gtr) > 0 && all(vapply(gtr, function(t) { i <- match(t$base, vapply(trees, `[[`, "", "id")); !is.na(i) && !is.null(trees[[i]]$posterior) }, TRUE))
+  paired <- length(gtr) > 0 && all(vapply(gtr, function(t) { i <- match(t$base, vapply(trees, `[[`, "", "id")); !is.na(i) && identical(trees[[i]]$role, "published") && !is.null(trees[[i]]$posterior) }, TRUE))
   graftsamples <- if (paired) "once per posterior sample, with at least 100 samples paired to the published posterior"
                   else "with at least 100 samples (`n_samples` and `posterior_source` in `trees.csv` say how they relate to the published tree; where it has no posterior they are not paired with it)"
   bgnote <- if (bgp) " Some tips were grafted or attached by the builder when it made the tree (extinct species placed by AVOTREX rules, fossils attached with `attach_fossil`, taxa grafted at build time); they count in this fraction and are not a published topology." else ""

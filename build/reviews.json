@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repo": "gvdr/hyrax-data",
-  "n_issues": 52,
+  "n_issues": 132,
   "counts": {
-    "unreviewed": 79,
-    "under_review": 0,
-    "reviewed": 33,
-    "needs_changes": 14
+    "unreviewed": 0,
+    "under_review": 79,
+    "reviewed": 45,
+    "needs_changes": 2
   },
   "sets": {
     "birds_plants": {
@@ -31,27 +31,91 @@
       ]
     },
     "elefant_bats": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 53,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/53",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "elefant_birds_am": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 54,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/54",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "elefant_birds_pal": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 55,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/55",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "elefant_glomero": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 56,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/56",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "foss_mermithid_amber_2023": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -62,7 +126,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/2",
           "links_checked": 10,
@@ -72,109 +136,445 @@
       ]
     },
     "foss_tree_avotrex_sayol2024": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 57,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/57",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "foss_tree_aze_forams": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 58,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/58",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_canidae_slater2015": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 59,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/59",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "foss_tree_cetacea_metatree_dangerous": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 60,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/60",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_cetacea_metatree_risky": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 61,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/61",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_cetacea_metatree_safe": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 62,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/62",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_crinoids_wright2017": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 63,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/63",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "foss_tree_dinosauria_benson2014": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 64,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/64",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 3
+        }
+      ]
     },
     "foss_tree_hymenoptera_ronquist2012": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 65,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/65",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_phylacine": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 66,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/66",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_squamates_simoes2018_brownstein2022": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 67,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/67",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_squamates_simoes2018_pyron2017_con": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 68,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/68",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "foss_tree_squamates_simoes2018_pyron2017_gea": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 69,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/69",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "foss_tree_trilobites_paterson2019": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 70,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/70",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 3
+        }
+      ]
     },
     "frugivory_bats_neo": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 102,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/102",
+          "links_checked": 3,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "frugivory_bats_pal": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 103,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/103",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "frugivory_birds_afr": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 104,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/104",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "frugivory_birds_aus": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 105,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/105",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "frugivory_birds_ind": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 106,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/106",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "frugivory_primates": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 107,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/107",
+          "links_checked": 5,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "globi_birds_eat_birds": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 71,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/71",
+          "links_checked": 6,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "globi_birds_plants_frugivory": {
       "status": "reviewed",
@@ -188,7 +588,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/5",
           "links_checked": 0,
@@ -198,49 +598,193 @@
       ]
     },
     "globi_hummingbirds_neo_moist": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 72,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/72",
+          "links_checked": 2,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "globi_mammals_plants_eats": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 73,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/73",
+          "links_checked": 8,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "globi_mammals_plants_frugivory": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 74,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/74",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "globi_squamates_eat_squamates": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 75,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/75",
+          "links_checked": 9,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "globi_tetrapods_foodweb": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 76,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/76",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "globi_tetrapods_nearctic_desert": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 77,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/77",
+          "links_checked": 9,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "herb_agromyzidae_2023": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 78,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/78",
+          "links_checked": 7,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "herb_chazot2019_genera_hosts": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 108,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/108",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "herb_colias_wang2025": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 109,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/109",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "herb_gaytan2026_europe": {
       "status": "reviewed",
@@ -254,7 +798,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/3",
           "links_checked": 0,
@@ -264,9 +808,25 @@
       ]
     },
     "herb_hosts_lepidoptera": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 79,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/79",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 4
+        }
+      ]
     },
     "herb_nepticulidae_mines": {
       "status": "reviewed",
@@ -280,7 +840,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/9",
           "links_checked": 10,
@@ -301,7 +861,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/10",
           "links_checked": 4,
@@ -311,14 +871,46 @@
       ]
     },
     "herb_strutzenberger_fiedler2021": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 80,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/80",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "herb_weevils_letsch2018": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 110,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/110",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "herb_willerslev2014_megafauna": {
       "status": "reviewed",
@@ -332,7 +924,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/11",
           "links_checked": 10,
@@ -353,7 +945,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/12",
           "links_checked": 0,
@@ -384,12 +976,28 @@
       ]
     },
     "mut_batbase_global": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 111,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/111",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "mut_fossil_messel_gut_contents": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -400,7 +1008,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/14",
           "links_checked": 10,
@@ -410,14 +1018,46 @@
       ]
     },
     "mut_frug_atlantic_bello2017": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 112,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/112",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "mut_frug_fricke2020_other_vertebrates": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 113,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/113",
+          "links_checked": 10,
+          "links_mismatched": 6,
+          "checklist_issues": 2
+        }
+      ]
     },
     "mut_frug_megafauna_sa_pires": {
       "status": "reviewed",
@@ -431,7 +1071,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/15",
           "links_checked": 10,
@@ -462,14 +1102,46 @@
       ]
     },
     "mut_myrmecochory_penn2018": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 114,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/114",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "mut_poll_atlantic_flower_invertebrates": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 81,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/81",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "mut_poll_euglossine_orchids_ramirez2011": {
       "status": "reviewed",
@@ -483,7 +1155,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/17",
           "links_checked": 9,
@@ -493,24 +1165,88 @@
       ]
     },
     "mut_poll_euppollnet_bees": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 115,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/115",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "mut_poll_euppollnet_syrphids_lepidoptera_papilionoidea": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 82,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/82",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "mut_poll_euppollnet_syrphids_lepidoptera_syrphidae": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 83,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/83",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "mut_poll_frug_neobat": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 84,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/84",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "mut_poll_global_compilations_wol_families": {
       "status": "reviewed",
@@ -524,7 +1260,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/18",
           "links_checked": 0,
@@ -534,14 +1270,46 @@
       ]
     },
     "mut_poll_hummingbirds_maruyama2024": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 116,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/116",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "mut_poll_hummingbirds_sonne2020": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 117,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/117",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 3
+        }
+      ]
     },
     "mut_poll_messel_bees_wappler2015": {
       "status": "reviewed",
@@ -555,7 +1323,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/19",
           "links_checked": 10,
@@ -586,9 +1354,25 @@
       ]
     },
     "mut_poll_sunbirds_newmark2020": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 85,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/85",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "mut_seeddisp_moa_coprolites_wood": {
       "status": "reviewed",
@@ -602,7 +1386,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/21",
           "links_checked": 0,
@@ -612,39 +1396,151 @@
       ]
     },
     "nymphalini": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 118,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/118",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "pacific_fish": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 119,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/119",
+          "links_checked": 7,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "papilionoidea_genera": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 120,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/120",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "pieridae": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 121,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/121",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "serengeti": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 122,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/122",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "serengeti_herbivory": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 123,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/123",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "sym_am_fungi_plants_maarjam": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 124,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/124",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "sym_ancient_oral_microbiome_fellowsyates2021": {
       "status": "reviewed",
@@ -668,17 +1564,49 @@
       ]
     },
     "sym_aphid_parasitoid_symbiont_ye2018": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 87,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/87",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "sym_aphid_parasitoid_symbiont_ye2018_symbiont": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 88,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/88",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "sym_batfly_bats": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -689,7 +1617,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/23",
           "links_checked": 9,
@@ -720,9 +1648,25 @@
       ]
     },
     "sym_coral_symbiodiniaceae": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 125,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/125",
+          "links_checked": 1,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "sym_darwin_wasps_pimpliformes_spasojevic2021": {
       "status": "reviewed",
@@ -736,7 +1680,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/25",
           "links_checked": 10,
@@ -746,17 +1690,49 @@
       ]
     },
     "sym_ecm_russula_looney2016": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 89,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/89",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "sym_fungalroot_mycorrhizal_types": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 126,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/126",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "sym_gmpd2_mammal_parasites": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -767,7 +1743,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/26",
           "links_checked": 9,
@@ -777,7 +1753,7 @@
       ]
     },
     "sym_helminth_nhm_helminthr": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -788,7 +1764,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/27",
           "links_checked": 0,
@@ -809,7 +1785,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/28",
           "links_checked": 8,
@@ -819,9 +1795,25 @@
       ]
     },
     "sym_lichen_lecanoromycetes_nelsen2020": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 127,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/127",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "sym_malavi_avian_haemosporidia_clock1p2": {
       "status": "reviewed",
@@ -835,7 +1827,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/4",
           "links_checked": 0,
@@ -845,19 +1837,67 @@
       ]
     },
     "sym_mammal_gut_microbiota_groussin2017": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 90,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "accept",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/90",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "sym_nz_plant_herbivore_parasitoid_peralta2015_herbivore_parasitoid": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 91,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/91",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "sym_nz_plant_herbivore_parasitoid_peralta2015_plant_herbivore": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 92,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/92",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "sym_parasitoid_flypupae_quercy_vandekamp2018": {
       "status": "reviewed",
@@ -881,12 +1921,28 @@
       ]
     },
     "sym_phanerozoic_marine_parasitism_debaets2021": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 86,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/86",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "sym_rhynie_chert_plant_fungus": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -897,7 +1953,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/30",
           "links_checked": 10,
@@ -907,12 +1963,28 @@
       ]
     },
     "sym_rust_hosts_mctaggart2016": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 93,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/93",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "sym_tachinidae_hosts": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -923,7 +1995,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/31",
           "links_checked": 0,
@@ -965,7 +2037,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/33",
           "links_checked": 0,
@@ -975,17 +2047,49 @@
       ]
     },
     "sym_usda_fungus_host_plant_pathogens": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 94,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/94",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "tetraeu": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 128,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/128",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "web_albouy_marine_fish_metaweb_barnes2008": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -996,7 +2100,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/34",
           "links_checked": 10,
@@ -1006,7 +2110,7 @@
       ]
     },
     "web_avian_diet_database": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -1017,7 +2121,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/35",
           "links_checked": 9,
@@ -1027,9 +2131,25 @@
       ]
     },
     "web_barents_planque2014": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 129,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/129",
+          "links_checked": 9,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "web_cambrian_burgess_dunne2008": {
       "status": "reviewed",
@@ -1043,7 +2163,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/36",
           "links_checked": 0,
@@ -1095,19 +2215,67 @@
       ]
     },
     "web_cenozoic_mammal_carnidiet_phylacine": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 130,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/130",
+          "links_checked": 7,
+          "links_mismatched": 0,
+          "checklist_issues": 0
+        }
+      ]
     },
     "web_cheddar_classic_webs": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 95,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/95",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 3
+        }
+      ]
     },
     "web_coastal_parasite_dunne2013": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 96,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "changes",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/96",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 5
+        }
+      ]
     },
     "web_egypt_yeakel2014_phylacine_mass": {
       "status": "reviewed",
@@ -1152,9 +2320,25 @@
       ]
     },
     "web_gateway_brose2019": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 97,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/97",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 3
+        }
+      ]
     },
     "web_mammothsteppe_yeakel2013_beringia": {
       "status": "reviewed",
@@ -1168,7 +2352,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/41",
           "links_checked": 10,
@@ -1178,7 +2362,7 @@
       ]
     },
     "web_marine_reptile_gut_contents": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -1189,7 +2373,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/42",
           "links_checked": 10,
@@ -1199,9 +2383,25 @@
       ]
     },
     "web_marine_six_cirtwill2018": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 98,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/98",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "web_messel_dunne2014": {
       "status": "reviewed",
@@ -1215,7 +2415,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/43",
           "links_checked": 0,
@@ -1225,9 +2425,25 @@
       ]
     },
     "web_nz_streams": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 99,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/99",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 3
+        }
+      ]
     },
     "web_pleist_megafauna_pires2015": {
       "status": "reviewed",
@@ -1262,7 +2478,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/45",
           "links_checked": 10,
@@ -1272,12 +2488,28 @@
       ]
     },
     "web_pyrenees_canada_caron2024": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 131,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/131",
+          "links_checked": 7,
+          "links_mismatched": 0,
+          "checklist_issues": 2
+        }
+      ]
     },
     "web_raptor_osprey": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -1288,7 +2520,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/46",
           "links_checked": 7,
@@ -1298,7 +2530,7 @@
       ]
     },
     "web_sanak_dunne2016_intertidal": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -1309,7 +2541,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/47",
           "links_checked": 0,
@@ -1340,9 +2572,25 @@
       ]
     },
     "web_spider_prey_wst": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 132,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/132",
+          "links_checked": 0,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "web_squamatabase_snakes": {
       "status": "reviewed",
@@ -1366,9 +2614,25 @@
       ]
     },
     "web_trophich_switzerland": {
-      "status": "unreviewed",
+      "status": "under_review",
       "open_data_errors": 0,
-      "reviews": []
+      "reviews": [
+        {
+          "number": 100,
+          "reviewer": "Antigravity (AI-assisted audit)",
+          "orcid": null,
+          "github": "gvdr",
+          "verdict": null,
+          "claimed_verdict": "minor",
+          "confirmed": false,
+          "state": "open",
+          "date": "2026-12-20",
+          "url": "https://github.com/gvdr/hyrax-data/issues/100",
+          "links_checked": 10,
+          "links_mismatched": 0,
+          "checklist_issues": 1
+        }
+      ]
     },
     "web_trophish_freshwater_fish": {
       "status": "needs_changes",
@@ -1457,6 +2721,19 @@
       "state": "closed",
       "date": "2026-12-19",
       "url": "https://github.com/gvdr/hyrax-data/issues/52"
+    },
+    {
+      "number": 101,
+      "product": "Automated checks (check.R, checks.md)",
+      "reviewer": "Antigravity (AI-assisted audit)",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": null,
+      "claimed_verdict": "changes",
+      "confirmed": false,
+      "state": "open",
+      "date": "2026-12-20",
+      "url": "https://github.com/gvdr/hyrax-data/issues/101"
     }
   ],
   "unmatched": []

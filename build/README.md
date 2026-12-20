@@ -23,6 +23,21 @@ Rscript site/build/check.R --only a,b            # per-set checks for these sets
 
 `check.R --only` runs the per-set section, the name reconciliation and the posterior-manifest check of each listed set; the index, catalogue, tree resource links, metaweb, metatree, release assets, hero and review checks run in full. Rows of the sets not listed come from the previous `check-report.csv`, so run a full `check.R` before a release.
 
+## Release script
+
+`site/build/release.sh` runs the whole release pipeline from `datasets/` (it works from any folder, sets `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`, stops at the first failure, and never pushes):
+
+1. `Rscript metaweb/check.R`;
+2. `Rscript site/build/quality.R`;
+3. `Rscript site/build/reviews.R` (before the export, because `export.R` merges `reviews.json` into `index.json`; running it afterwards would leave the export stale);
+4. `Rscript site/build/export.R --full`, once, and the sha256 of `site/data` (all files, sorted by path);
+5. the identity check: `Rscript site/build/export.R` again, incrementally; it must report `incremental export: 0 of N sets to export` and the sha256 of `site/data` must equal the one after the full export, else the script fails (a set whose export depends on anything but its inputs, or an unstable file, shows up here);
+6. `node site/build/hero-raster.mjs`, only when the sha256 of `metaweb/out/counts.json` differs from the one stored in `site/build/.hero-state` (or `assets/hero/meta.json` is missing, or `--hero` is given); the hash is written after a successful run. The state file is committed with the rasters it describes, and `export.R` still runs `hero.R` (the geometry and `meta.json`) every time;
+7. the full `Rscript site/build/check.R`;
+8. `site/build/stamp.sh`, then `node site/build/stamp.mjs --check`.
+
+Chrome for step 6: `CHROME=/path/to/chrome` (else `hero-raster.mjs` looks in `~/.omp/puppeteer/chrome`); when `~/chromelibs/usr/lib/x86_64-linux-gnu` exists it is put on `LD_LIBRARY_PATH` (the same setup as `perf/*.mjs`). `site/build/release.sh --dry-run` prints the steps, and says whether the rasters would be rebuilt, without running anything.
+
 ## Licence rule
 
 A stage is **publishable** when its `dataset.csv` has `redistribution` `open` (the licence allows it), `unknown` (the source states no licence; the data are factual records of species interactions and phylogenies, published for research with attribution and a removal contact) or `restricted` (the source allows non-commercial reuse with attribution, e.g. CC BY-NC or "free for non-commercial scientific use"; HYRAX is non-commercial, so the data are published under those terms). Only publishable stages have taxa, links, trees, layer tables or refs exported (`data/sets/<id>.json`, `data/download/<id>.zip`); at present that is every stage. `BLOCKED` in `export.R` lists redistribution values that would be withheld, in which case the stage appears in `index.json` as metadata only (id, title, kind, interaction, sides, region, time frame, licence, redistribution, citation, source URL, counts, quality scores, layer names with ages and link counts, evidence counts, tree provenance counts and tree variants; no taxon names, links, trees or READMEs). `BLOCKED` is empty now, and its assertions and leak scan stay in the script so that a future withheld value blocks.
