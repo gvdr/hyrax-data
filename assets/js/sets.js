@@ -1,7 +1,7 @@
-import { h, fmtInt } from './util.js';
-import { resetLinked } from './linked.js';
-import { buildRuler } from './ruler.js';
-import { buildSetsTable, filterToQuery, filterFromQuery } from './settable.js';
+import { h, fmtInt } from './util.js?v=73a193c781';
+import { resetLinked } from './linked.js?v=73a193c781';
+import { buildRuler } from './ruler.js?v=73a193c781';
+import { buildSetsTable, filterToQuery, filterFromQuery } from './settable.js?v=73a193c781';
 
 export function renderSets(root, app, query) {
   resetLinked();

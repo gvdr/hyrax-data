@@ -1,4 +1,4 @@
-export { fmtAge } from './ics.js';
+export { fmtAge } from './ics.js?v=73a193c781';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -84,8 +84,14 @@ export function linkify(text) {
   return out;
 }
 
+/** The release id (index.html, written by build/stamp.mjs) on a file the page fetches: the browser's cache then holds one copy per release. */
+export function vurl(url) {
+  const v = globalThis.HYRAX_V;
+  return v ? `${url}${url.includes('?') ? '&' : '?'}v=${v}` : url;
+}
+
 export async function fetchJSON(url, onProgress, totalHint) {
-  const res = await fetch(url);
+  const res = await fetch(vurl(url));
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   if (!onProgress || !res.body) return res.json();
   const reader = res.body.getReader();

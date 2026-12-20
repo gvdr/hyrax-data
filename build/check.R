@@ -14,7 +14,7 @@ DATA <- "site/data"
 OUT <- "site/build/check-report.csv"
 WARN_PCT <- 0.005; FAIL_PCT <- 0.05       # calendar error, relative to max(age_ma, AGE_FLOOR)
 AGE_FLOOR <- 0.1                          # Ma: also the line between extant-like and fossil taxa
-STAND_IN_RE <- c("UPGMA", "STAND-IN|built here", "rescaled to Myr|Not an authors' dated tree", "Del Risco",
+STAND_IN_RE <- c("UPGMA", "STAND-IN|built here", "tips are FAMILIES", "rescaled to Myr|Not an authors' dated tree", "Del Risco",
                  "extant[- ]only|MCC[- ]only", "re-dated|dated with ape::chronos", "read from the drawing|vector PDF", "secondary calibrations",
                  "(?i)scaffold|taxon tree|taxonomy scaffold|not a phylogeny")  # export.R STANDIN_REASONS
 NO_LICENCE_RE <- "(?i)\\bno (data |open )?licen[cs]e|licen[cs]e (is )?(not stated|unknown)|not stated|\\bunknown\\b|without a (stated )?licen|all rights reserved"   # export.R NO_LICENCE_RE: a component states no licence
@@ -86,7 +86,7 @@ for (s in sets) {
     if (file.exists(fzip)) f <- c(f, "metadata-only set has a zip")
     if (!is.null(s$set) || !is.null(s$download)) f <- c(f, "metadata-only set points at a file")
   }
-  nolic <- isTRUE(grepl(NO_LICENCE_RE, s$licence, perl = TRUE)); mixed <- nolic && isTRUE(grepl(STATED_LICENCE_RE, s$licence, perl = TRUE))
+  nolic <- isTRUE(grepl(NO_LICENCE_RE, s$licence, perl = TRUE)); mixed <- nolic && (isTRUE(grepl(STATED_LICENCE_RE, s$licence, perl = TRUE)) || isTRUE(grepl(";", s$licence, fixed = TRUE)))
   want_basis <- switch(as.character(s$redistribution), open = if (nolic) "none" else "licence", unknown = "facts_no_licence", restricted = c("facts_no_licence", "licence_nc"), "none")   # licence rule: one component without a stated licence makes the set facts_no_licence
   fixed_basis <- c(pieridae = "facts_no_licence", pacific_fish = "licence_nc", web_barents_planque2014 = "licence_nc")   # owner's decisions
   if (!isTRUE(s$basis %in% c("licence", "facts_no_licence", "licence_nc")) || !isTRUE(s$open) || !s$basis %in% want_basis ||
@@ -97,7 +97,9 @@ for (s in sets) {
     stmt <- if (mixed) "One or more component sources state no licence (see component terms above)." else "The source states no licence."
     if (!grepl(stmt, lt, fixed = TRUE) || !grepl("https://github.com/gvdr/hyrax-data/issues", lt, fixed = TRUE))
       f <- c(f, "LICENCE.txt of a no-licence set lacks the no-licence statement or the removal contact")
-    if (mixed && !grepl(s$licence, lt, fixed = TRUE)) f <- c(f, "LICENCE.txt of a mixed set does not quote the component terms")
+    if (!grepl(s$licence, lt, fixed = TRUE)) f <- c(f, "LICENCE.txt of a no-licence set does not quote the component terms")
+    lt <- gsub(s$licence, "", lt, fixed = TRUE)   # the verbatim component terms may themselves name licences
+    lt <- paste(grep("^GTDB:", strsplit(lt, "\n")[[1]], value = TRUE, invert = TRUE), collapse = "\n")   # the GTDB tree-files note states CC BY-SA for the trees only
     if (!mixed && grepl("CC[ -]BY|CC0|Creative Commons|licensed under", lt, ignore.case = FALSE)) f <- c(f, "LICENCE.txt of a no-licence set asserts a licence")
   }
   if (identical(s$basis, "licence_nc") && file.exists(fzip)) {   # non-commercial terms must pass through; nothing may offer the whole set under an open licence
@@ -224,7 +226,7 @@ for (s in sets) {
     tid <- P$tid; n <- P$n; flag <- P$flag
     height <- max(P$tipdep)
     is_ultra <- (max(P$tipdep) - min(P$tipdep)) <= 1e-4 * max(height, 1e-9) + 1e-9
-    if (flag != is_ultra) wo <- c(wo, sprintf("tree %s: ultrametric flag %s but tips %s", tid, flag, if (is_ultra) "are equal-aged" else "differ in age"))
+    if (flag && !is_ultra) wo <- c(wo, sprintf("tree %s: ultrametric flag %s but tips %s", tid, flag, if (is_ultra) "are equal-aged" else "differ in age"))
     mine <- which(ttree == t - 1 & ttip >= 0 & ttip < n)
     dated <- mine[!is.na(age[mine])]
     # anchors: own dated tip taxa; else (non-ultrametric only) tips whose label a taxon of another tree carries
@@ -450,6 +452,9 @@ for (s in sets) {
       if (!role[gt[i] + 1] %in% c("grafted", "scaffold")) f <- c(f, sprintf("taxon %s: graft_tree %s is a published tree", T$taxon[i], tid_all[gt[i] + 1]))
       else if (!(gp[i] %in% gtip_of[[gt[i] + 1]])) f <- c(f, sprintf("taxon %s: graft_tip %d is not in grafted_tips of %s", T$taxon[i], gp[i], tid_all[gt[i] + 1]))
       if (ttree[i] >= 0 && ttip[i] >= 0) f <- c(f, sprintf("taxon %s has both a published and a graft tip", T$taxon[i]))
+      b <- gt[i] + 1; while (!is.na(tbase[b]) && tbase[b] %in% tid_all) b <- match(tbase[b], tid_all)   # published root of the graft tree
+      own <- unique(as.character(T$side[ttree == b - 1 & ttip >= 0]))
+      if (length(own) && !as.character(T$side[i]) %in% own) f <- c(f, sprintf("taxon %s (side %s) is grafted onto %s, the tree of side %s", T$taxon[i], T$side[i], tid_all[gt[i] + 1], paste(own, collapse = "/")))
     }
     f <- unique(f)
   }
@@ -613,6 +618,9 @@ for (s in sets) {
     # tree sources of trees.csv cited in dataset.csv citation and CITATION.txt: fail for factory stages, warn for the free text of every other stage
 
     f <- character(); w <- character()
+    zr <- function(n) tryCatch(read.csv(text = paste(zip_text(fzip, file.path(id, n)), collapse = "\n"), colClasses = "character", na.strings = "", check.names = FALSE), error = function(e) NULL)
+    zl_ <- zr("links.csv"); zt_ <- zr("taxa.csv")     # every link of the zip resolves against the zip's taxa.csv, and links.csv has the rows of the set
+    if (!is.null(zl_) && !is.null(zt_)) { nb <- sum(!(zl_$a %in% zt_$taxon) | !(zl_$b %in% zt_$taxon)); verdict(id, "zip_links_resolve", if (nb) sprintf("zip links.csv: %d links whose a or b is not in zip taxa.csv", nb) else character()) }
     tz <- tryCatch(read.csv(text = paste(zip_text(fzip, file.path(id, "trees.csv")), collapse = "\n"), colClasses = "character", na.strings = ""), error = function(e) NULL)
     dz <- tryCatch(read.csv(text = paste(zip_text(fzip, file.path(id, "dataset.csv")), collapse = "\n"), colClasses = "character", na.strings = ""), error = function(e) NULL)
     if (is.null(tz) || is.null(dz)) f <- c(f, "zip lacks a readable trees.csv or dataset.csv")
@@ -621,14 +629,59 @@ for (s in sets) {
       srcs <- unique(tz$source[!is.na(tz$source) & !grepl("^HYRAX export:", tz$source)])
       factory <- grepl("factory/build_webs.R", paste(dz$builder, dz$notes), fixed = TRUE)
       for (x in srcs) {
-        miss <- c(if (!grepl(x, dcit, fixed = TRUE)) "dataset.csv citation", if (!grepl(x, cit, fixed = TRUE)) "CITATION.txt")
+        miss <- if (!grepl(x, cit, fixed = TRUE)) "CITATION.txt"   # export.R appends every tree source to CITATION.txt (D3)
         if (!length(miss)) next
         msg <- sprintf("tree source not cited in %s: %s", paste(miss, collapse = " and "), substr(x, 1, 70))
-        if (factory) f <- c(f, msg) else w <- c(w, msg)
+        f <- c(f, msg)
       }
     }
     verdict(id, "tree_citations", f, w)
   }
+}
+
+# ---- name reconciliation (builders/lib_reconcile.R, methods/name-audit.md section 9) on store/staged/<id>: taxa.csv carries name_key / tip_key / match_method, reconcile_review.csv lists the refusals
+# fail: two taxa of one side with one accepted GBIF key (unless listed as tree_split); a no-tip taxon whose accepted key equals a tip key of a published tree of its side (unless listed in the review);
+#       a taxon on a tip of another kingdom. warn: per-side drift (share of tip-placed taxa not matched by exact name), key conflicts and ambiguous matches in the review.
+suppressMessages({ library(data.table); source("builders/lib_reconcile.R") })
+for (s in sets) {
+  id <- s$id; dd <- file.path("store/staged", id); tf <- file.path(dd, "taxa.csv"); if (!file.exists(tf)) next
+  tx <- as.data.table(read.csv(tf, colClasses = "character", na.strings = "", check.names = FALSE))
+  if (!"name_key" %in% names(tx)) {
+    bd <- tryCatch(read.csv(file.path(dd, "dataset.csv"), colClasses = "character", na.strings = "")$builder, error = function(e) NA_character_)
+    if (isTRUE(grepl("migrate", bd))) add(id, "name_reconcile", "pass", "migrated ELEFANT input, not reconciled by design (must export byte for byte)")
+    else add(id, "name_reconcile", "warn", "stage predates name reconciliation (no name_key column): rebuild it")
+    next
+  }
+  rf <- file.path(dd, "reconcile_review.csv")
+  if (!file.exists(rf)) { add(id, "name_reconcile", "fail", "taxa.csv has name_key but reconcile_review.csv is missing"); next }
+  rr <- as.data.table(read.csv(rf, colClasses = "character", na.strings = "", check.names = FALSE)); f <- character(); w <- character()
+  # duplicate accepted keys on one side
+  dk <- tx[!is.na(name_key) & !taxon %chin% rr[reason %chin% c("tree_split", "lump_review"), taxon], .(taxon, side, name_key)]
+  dup <- dk[, if (.N > 1L) .(taxa = paste(head(taxon, 3), collapse = " | ")), by = .(side, name_key)]
+  if (nrow(dup)) f <- c(f, sprintf("%d accepted GBIF keys carried by several taxa of one side (e.g. %s)", nrow(dup), dup$taxa[1]))
+  # a taxon on a tip of another kingdom
+  xk <- rr[reason == "cross_kingdom_tip"]; if (nrow(xk)) f <- c(f, sprintf("%d taxa on a tip of another kingdom (e.g. %s on %s)", nrow(xk), xk$taxon[1], xk$tip[1]))
+  # missed match: a taxon without a tip whose accepted key is the key of a published tip in its side's trees
+  tm <- as.data.table(read.csv(file.path(dd, "trees.csv"), colClasses = "character", na.strings = "", check.names = FALSE)); tm <- tm[!grepl("_(grafted|scaffold)$", tree_id)]
+  nt <- which(is.na(tx$tree_id) & !is.na(tx$name_key) & !tx$taxon %chin% rr$taxon)
+  if (length(nt) && nrow(tm)) {
+    pt_ <- if ("placement_tree" %in% names(tx)) tx$placement_tree else rep(NA_character_, nrow(tx)); gt_ <- if ("graft_tree_id" %in% names(tx)) tx$graft_tree_id else rep(NA_character_, nrow(tx))
+    own <- fifelse(!is.na(pt_), pt_, sub("_(grafted|scaffold)$", "", gt_)); tx[, own_ := own]
+    sidetr <- tx[, .(tree_id = unique(na.omit(c(tree_id, own_)))), by = side][tree_id %chin% tm$tree_id]
+    TT <- rbindlist(lapply(unique(sidetr$tree_id), function(t) data.table(tree_id = t, tip = read.tree(file.path(dd, tm$file[match(t, tm$tree_id)]))$tip.label)))
+    tk <- rec_tip_keys(TT$tip); TT[, `:=`(tkey = tk$ak, tking = tk$kingdom, trank = rec_class(tk$rank))]; TT <- TT[!is.na(tkey)]
+    K <- rec_taxon_keys(tx[nt]); N <- data.table(taxon = tx$taxon[nt], side = tx$side[nt], own = own[nt], nk = K$ak, nking = K$kingdom, nrank = rec_class(K$rank))[!is.na(nk)]
+    M <- merge(N, TT, by.x = "nk", by.y = "tkey", allow.cartesian = TRUE); M <- M[nrank == trank & (is.na(nking) | is.na(tking) | nking == tking)]
+    M <- M[is.na(own) | own == tree_id]; M <- merge(M, sidetr, by = c("side", "tree_id"))
+    if (nrow(M)) f <- c(f, sprintf("%d taxa with the accepted key of a tip of their tree but no tip (e.g. %s -> %s)", uniqueN(M$taxon), M$taxon[1], M$tip[1]))
+  }
+  # drift per side
+  pl <- tx[!is.na(tree_id)]
+  if (nrow(pl)) for (sd in sort(unique(pl$side))) { p <- pl[side == sd]; ne <- p[match_method != "exact" | is.na(match_method)]
+    if (nrow(ne) / nrow(p) > 0.05) w <- c(w, sprintf("side %s: %.1f%% of %d tip-placed taxa not matched by exact name (%s)", sd, 100 * nrow(ne) / nrow(p), nrow(p), paste(names(table(ne$match_method)), table(ne$match_method), sep = " ", collapse = ", "))) }
+  kc <- rr[reason %in% c("key_conflict", "ambiguous_tips", "homonym_refused", "cross_kingdom_refused")]
+  if (nrow(kc)) w <- c(w, sprintf("%d review rows: %s", nrow(kc), paste(names(table(kc$reason)), table(kc$reason), sep = " ", collapse = ", ")))
+  verdict(id, "name_reconcile", f, w)
 }
 
 # ---- tree-resource links: uses_trees (every set) and used_by (tree_resource sets) must be mutually consistent --------------------

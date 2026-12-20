@@ -48,7 +48,10 @@ NO_LICENCE_RE <- "(?i)\\bno (data |open )?licen[cs]e|licen[cs]e (is )?(not state
 STATED_LICENCE_RE <- "(?i)\\bCC0|\\bCC[ -]BY|\\bGPL|\\bMIT\\b|\\bBSD|public domain|open access|\\bODbL|\\bCC-?BY"
 no_licence_component <- function(l) !is.na(l) && grepl(NO_LICENCE_RE, l, perl = TRUE)
 # a no-licence set whose licence text also names components with a stated licence: its LICENCE.txt says "One or more component sources..."
-mixed_licence <- function(ds) no_licence_component(ds$licence) && grepl(STATED_LICENCE_RE, ds$licence, perl = TRUE)
+# (or the licence line lists several components separated by ";")
+mixed_licence <- function(ds) no_licence_component(ds$licence) && (grepl(STATED_LICENCE_RE, ds$licence, perl = TRUE) || grepl(";", ds$licence, fixed = TRUE))
+GTDB_NOTE <- paste("GTDB: the GTDB tree files in this archive (trees/) are distributed under CC BY-SA 4.0 (https://gtdb.ecogenomic.org).",
+                   "That licence applies to the tree files only; the interaction tables and the other data are not offered under it.")
 basis_of <- function(ds) {
   r <- ds$redistribution
   if (r == "open") { if (no_licence_component(ds$licence)) stop("open stage ", ds$dataset_id, " has a component without a stated licence: ", ds$licence); return("licence") }
@@ -95,7 +98,8 @@ GRAFT_REASONS <- c(taxonomic_addition = "taxonomic addition (TACT), sensitivity 
                    clade_tree_graft = "clade tree grafted into taxon tree")
 
 rd <- function(f) {
-  d <- fread(f, colClasses = "character", na.strings = "", encoding = "UTF-8", data.table = FALSE)
+  # read.csv, not fread: fread keeps the doubled quotes of a quoted field that itself starts and ends with a literal quote ("""X""" -> ""X"")
+  d <- read.csv(f, colClasses = "character", na.strings = "", encoding = "UTF-8", check.names = FALSE, comment.char = "", stringsAsFactors = FALSE)
   for (j in seq_along(d)) d[[j]][!is.na(d[[j]]) & d[[j]] == ""] <- NA_character_   # quoted "" counts as empty too
   d
 }
@@ -404,6 +408,7 @@ STANDIN_REASONS <- list(
   c("re-dated|dated with ape::chronos", "topology re-dated here (chronos) on chosen calibrations, not the authors' dating"),
   c("read from the drawing|vector PDF", "tree reconstructed here from a published figure"),
   c("(?i)scaffold|taxon tree|taxonomy scaffold|not a phylogeny", "taxonomy scaffold or taxon tree (classification), not a phylogeny"),
+  c("tips are FAMILIES", "family-level tree (tips are families); taxa below family sit on family stems, not on tips"),
   c("secondary calibrations", "secondary-dated tree (topology from a taxonomy or supertree, ages from secondary calibrations; deep nodes highly uncertain)"))
 # Grafted, scaffold and clade-grafted trees are listed too (reasons GRAFT_REASONS for the methods their grafted.csv rows use).
 stand_in_trees <- function(st) {
@@ -588,22 +593,22 @@ set_json <- function(st, meta) {
   cti <- match(st$collapse$tree[ci], tree_ids); ctipi <- rep(NA_integer_, nrow(tx))
   for (k in seq_along(tree_ids)) { w <- which(cti == k); ctipi[w] <- match(st$collapse$label[ci[w]], tips_of[[k]]) }
   stopifnot(!any(!is.na(ci) & (is.na(cti) | is.na(ctipi))), !any(!is.na(ci) & placed))
-  # A fossil-only tree pruned from a larger dated tree can reach the store ultrametric with its tips at age 0 and
-  # root_age_ma = the root-to-tip height, while its taxa carry fossil ages (Messel, Quercy, Chengjiang). The site
-  # draws a tip at root_age_ma - depth, so the tips would sit at 0 Ma. Where every dated tip taxon is a fossil
-  # (age_ma > 0.1) and the drawn tips miss them by more than 0.5%, root_age_ma becomes the calendar root age.
-  tx_age <- num(tx$age_ma)
+  # Fossil-only and scaffold trees (decision D6): root_age_ma is the calendar root age and ultrametric is FALSE. A fossil-only tree
+  # pruned from a larger dated tree can reach the store with its tips at age 0 and root_age_ma = the root-to-tip height, while its
+  # taxa carry fossil ages (Messel, Quercy, Chengjiang); a scaffold tree is a taxon tree whose tips are not coeval. The calendar
+  # root is the oldest (age_ma + depth of the tip) over the dated tips of the tree (own tip or graft tip), never younger than the stored root.
+  tx_age <- num(tx$age_ma); vrn <- variant_of(st)
   for (k in seq_along(trees)) {
     tk <- trees[[k]]
-    if (!isTRUE(tk$ultrametric) || is.na(tk$root_age_ma)) next
-    w <- which(ti == k & !is.na(tipi) & !is.na(tx_age))
-    if (!length(w) || any(tx_age[w] <= 0.1)) next
-    dep <- node.depth.edgelength(read.tree(text = tk$newick))[tipi[w]]
-    shift <- mean(tx_age[w] - (tk$root_age_ma - dep))
-    if (abs(shift) > 0.005 * mean(tx_age[w])) trees[[k]]$root_age_ma <- tk$root_age_ma + shift
+    if (grepl("_collapsed$", tk$id) || is.na(tk$root_age_ma)) next
+    wp <- which(ti == k & !is.na(tipi) & !is.na(tx_age)); wg <- which(gti == k & !is.na(gtipi) & !is.na(tx_age))
+    ages <- c(tx_age[wp], tx_age[wg]); idxs <- c(tipi[wp], gtipi[wg])
+    if (!identical(unname(vrn[tk$id]), "scaffold") && !(length(ages) && all(ages > 0.1))) next
+    if (length(ages)) trees[[k]]$root_age_ma <- max(tk$root_age_ma, ages + node.depth.edgelength(read.tree(text = tk$newick))[idxs])
+    trees[[k]]$ultrametric <- FALSE
   }
   for (k in which(vapply(trees, function(t) grepl("_collapsed$", t$id), TRUE)))   # a collapsed tree keeps the calendar root of its base
-    trees[[k]]$root_age_ma <- trees[[match(trees[[k]]$base, tree_ids)]]$root_age_ma
+  { bk <- match(trees[[k]]$base, tree_ids); trees[[k]]$root_age_ma <- trees[[bk]]$root_age_ma; trees[[k]]$ultrametric <- trees[[bk]]$ultrametric }
   # taxon order: tip-placed first by (tree, tip, key), then the rest by (side, key)
   o <- c(which(placed)[ord(ti[placed], tipi[placed], tx$taxon[placed])],
          which(!placed)[ord(tx$side[!placed], tx$taxon[!placed])])
@@ -680,7 +685,15 @@ which_tree_md <- function(st, meta, trees) {
   si <- Filter(function(x) vr[[x$tree_id]] %in% c("published", "collapsed"), meta$stand_in)
   bgp <- any(vapply(Filter(function(v) v$variant %in% c("published", "collapsed"), vs), function(v) any(unlist(v$graft_fraction_by_side) > 0, na.rm = TRUE), TRUE))
   derived <- any(c("grafted", "scaffold") %in% have)
-  tags <- c(have, if (derived) "derived" else "nograft", if (length(si)) "standin", if (bgp) "bgraft")
+  rdm <- file.path(st$dir, "README.md")
+  cg <- !is.null(st$grafted) && any(st$grafted$method == "clade_tree_graft")
+  extras <- setdiff(have, "published")
+  tags <- c(have, if (derived) "derived" else "nograft", if (length(si)) "standin", if (bgp) "bgraft", if (cg) "cladegraft",
+            if (file.exists(rdm) && any(grepl("monophyl", readLines(rdm, warn = FALSE, encoding = "UTF-8"), ignore.case = TRUE))) "monophyly",
+            if (any(!vapply(trees, function(t) isTRUE(t$ultrametric), TRUE))) "nonultra")
+  extranote <- if (length(extras)) sprintf("The published trees are never replaced: the %s tree%s of this set %s extra, opt-in, and the site draws the variant named `default_variant` in `index.json`.",
+                                           paste(extras, collapse = ", "), if (length(extras) > 1) "s" else "", if (length(extras) > 1) "are" else "is")
+               else "The published trees are never replaced; this set has no other variant, and the site draws the variant named `default_variant` in `index.json`."
   pubwhat <- if (length(si)) "the tree(s) of the set; the stand-in trees listed below were built or adapted for this archive and are not the source's published phylogeny" else "the tree(s) as the source published them"
   standin <- paste(sprintf("`%s` (%s)", vapply(si, `[[`, "", "tree_id"), vapply(si, `[[`, "", "reason")), collapse = "; ")
   bgnote <- if (bgp) " Some tips were grafted or attached by the builder when it made the tree (extinct species placed by AVOTREX rules, fossils attached with `attach_fossil`, taxa grafted at build time); they count in this fraction and are not a published topology." else ""
@@ -697,7 +710,7 @@ which_tree_md <- function(st, meta, trees) {
     m <- regmatches(ln, regexec("^@([a-z]+) (.*)$", ln, perl = TRUE))[[1]]
     if (length(m)) { if (!m[2] %in% tags) next; ln <- m[3] }
     if (identical(ln, "{{validation}}")) { out <- c(out, val); next }
-    ln <- gsub("{{pubwhat}}", pubwhat, ln, fixed = TRUE); ln <- gsub("{{standin}}", standin, ln, fixed = TRUE); ln <- gsub("{{bgnote}}", bgnote, ln, fixed = TRUE)
+    ln <- gsub("{{pubwhat}}", pubwhat, ln, fixed = TRUE); ln <- gsub("{{standin}}", standin, ln, fixed = TRUE); ln <- gsub("{{bgnote}}", bgnote, ln, fixed = TRUE); ln <- gsub("{{extranote}}", extranote, ln, fixed = TRUE)
     ln <- gsub("{{id}}", st$id, ln, fixed = TRUE); ln <- gsub("{{title}}", st$ds$title, ln, fixed = TRUE)
     cs <- meta$collapse_summary
     ln <- gsub("{{collapse}}", sprintf("%d genera collapsed to one tip (%d anchor tips replaced), %d genera left as fans%s", cs$genera_collapsed, cs$anchor_tips_removed, cs$genera_fan,
@@ -739,10 +752,18 @@ zip_set <- function(st, meta, trees) {
   purl <- setNames(vapply(trees, function(t) if (is.null(t$posterior)) NA_character_ else t$posterior$url, ""), vapply(trees, `[[`, "", "id"))
   tz$posterior <- ifelse(is.na(tz$posterior), NA_character_, unname(purl[tz$tree_id]))                 # the release URL of the posterior
   tz$variant <- unname(vr[tz$tree_id])
+  tj <- match(tz$tree_id, vapply(trees, `[[`, "", "id")); wt <- which(!is.na(tj))      # root age and ultrametric flag as the set file has them (calendar root, D6)
+  tz$root_age_ma <- as.character(tz$root_age_ma); tz$ultrametric <- as.character(tz$ultrametric)
+  tz$root_age_ma[wt] <- vapply(trees[tj[wt]], function(t) if (is.na(t$root_age_ma)) NA_character_ else format(t$root_age_ma, digits = 15), "")
+  tz$ultrametric[wt] <- ifelse(vapply(trees[tj[wt]], function(t) isTRUE(t$ultrametric), TRUE), "TRUE", "FALSE")
   write.csv(tz, file.path(tmp, "trees.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
   for (t in trees) { d <- file.path(tmp, "trees", vr[[t$id]]); dir.create(d, recursive = TRUE, showWarnings = FALSE)
     write.csv(tips_table(st, t), file.path(d, paste0(t$id, ".tips.csv")), row.names = FALSE, na = "", fileEncoding = "UTF-8") }
   if (!is.null(st$collapse$audit)) write.csv(st$collapse$audit, file.path(tmp, "collapse.csv"), row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  # round trip: every link of the written zip resolves against the written taxa.csv
+  zl <- read.csv(file.path(tmp, dest[["links.csv"]]), colClasses = "character", na.strings = "", check.names = FALSE, comment.char = "")
+  zt <- read.csv(file.path(tmp, dest[["taxa.csv"]]), colClasses = "character", na.strings = "", check.names = FALSE, comment.char = "")
+  stopifnot(identical(nrow(zl), nrow(st$links)), all(zl$a %in% zt$taxon), all(zl$b %in% zt$taxon))
   write_text(file.path(tmp, "WHICH_TREE.md"), which_tree_md(st, meta, trees))
   pt <- Filter(function(t) !is.null(t$posterior), trees)
   if (length(pt)) write_text(file.path(tmp, "POSTERIORS.md"), paste(c(
@@ -764,7 +785,8 @@ zip_set <- function(st, meta, trees) {
   readme <- file.path(tmp, "README.md")
   base <- if (file.exists(readme)) paste(readLines(readme, warn = FALSE, encoding = "UTF-8"), collapse = "\n") else paste0("# ", ds$title)
   writeLines(c(sub("\n+$", "", base), note), readme, useBytes = TRUE)
-  write_text(file.path(tmp, "LICENCE.txt"), paste(if (identical(basis_of(ds), "facts_no_licence") && mixed_licence(ds)) c(
+  gtdb <- any(grepl("GTDB", c(ds$licence, st$trees$source, st$trees$choice), fixed = TRUE))
+  write_text(file.path(tmp, "LICENCE.txt"), paste(c(if (identical(basis_of(ds), "facts_no_licence") && mixed_licence(ds)) c(
     paste0("Terms for ", st$id, " (", ds$title, ")"), "",
     "Component terms stated by the sources (dataset.csv, verbatim):",
     paste0("  ", ds$licence), "",
@@ -772,6 +794,8 @@ zip_set <- function(st, meta, trees) {
     "The components that state a licence keep it; the HYRAX compilation adds no further rights.", "",
     paste0("Source: ", ds$source_url)) else if (identical(basis_of(ds), "facts_no_licence")) c(
     paste0("Terms for ", st$id, " (", ds$title, ")"), "",
+    "Component terms stated by the sources (dataset.csv, verbatim):",
+    paste0("  ", ds$licence), "",
     NO_LICENCE_TEXT, "",
     paste0("Source: ", ds$source_url)) else if (identical(basis_of(ds), "licence_nc")) c(
     paste0("Licence and terms for ", st$id, " (", ds$title, ")"), "",
@@ -787,10 +811,12 @@ zip_set <- function(st, meta, trees) {
     "That line can combine the licences of several components (interaction records, reference trees, taxonomic",
     "backbones). Each component stays under its own licence; the HYRAX compilation adds no further rights.",
     "Cite the original sources (CITATION.txt, refs.csv) whenever you use these data.", "",
-    paste0("Source: ", ds$source_url)), collapse = "\n"))
+    paste0("Source: ", ds$source_url)), if (gtdb) c("", GTDB_NOTE)), collapse = "\n"))
   write_text(file.path(tmp, "CITATION.txt"), paste(c(
     paste0("Please cite the original source of the data: "), "", ds$citation, "",
     paste0("Source: ", ds$source_url), paste0("Retrieved: ", ds$retrieved), "",
+    if (length(tsrc <- setdiff(unique(st$store_trees$source[!is.na(st$store_trees$source)]), NA)) && length(tsrc <- tsrc[!vapply(tsrc, grepl, NA, x = paste0(ds$citation), fixed = TRUE)]))
+      c("Sources of the trees in this archive (trees.csv):", "", paste0("- ", tsrc), ""),
     "Individual interaction records carry their own references in refs.csv (ref ids in links.csv).",
     "Compiled and staged in the HYRAX dataset collection (https://github.com/gvdr/hyrax-data)."), collapse = "\n"))
   all <- sort(list.files(tmp, recursive = TRUE), method = "radix")
@@ -815,7 +841,7 @@ for (id in ids) {
   if (length(st$collapse$trees)) {
     cr <- as.data.frame(rbindlist(st$collapse$trees, fill = TRUE)); stopifnot(!cr$tree_id %in% st$trees$tree_id)
     st$trees <- as.data.frame(rbindlist(list(cbind(st$trees, src_file = NA_character_, src_posterior = NA_character_), cr), fill = TRUE))
-  } else st$trees <- cbind(st$trees, src_file = NA_character_, src_posterior = NA_character_)
+  } else st$trees <- cbind(st$trees, src_file = rep(NA_character_, nrow(st$trees)), src_posterior = rep(NA_character_, nrow(st$trees)))
   meta <- metadata_entry(st)
   meta$review <- review_of(id)
   meta$set <- NULL; meta$download <- NULL

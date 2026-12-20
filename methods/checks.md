@@ -22,7 +22,7 @@
 | `coverage` | warn | Reports the share of taxa on a tip, at a node and unplaced, per side; warns when under 10% are on a tip. |
 | `graft_roles` | fail | Every tree has a valid role (published, grafted, scaffold); grafted and scaffold trees carry grafted tips with a known method and, for grafted, a base tree; `has_grafted` agrees. |
 | `graft_base` | fail | A grafted or scaffold tree is its base tree plus the listed grafted tips and nothing else (a tip that vanished must be a stem anchor). |
-| `graft_tips` | fail | Grafted tips are in range, never a published tip, and each is pointed at by a taxon; a taxon with a published tip has no graft tip. |
+| `graft_tips` | fail | Grafted tips are in range, never a published tip, and each is pointed at by a taxon; a taxon with a published tip has no graft tip. A taxon is never grafted onto the grafted tree of the other side (the tree of side b for a side-a taxon). |
 | `graft_provenance` | fail | `tip_source` of each taxon is consistent with its placement, and `tree_provenance` equals the taxa's counts per source. |
 | `graft_validation` | fail / warn | Every grafted or scaffold tree has validation rows and `grafted.csv` rows; grafted trees have at least 100 posterior samples. |
 | `graft_zip` | fail | The zip holds `WHICH_TREE.md`, `grafted.csv`, `graft_review.csv`, `graft_validation.csv`, `collapse.csv` and the variant folders each set needs; posterior files hold as many lines as `n_samples`; every tree sits in exactly one variant. |
@@ -32,7 +32,8 @@
 | `interaction_type` | fail | Every raw `interaction` value of a set has a row in `metaweb/interaction_map.csv` (a stage-specific row first), and the `interaction_type` of each link in the set file is the mapped one; the raw value is kept. |
 | `zip_links_type` | fail | The zip's `links.csv` has the `interaction_type` column, equal to the map. |
 | `which_tree_text` | fail | `WHICH_TREE.md` agrees with the set's variants: a variant is described exactly when the set has it, each graft fraction (which counts grafted taxa, scaffold taxa and tips the builder grafted onto the published tree) equals `index.json`, the grafted-analysis advice and validation section appear only with a grafted or scaffold tree, the stand-in note only with a stand-in published tree, and the "as the source published them" wording only without one (when the set has a published variant). |
-| `tree_citations` | fail / warn | Every tree `source` of `trees.csv` (the trees made by the export excepted) is contained in `dataset.csv` `citation` and in `CITATION.txt`: a failure for the factory stages (`factory/build_webs.R`), a warning for the free-text sources of every other stage. |
+| `tree_citations` | fail | Every tree `source` of `trees.csv` (the trees made by the export excepted) is contained in the zip's `CITATION.txt`, which `export.R` appends to automatically. |
+| `zip_links_resolve` | fail | Every `a` and `b` of the zip's `links.csv` is a `taxon` of the zip's `taxa.csv`. |
 | `tree_resource_links` | fail | `uses_trees` names only tree-resource sets, never the set itself; `used_by` is its exact reverse. |
 | `pending_blocked_jobs` | fail | Every blocked job of the data queue is a catalogue candidate with a stated reason, the counts agree, and no local path appears in the output. |
 | `reviews` | fail | Every review in `build/reviews.json` names a set that exists. |
