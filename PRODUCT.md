@@ -14,31 +14,32 @@ The page code loads `data/index.json` at start and a set's `data/sets/<id>.json`
 
 ## Users
 
-Primary: ecologists and phylogeneticists looking for interaction data with dated phylogenies on both sides. They arrive
-from a paper, a talk or a search. Within a minute they should find a set fit for their question and download it.
+Primary: ecologists and phylogeneticists looking for species-interaction data paired with dated phylogenies on both
+sides, arriving from a paper, a talk, or a search. Within a minute they should be able to assess whether a dataset fits
+their question and download it.
 
-Secondary: peers and reviewers who want to understand the project's question and trust the curation. A front page
-explains it for them.
+Secondary: peers and reviewers evaluating the curation, methodology, and underlying sources.
 
 ## Product Purpose
 
-HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of species
-interaction datasets. Each set pairs links with dated trees for the interacting clades. Some sets carry several time
-layers: fossil, Pleistocene, Holocene, historical and present.
+HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of
+species-interaction datasets paired with dated phylogenies for the interacting clades, including historical, Holocene,
+Pleistocene, and fossil time layers where available.
 
-The question behind it: how much can present-day interaction networks plus dated phylogenies say about past
-interactions? The multi-time sets let that be tested against fossil and historical evidence.
+The collection supports research on how much present-day interaction networks and dated phylogenies can tell us about
+past interactions, using multi-time datasets to benchmark reconstructions against fossil and historical records.
 
-The site has four parts:
-1. A front page that explains the question, why multi-time sets matter, and what is in the collection.
-2. The quality view: each set scored on the robustness of its phylogeny against the completeness of its interaction
-   sampling. This follows Benoit Perez-Lamarque's remark that the bottleneck is "robust, well-sampled phylogenies of 2
-   interacting clades".
-3. A set page: the tree aligned with the interaction matrix, the time layers, the evidence types, provenance, licence,
-   citation and download.
-4. The catalogue of candidate datasets not yet built.
+The site is organised around four main views (plus the Metaweb, Metatree, About, and Methods pages):
+1. An overview introducing the research question, a worked example (`birds_plants`), the deep-time ruler, the quality
+   plot, and the searchable sets table.
+2. The quality plot scoring each set on phylogeny robustness against interaction-sampling completeness, reflecting
+   Benoit Perez-Lamarque's remark that the bottleneck is "robust, well-sampled phylogenies of 2 interacting clades".
+3. Individual set pages showing the aligned tree-and-matrix figure, time layers, evidence breakdown, tree provenance,
+   quality metrics, review status, licence, citation, and download.
+4. The catalogue of candidate datasets tracked during planning, including built links and pending data-recovery items.
 
-Success: a researcher answers "is there a set strong enough for my question, and can I use it?" in a minute.
+Success criterion: a researcher can determine within a minute whether a suitable dataset exists and under what terms it
+can be reused.
 
 ## Capabilities and Constraints
 
@@ -49,30 +50,29 @@ Success: a researcher answers "is there a set strong enough for my question, and
   - Sets under non-commercial licences (e.g. CC BY-NC) are published with data, and their terms pass through
     unchanged. HYRAX is non-commercial research. Only a source that forbids redistribution outright (`restricted`;
     none at present) would appear with metadata only.
-  - Rights-holders can request removal through the repository issues, and requests are honoured.
-  - `build/export.R` enforces this with assertions.
-- Every set states its licence, citation and source. Mirrors (e.g. Zenodo copies of Dryad deposits) are named.
-- Sizes:
-  - matrices up to about 8,000 × 4,000 taxa and 120,000 links;
-  - trees up to about 10,000 tips;
-  - the largest set JSON is 8.4 MB.
-  The page must stay responsive with these.
-- Multi-time sets carry tips of several ages and links tagged by time layer (Cambrian to present). The time structure
-  is the point and must stay visible.
-- Some trees are stand-ins or derived (MalAvi UPGMA clock, a rescaled Russula tree, the Del Risco family tree,
-  extant-only Hymenoptera). The page must show this per set, not hide it.
-- Framing: these are inputs for inference, not validated ancient interactions. Nothing on the site may claim that a
-  past interaction is established by these data.
+  - Rights-holders can request removal through repository issues, and removal requests are respected promptly.
+  - `build/export.R` enforces these rules with automated assertions.
+- Every dataset lists its licence, citation, original source, and any mirror (such as a Zenodo copy of a Dryad deposit).
+- Scale targets:
+  - matrices up to ~8,000 × 4,000 taxa and 120,000 links;
+  - trees up to ~10,000 tips;
+  - individual set JSON files up to ~8.4 MB.
+  Interactive views must remain responsive at this scale.
+- Multi-time sets include non-ultrametric tips and links tagged by geological time layer (Cambrian to present); that
+  temporal structure should stay prominent across views.
+- Constructed or adapted trees (e.g. MalAvi UPGMA clock, rescaled Russula tree, Del Risco family tree, extant-only
+  Hymenoptera) must be flagged transparently on their set pages.
+- Scientific framing: datasets are inputs for inference rather than established ancient interactions; no page may claim
+  that a past interaction is validated by these data.
 
 ## Evidence on Hand
 
-Real data only: `data/index.json` (107 sets), `data/sets/*.json` (64 open sets), `data/catalogue.json` (candidates),
-and quality metrics from `build/quality.R`. Every set is scored where its data allow: 48 of 107 have both scores, and
-the rest have one or none, which the site states. Stand-in and derived trees are listed per set (`stand_in`) and
-penalised in the phylogeny score.
-Nothing is made up.
+All views render directly from exported datasets (`data/index.json`, `data/sets/*.json`, `data/catalogue.json`,
+`data/metaweb/`, `data/metatree/`, and quality scores from `build/quality.R`), with no placeholder or synthetic UI data.
+Datasets missing a primary quality component have that score withheld and explained explicitly, and stand-in or derived
+trees are recorded in `stand_in` and penalised in `phylo_score`.
 
 ## Brand commitments
 
-The name is HYRAX. The source method is ELEFANT, and its name is kept as is. No visual world is carried over from the
-private viewer: the user chose a redesign.
+The collection is named HYRAX, while the published source method retains its original name, ELEFANT. The public site
+uses its own stratigraphic-chart visual system rather than inheriting the earlier private viewer.

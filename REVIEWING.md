@@ -1,8 +1,8 @@
 # Reviewing HYRAX
 
-HYRAX publishes interaction sets with dated trees. The curator built them; nobody else has checked them yet. This guide lets an independent reviewer check a set (its data, its trees, its documentation), the methods behind the grafted and taxon trees, and the assembled products (metaweb, metatree), and have the result recorded and credited.
+HYRAX datasets were compiled by the curator and benefit from independent checking. This guide explains how to review a dataset (its tables, trees, and documentation), the methods behind grafted and taxon trees, or the combined products (metaweb and metatree), and how reviews are recorded and credited.
 
-Nothing here claims that any ancient interaction is established. A review checks whether the **inputs** are faithful to their sources and honestly labelled.
+Because HYRAX gathers inputs for inference rather than claiming established ancient interactions, a review checks whether each dataset faithfully reflects its sources and labels its limitations clearly.
 
 ## Who can review
 
@@ -105,7 +105,7 @@ The variants listed are the ones in `trees/`; the graft fraction per side matche
 - Open the source (DOI, repository, journal page) and read its licence. `dataset.csv` must record it. Component licences (links, tree, taxonomy) are listed separately where they differ.
 - `LICENCE.txt` must say one of three things: an open licence; or "the source states no licence" (facts published for research with attribution, no licence asserted, with the removal contact); or the source's non-commercial terms passed through. It must not assert a licence the source does not give.
 - The citation names every source: the data, each tree, each taxonomy.
-- If you hold rights in a source and want a set removed, open an issue: requests are honoured.
+- Rights-holders who wish to have a dataset removed can open an issue; removal requests are respected promptly.
 
 ### 12. Reproducibility (the zip and the README seed)
 A full rebuild needs the HYRAX builders, which are not in this repository. What you can reproduce from the zip alone, in a minute:
@@ -138,14 +138,14 @@ Use the [methods review form](https://github.com/gvdr/hyrax-data/issues/new?temp
   - **Accept with minor issues**: wording, or small errors that change no result.
   - **Needs changes**: an error that would change a result, a wrong licence or attribution, a claim the data do not support.
 - The maintainer reads the review and, if it is a good-faith, specific review, puts the matching label on it: `verdict:accept`, `verdict:minor` or `verdict:changes`. The label is the confirmed verdict (it can correct your claim; the maintainer says why in a comment). A review with no verdict label is **pending**: it is listed as *under review*, not *reviewed*.
-- Findings become changes. The maintainer answers each finding in the issue (fixed, not fixed and why). A `Needs changes` review stays open until its changes are released; then the maintainer closes it and the set counts as reviewed.
+- The maintainer responds to each finding in the issue (explaining what was fixed or why something was kept as is). A `Needs changes` review stays open until the fixes are released, after which the issue is closed and the dataset is marked reviewed.
 - The status of a set is *unreviewed*, *under review* (a pending review), *reviewed* (at least one confirmed review) or *needs changes* (a confirmed `Needs changes` review that is still open). Open data-error reports are counted next to it.
 - Several reviews of one set are welcome and all are listed.
 - A review closed as not planned (spam, duplicate, not a review) does not count.
 
 ## Code of conduct
 
-Review the data, not the people: be specific, cite the source, assume good faith on both sides, and keep disagreements about the evidence; the maintainer may remove comments that are abusive.
+Keep reviews focused on the data and methods: be specific, cite sources, assume good faith, and ground disagreements in evidence. Abusive comments may be removed by the maintainer.
 
 ## Credit
 

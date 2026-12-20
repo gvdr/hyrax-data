@@ -1072,13 +1072,13 @@ export function buildFigure(model, opts = {}) {
       const q = b ? pos - b.start : -1;
       if (b && b.members[q] > 0) {
         const nm = b.members[q];
-        out.push(h('div', { class: 'tm' }, `Genus: the published tree cut at its stem. ${nm > 1 ? `Holds ${nm} taxa of this set.` : 'Holds 1 taxon of this set.'}`));
+        out.push(h('div', { class: 'tm' }, `Collapsed genus tip from the published tree (${nm > 1 ? `${nm} taxa` : '1 taxon'} in this set).`));
         out.push(h('div', { class: 'tm' }, `tree ${model.trees[b.tree].id}`));
       } else if (b && b.fanTaxon && b.fanTaxon[q] >= 0) {
         out.push(h('div', { class: 'tm' }, 'Placed at a node; position within it unknown.'));
         out.push(h('div', { class: 'tm' }, `${model.fanText[i] || T.placement[i]} · tree ${model.trees[b.tree].id}`));
       } else if (b && b.codes[q]) {
-        out.push(h('div', { class: 'tm' }, `Grafted tip: ${METHOD_SHORT[GRAFT_METHODS[b.codes[q] - 1]]}, not a tip of the published tree.`));
+        out.push(h('div', { class: 'tm' }, `Grafted tip (${METHOD_SHORT[GRAFT_METHODS[b.codes[q] - 1]]}), added to the published tree.`));
         out.push(h('div', { class: 'tm' }, `tree ${model.trees[b.tree].id}`));
       } else out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}` : `placement: ${T.placement[i]}`));
     } else {

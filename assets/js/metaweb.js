@@ -107,16 +107,16 @@ export function renderMetaweb(root, app, query) {
   let db = null;
   let conn = null;
   let cancelled = false;
-  const status = h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the query engine'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, 'About 35 MB, fetched once from this site and then cached by your browser.'));
+  const status = h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading DuckDB query engine…'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, 'About 35 MB, downloaded once from this site and cached by your browser.'));
   const body = h('div', { class: 'mw-body', hidden: true });
   const page = h(
     'article',
     { class: 'page metaweb' },
-    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'Every link in every HYRAX set in one table, with taxa matched across sets where the match is exact. Search a taxon to see who it interacts with in all the sets, or run a query.')),
+    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All recorded links across HYRAX in a single table, linking taxa across datasets on exact or synonym GBIF matches. Search for a taxon to inspect its recorded partners, or query the tables directly with SQL.')),
     h(
       'div',
       { class: 'banner mw-banner' },
-      h('div', null, h('p', null, h('b', null, 'Union index of every link in HYRAX. Not an ecological network and not validated interactions. '), 'Sampling is uneven. Types and times are mixed. Presence-only: absent means not recorded.'), h('p', { class: 'sub mw-facts' }, 'Loading counts…')),
+      h('div', null, h('p', null, h('b', null, 'Combined index of all recorded links across HYRAX. '), 'Treat this as a searchable compilation rather than an ecological network: sampling effort varies widely across studies, interaction types and time periods are pooled, and an absent pair simply means no record is included.'), h('p', { class: 'sub mw-facts' }, 'Loading counts…')),
     ),
     status,
     body,
@@ -223,7 +223,7 @@ export function renderMetaweb(root, app, query) {
     const bb = [counts.backbone_version, counts.backbone_dataset_key].filter(Boolean);
     factsEl.replaceChildren(
       `${fmtInt(tc.n)} taxa, ${fmtInt(lc.n)} links, ${fmtInt(sc.n)} sets. `,
-      `${fmtInt(tc.merged)} taxa are merged across sets (accepted GBIF ids, exact or synonym matches only); ${fmtInt(tc.local)} stay local to their set. A fuzzy or higher-rank name is never merged; those names are in `,
+      `${fmtInt(tc.merged)} taxa are merged across sets via exact or synonym matches to accepted GBIF IDs, while ${fmtInt(tc.local)} remain local to their original set. Fuzzy and higher-rank names are never merged and are listed in `,
       h('a', { href: DATA + 'review.csv' }, 'review.csv'),
       '. ',
       bb.length ? `GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (dataset key ${counts.backbone_dataset_key})` : ''}. ` : null,
@@ -233,7 +233,7 @@ export function renderMetaweb(root, app, query) {
     // ---- licence toggle ----
     const ncBox = h('input', { type: 'checkbox', checked: true });
     const ncNote = h('span', { class: 'sub' });
-    const ncNoteText = () => (excludeNc ? `${fmtInt(lc.nc)} links of ${fmtInt(lc.nc_sets)} ${lc.nc_sets === 1 ? 'set' : 'sets'} under CC BY-NC are left out of the searches and queries below.` : 'Non-commercial links are included: do not reuse results commercially.');
+    const ncNoteText = () => (excludeNc ? `Excluding ${fmtInt(lc.nc)} links from ${fmtInt(lc.nc_sets)} CC BY-NC ${lc.nc_sets === 1 ? 'set' : 'sets'} in the searches and queries below.` : 'Non-commercial (CC BY-NC) links are included; do not reuse results commercially.');
     ncNote.textContent = ncNoteText();
     ncBox.addEventListener('change', async () => {
       await setLicenceView(ncBox.checked);
@@ -327,7 +327,7 @@ export function renderMetaweb(root, app, query) {
           h('dt', null, 'Classification'),
           h('dd', null, cls || '–'),
           h('dt', null, 'Identity'),
-          h('dd', null, t.kind === 'gbif' ? ['GBIF ', t.gbif_key ? h('a', { href: 'https://www.gbif.org/species/' + encodeURIComponent(t.gbif_key), target: '_blank', rel: 'noopener' }, String(t.gbif_key)) : null, t.merged ? ', merged across sets' : ''] : 'stage-local: not matched to the GBIF Backbone, so not merged across sets'),
+          h('dd', null, t.kind === 'gbif' ? ['GBIF ', t.gbif_key ? h('a', { href: 'https://www.gbif.org/species/' + encodeURIComponent(t.gbif_key), target: '_blank', rel: 'noopener' }, String(t.gbif_key)) : null, t.merged ? ', merged across sets' : ''] : 'Local to one set (unmatched in the GBIF Backbone, so not merged across datasets)'),
           t.flag || t.review ? [h('dt', null, 'Flag'), h('dd', null, [t.flag, t.review ? ' (listed in review.csv)' : null])] : null,
           h('dt', null, 'In sets'),
           h('dd', null, stages.length ? stages.map((s, i) => [i ? ', ' : null, setLink(app, s)]) : '–', ` (${fmtInt(t.n_stages)} sets, ${fmtInt(t.n_link_stages)} with links)`),
@@ -481,7 +481,7 @@ export function renderMetaweb(root, app, query) {
           list.length > 500 ? h('p', { class: 'sub' }, `The first 500 of ${fmtInt(list.length)} partners are shown.`) : null,
         );
       }
-      partnersEl.replaceChildren(h('h3', null, 'Partners across sets'), filters, chips, table, h('p', { class: 'sub' }, 'Presence only: a taxon missing here was not recorded as a partner, which is not the same as not interacting. Predation includes generic trophic links.'));
+      partnersEl.replaceChildren(h('h3', null, 'Partners across sets'), filters, chips, table, h('p', { class: 'sub' }, 'Presence-only records: an omitted taxon has no recorded link here, which does not imply absence of interaction. Predation includes generic trophic links.'));
     }
 
     // ---- canned and free queries ----
@@ -541,14 +541,14 @@ export function renderMetaweb(root, app, query) {
         h(
           'ul',
           { class: 'mw-how' },
-          h('li', null, h('b', null, 'Ids. '), 'A taxon id is gbif:<key> when the name was matched to an accepted GBIF id by an exact or synonym match, or <set>:<taxon> when it stays local to one set.'),
-          h('li', null, h('b', null, 'Types. '), 'Each source\u2019s own wording is mapped to nine types. type_basis says whether the type is stated for the link (direct), is a generic trophic link filed under predation, or comes from the set\u2019s context.'),
-          h('li', null, h('b', null, 'Time. '), 'age_ma is the age of the link\u2019s time layer, not of an observation of the pair. Present-day and fossil links sit in one table.'),
-          h('li', null, h('b', null, 'Licence. '), 'licence_basis is the basis on which the set is published. Links under CC BY-NC may be reused for non-commercial work only, with attribution.'),
-          h('li', null, h('b', null, 'Names. '), 'Names that were fuzzy, above species level or ambiguous are kept local and listed in review.csv.'),
+          h('li', null, h('b', null, 'Identifiers. '), 'GBIF-matched taxa carry an ID of the form gbif:<key> (exact or synonym match to an accepted GBIF ID); unmatched names stay local as <set>:<taxon>.'),
+          h('li', null, h('b', null, 'Interaction types. '), 'Source labels are mapped to nine standard categories. The type_basis column records whether a category comes directly from the link (direct), from a generic trophic record filed under predation, or from the dataset\u2019s overall context.'),
+          h('li', null, h('b', null, 'Time. '), 'age_ma gives the age of the link\u2019s time layer rather than a dated specimen observation; present-day and fossil records share one table.'),
+          h('li', null, h('b', null, 'Licence. '), 'licence_basis records the redistribution basis of the source dataset. Links under CC BY-NC may only be reused for non-commercial work with attribution.'),
+          h('li', null, h('b', null, 'Names. '), 'Fuzzy, ambiguous, or above-species names remain local to their dataset and are listed in review.csv.'),
         ),
       ),
-      h('section', { class: 'block', 'aria-labelledby': 'mw-d' }, h('h2', { id: 'mw-d' }, 'Downloads and sources'), h('p', { class: 'prose' }, 'Cite the sources of the links you use: sources.csv lists the citation, source link and licence of every set. Cite this collection as well (see About).'), downloadList(), srcBtn, srcWrap),
+      h('section', { class: 'block', 'aria-labelledby': 'mw-d' }, h('h2', { id: 'mw-d' }, 'Downloads and sources'), h('p', { class: 'prose' }, 'Please cite the original sources for any links you use (listed with URLs and licences in sources.csv), along with HYRAX itself (see About).'), downloadList(), srcBtn, srcWrap),
     );
     sqlBox.value = CANNED[0].sql;
     sqlNote.textContent = 'Pick a query above, or write your own.';
@@ -592,7 +592,7 @@ LIMIT 200`;
   start().catch((e) => {
     if (cancelled) return;
     console.error(e);
-    status.replaceChildren(h('p', { class: 'err' }, `The query engine did not start: ${e.message || e}.`), h('p', null, h('button', { type: 'button', class: 'btn', onclick: () => renderMetaweb(root, app, query) }, 'Try again')), h('p', { class: 'prose' }, 'The tables can still be downloaded:'), downloadList());
+    status.replaceChildren(h('p', { class: 'err' }, `Could not start the query engine: ${e.message || e}.`), h('p', null, h('button', { type: 'button', class: 'btn', onclick: () => renderMetaweb(root, app, query) }, 'Try again')), h('p', { class: 'prose' }, 'You can still download the tables directly:'), downloadList());
   });
 
   return () => {

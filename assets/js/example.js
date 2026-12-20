@@ -21,22 +21,21 @@ export function buildExample(app, ready) {
   const note = h(
     'p',
     { class: 'ex-note' },
-    `Rows are the ${fmtInt(nA)} birds on their dated tree, columns the ${fmtInt(nB)} plant families on theirs. Each cell is one recorded link. The ${messel ? fmtInt(messel.n_links) : ''} Messel links are drawn large in the colour of the Paleogene (${messel ? fmtAge(messel.age_ma) : ''}); the present-day links are dimmed. The layer buttons above the figure show or hide each time layer.`,
+    `Rows show ${fmtInt(nA)} bird species ordered by their dated tree and columns show ${fmtInt(nB)} plant families ordered by theirs, with each cell marking a recorded link. The ${messel ? fmtInt(messel.n_links) : ''} Messel fossil links are enlarged in Paleogene orange (${messel ? fmtAge(messel.age_ma) : ''}) over the dimmed present-day web. Use the buttons above the figure to toggle time layers.`,
   );
   const text = h(
     'div',
     { class: 'ex-text' },
-    h('h2', { id: 'ex-h' }, 'One example: birds and the plants they eat'),
-    h('p', null, h('b', null, 'What we have. '), `${fmtInt(present ? present.n_links : 0)} present-day links between ${fmtInt(nA)} birds and ${fmtInt(nB)} plant families, each side on a dated tree.`),
-    h('p', null, h('b', null, 'What we would like to infer. '), 'Which of these pairs also met in the past, wherever both lineages already existed.'),
-    h('p', null, h('b', null, 'How the past links test it. '), `${messel ? fmtInt(messel.n_links) : 'A few'} links from the Messel fossils, ${messel ? fmtAge(messel.age_ma) : '47.5 Ma'} old, were recorded in gut contents; a method that reads the present network and the trees should rank them above chance. They are records, not proof of ancient interactions.`),
-    h('p', null, h('a', { href: '#/set/' + ID }, 'Open the set: trees, layers, quality and download')),
+    h('h2', { id: 'ex-h' }, 'An example: birds and the plants they eat'),
+    h('p', null, `This dataset pairs ${fmtInt(present ? present.n_links : 0)} present-day links between ${fmtInt(nA)} bird species and ${fmtInt(nB)} plant families with a dated tree on each side. The inference problem is whether those modern data can tell us which pairs also interacted when both lineages coexisted in the past.`),
+    h('p', null, `${messel ? fmtInt(messel.n_links) : 'A handful of'} Eocene links from Messel gut contents (${messel ? fmtAge(messel.age_ma) : '47.5 Ma'}) give a concrete check: a useful reconstruction method should rank them above chance. Even so, fossil records reflect preservation rather than a complete ancient web.`),
+    h('p', null, h('a', { href: '#/set/' + ID }, 'Open the full set (trees, layers, quality, and download)')),
   );
   const el = h('section', { class: 'example', 'aria-labelledby': 'ex-h' }, text, h('div', { class: 'ex-fig' }, slot, note));
 
   let figure = null;
   let cancelled = false;
-  const progress = () => slot.replaceChildren(h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the example'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, '')));
+  const progress = () => slot.replaceChildren(h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading example…'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, '')));
   let bar = null;
   let sub = null;
   let started = null;
@@ -77,7 +76,7 @@ export function buildExample(app, ready) {
       })
       .catch((e) => {
         if (cancelled) return;
-        slot.replaceChildren(h('p', { class: 'err' }, `The example did not load: ${e.message}.`), h('button', { type: 'button', class: 'btn', onclick: load }, 'Try again'));
+        slot.replaceChildren(h('p', { class: 'err' }, `Could not load the example: ${e.message}.`), h('button', { type: 'button', class: 'btn', onclick: load }, 'Try again'));
       });
   };
   // the figure file is 1.2 MB: fetch it when the hero is drawn and the section is near, draw it when it comes into view

@@ -1,8 +1,8 @@
 # Automated checks (`build/check.R`)
 
-`build/check.R` runs before every release over the exported files in `data/`. It recomputes with `ape` what the site draws and asserts invariants for every set; any `fail` stops the release. It writes `build/check-report.csv` (columns `set`, `check`, `level`, `detail`). The rules below are the checks of that report, as of this release; `build/check.R` is the authority (the file is public).
+`build/check.R` runs over the exported files in `data/` before every release, using `ape` to recompute tree geometries and assert structural and temporal invariants for every dataset. Any `fail` blocks the release. Results are written to `build/check-report.csv` (`set`, `check`, `level`, `detail`); `build/check.R` itself is the definitive reference.
 
-**What the checks do not do.** They test that the files agree with one another and with the contract in `build/README.md`. They never open a source paper. Whether a link, a name or an age is right is the reviewer's job, and is why the review forms exist.
+**Scope limits.** Automated checks verify internal consistency across files and compliance with the export contract in `build/README.md`. They cannot consult original publications, so checking whether individual links, taxon names, or ages match their sources relies on human review.
 
 | Check | Level | Rule |
 |---|---|---|
@@ -12,11 +12,11 @@
 | `structure_indices` | fail | Array lengths of the taxa agree; every link points at an existing taxon, layer, evidence, interaction and interaction type; every tip index is inside its tree; no two taxa share a tip. |
 | `structure_trees` | fail / warn | Each tree's Newick parses and its tip list and tip count match; warns on a tree without branch lengths or root age, or whose `ultrametric` flag disagrees with its tip depths. |
 | `time_calendar_tips` | fail / warn | The tree is drawn on the calendar axis (root age, or a shift for non-ultrametric trees) so that dated tips land at their `age_ma`: warns above 0.5% error, fails above 5% (relative to the older of the age and the tree span). |
-| `time_fossil_on_ultrametric` | fail | A fossil taxon (age above 0.1 Ma) sits at its age on an ultrametric tree. |
+| `time_fossil_on_ultrametric` | fail | Fails if a fossil taxon (age > 0.1 Ma) is placed on an ultrametric tree. |
 | `time_taxon_older_than_root` | fail | No dated taxon is older than the root of its tree. |
 | `time_unanchored_tree` | warn | A non-ultrametric tree with no dated taxon to anchor its calendar shift. |
 | `time_axis_range` | fail / warn | The time axis computed here equals the one the site renders (render sweep, `build/render-report.csv`). |
-| `time_links_after_extinction` | fail | No link sits in a layer older than the last occurrence of one of its taxa. |
+| `time_links_after_extinction` | fail | No link falls in a layer older than the last occurrence of either taxon. |
 | `time_oldest_layer` | fail / warn | The oldest layer shown for the set is the oldest layer that has links; every layer with links has an age. |
 | `time_taxa_only_layers` | warn | Lists layers that have taxa but no links. |
 | `coverage` | warn | Reports the share of taxa on a tip, at a node and unplaced, per side; warns when under 10% are on a tip. |
@@ -25,9 +25,9 @@
 | `graft_tips` | fail | Grafted tips are in range, never a published tip, and each is pointed at by a taxon; a taxon with a published tip has no graft tip. A taxon is never grafted onto the grafted tree of the other side (the tree of side b for a side-a taxon). |
 | `graft_provenance` | fail | `tip_source` of each taxon is consistent with its placement, and `tree_provenance` equals the taxa's counts per source. |
 | `graft_validation` | fail / warn | Every grafted or scaffold tree has validation rows and `grafted.csv` rows; grafted trees have at least 100 posterior samples. |
-| `graft_zip` | fail | The zip holds `WHICH_TREE.md`, `grafted.csv`, `graft_review.csv`, `graft_validation.csv`, `collapse.csv` and the variant folders each set needs; posterior files hold as many lines as `n_samples`; every tree sits in exactly one variant. |
+| `graft_zip` | fail | The zip contains `WHICH_TREE.md`, `grafted.csv`, `graft_review.csv`, `graft_validation.csv`, `collapse.csv`, and the required variant folders; posterior files match `n_samples`; each tree belongs to exactly one variant. |
 | `graft_collapsed` | fail | Each genus-collapsed tip is a genus that was monophyletic in the published tree, carried no taxon of its own, is attached at the clade's stem, and every other tip and node age equals the published tree's. |
-| `flags_stand_in` | fail | A tree whose source text says UPGMA, stand-in, rescaled, Del Risco, extant-only, re-dated, read from a drawing or secondary calibrations, or (case-insensitive) scaffold, taxon tree, taxonomy scaffold or "not a phylogeny", and every grafted or scaffold tree, is flagged as a stand-in in `index.json`; no tree is flagged without such text. |
+| `flags_stand_in` | fail | Any tree whose source text mentions UPGMA, stand-in, rescaled, Del Risco, extant-only, re-dated, read from a drawing, secondary calibrations, or (case-insensitive) scaffold, taxon tree, taxonomy scaffold, or "not a phylogeny", along with every grafted or scaffold tree, must be flagged in `index.json` `stand_in` (and no other tree may be flagged). |
 | `evidence_vocab` | fail | Every evidence value of a set (set file and index) is in the vocabulary of `index.json` `evidence_order` (SCHEMA.md; `R/stage.R` rejects any other value at staging). |
 | `interaction_type` | fail | Every raw `interaction` value of a set has a row in `metaweb/interaction_map.csv` (a stage-specific row first), and the `interaction_type` of each link in the set file is the mapped one; the raw value is kept. |
 | `zip_links_type` | fail | The zip's `links.csv` has the `interaction_type` column, equal to the map. |

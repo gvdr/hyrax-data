@@ -8,10 +8,10 @@ Browse it at **https://gvdr.github.io/hyrax-data/**.
 
 Curated by [Giulio Valentino Dalla Riva](https://gvdallariva.net). Site and build code: MIT licence.
 
-The question behind it: how much can present-day interaction networks plus dated phylogenies say about past
-interactions? The sets are inputs for that question. None of them validates any particular ancient interaction.
-The approach was inspired by ELEFANT, a method that reconstructs ancestral interactions from one present-day network
-and two dated trees.
+The collection supports work on how much present-day interaction networks and dated phylogenies can tell us about
+past interactions, inspired by ELEFANT (a method for reconstructing ancestral interactions from a contemporary network
+and two dated trees). These datasets serve as inputs for inference rather than proof of any particular ancient
+interaction.
 
 ## What is here
 
@@ -31,7 +31,7 @@ and two dated trees.
   re-derived here, with full attribution. They are labelled as such, and no licence is asserted for them.
 - **Non-commercial sets:** sets under non-commercial licences (e.g. CC BY-NC) are published with their terms passed
   through: reuse them for non-commercial work, with attribution.
-- **Removal requests:** if you hold rights in a source and want a set removed, open an issue; requests are honoured.
+- **Removal requests:** rights-holders who wish to have a dataset removed can open an issue; removal requests are respected promptly.
 - **Citation:** cite the original sources given with each set, as well as this collection.
 - **Code:** the site and build code are under the MIT licence (`LICENSE`).
 

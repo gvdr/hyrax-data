@@ -34,11 +34,11 @@ export async function renderCatalogue(root, app, query) {
   const qw = /(?:^|&)waiting=([a-z_]+)/.exec(query || '');
   if (qw) state.waiting = qw[1] === 'any' || WAIT_ORDER.includes(qw[1]) ? qw[1] : '';
   if (!app.catalogue) {
-    root.replaceChildren(h('div', { class: 'page state' }, h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the catalogue'), h('div', { class: 'prog' }, h('i')))));
+    root.replaceChildren(h('div', { class: 'page state' }, h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading catalogue…'), h('div', { class: 'prog' }, h('i')))));
     try {
       app.catalogue = await fetchJSON('data/catalogue.json');
     } catch (e) {
-      root.replaceChildren(h('div', { class: 'page state' }, h('h1', null, 'The catalogue did not load'), h('p', null, e.message), h('button', { class: 'btn', type: 'button', onclick: () => renderCatalogue(root, app).then(() => {}) }, 'Try again')));
+      root.replaceChildren(h('div', { class: 'page state' }, h('h1', null, 'Could not load the catalogue'), h('p', null, e.message), h('button', { class: 'btn', type: 'button', onclick: () => renderCatalogue(root, app).then(() => {}) }, 'Try again')));
       return null;
     }
   }
@@ -248,7 +248,7 @@ export async function renderCatalogue(root, app, query) {
     h(
       'div',
       { class: 'page catalogue-page' },
-      h('section', { class: 'page-head' }, h('h1', null, 'Catalogue'), h('p', null, `${fmtInt(app.catalogue.n)} candidate datasets that could feed HYRAX, from the survey that planned it. Sizes, licences and access come from that survey; rows checked only by search are leads to verify. Where a candidate has been built, its sets are linked; where its data must still be recovered, the row says what it is waiting for. Nothing listed validates a particular ancient interaction.`)),
+      h('section', { class: 'page-head' }, h('h1', null, 'Catalogue'), h('p', null, `${fmtInt(app.catalogue.n)} candidate datasets identified during the planning survey for HYRAX. Sizes, licences, and access notes come from that survey, and entries checked only via literature search still need verification. Built candidates link to their published sets; pending entries note what is needed to recover the source files.`)),
       h('section', { class: 'sets-panel full', 'aria-label': 'Candidates' }, bar, waitBar, wrap),
     ),
   );

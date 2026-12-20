@@ -20,7 +20,7 @@ export function renderSets(root, app, query) {
     'section',
     { class: 'page-head' },
     h('h1', null, 'Sets'),
-    h('p', null, `${fmtInt(app.index.n_sets)} sets in all (interaction sets and reference trees): ${fmtInt(app.index.n_open)} with data${app.index.n_metadata_only ? `, ${fmtInt(app.index.n_metadata_only)} metadata-only` : ''}. The table lists interaction sets; the kind filter also lists the reference trees. Filter by kind, age or openness, sort any column, and open a set for its tree, matrix, layers, licence and download.`),
+    h('p', null, `${fmtInt(app.index.n_sets)} entries in total (interaction datasets and reference trees), ${app.index.n_open === app.index.n_sets ? 'all with downloadable data' : `${fmtInt(app.index.n_open)} with data and ${fmtInt(app.index.n_metadata_only)} metadata-only`}. By default the table lists interaction sets; use the kind filter to include standalone reference trees. Open any row to view its phylogeny, matrix, time layers, licence, and download.`),
   );
   root.replaceChildren(h('div', { class: 'page sets-page' }, rulerSlot, head, h('section', { class: 'sets-panel full', 'aria-label': 'Sets table' }, table.bar, table.wrap)));
   table.update();

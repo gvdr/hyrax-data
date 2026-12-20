@@ -95,12 +95,12 @@ async function route() {
       result = renderAbout(view, app, query);
     } else {
       document.title = 'Not found · HYRAX';
-      errorView('This page does not exist', `There is no page at "#${path}".`, null);
+      errorView('Page not found', `No page matches "#${path}".`, null);
       view.querySelector('.state').append(h('p', null, h('a', { href: '#/' }, 'Back to the overview')));
     }
   } catch (e) {
     console.error(e);
-    errorView('This page did not load', String(e.message || e), route);
+    errorView('Could not load page', String(e.message || e), route);
   }
   if (token !== routeToken) {
     if (typeof result === 'function') result();
@@ -119,7 +119,7 @@ async function boot() {
     app.assets = assets;
   } catch (e) {
     console.error(e);
-    errorView('The collection did not load', `data/index.json could not be read (${e.message}). Check your connection and try again.`, () => location.reload());
+    errorView('Could not load the collection', `Could not read data/index.json (${e.message}). Check your connection and try again.`, () => location.reload());
     return;
   }
   const nRef = app.sets.filter((x) => x.kind === 'tree_resource').length;

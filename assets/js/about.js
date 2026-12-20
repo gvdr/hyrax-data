@@ -22,39 +22,39 @@ export function renderAbout(root, app, query) {
   const qSec = h(
     'section',
     { class: 'prose-sec', id: 'about-question', 'aria-labelledby': 'h-question' },
-    h('h1', { id: 'h-question', class: 'lead' }, 'How much can present-day interaction networks plus dated phylogenies say about past interactions?'),
-    h('p', null, 'HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of species interaction sets. Each set pairs links with dated trees for the interacting clades. Some sets carry several time layers: fossil, Pleistocene, Holocene, historical and present.'),
-    h('p', { class: 'frame' }, h('b', null, 'These are inputs, not validated ancient interactions. '), 'Nothing on this site shows that a past interaction is established. The sets are material for inference, and the quality view shows how far each one can serve as input.'),
+    h('h1', { id: 'h-question', class: 'lead' }, 'How much can present-day interaction networks and dated phylogenies tell us about past interactions?'),
+    h('p', null, 'HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of species-interaction datasets. Each set pairs recorded links with dated trees for the interacting clades, and many include historical, Holocene, Pleistocene, or deeper fossil layers.'),
+    h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference, not established ancient interactions. '), 'Nothing on this site proves that a past interaction took place; the quality plot summarises how well supported and sampled each dataset is as input.'),
   );
   sections.push(['question', 'The question', qSec]);
 
   section(
     'time',
-    'Why sets with several time layers matter',
-    h('p', null, 'A present-day network says nothing by itself about what happened before. A method that reconstructs past interactions from present ones can only be judged when something is known about the past. Multi-time sets put the two side by side: links tagged by the layer of their evidence, and trees whose tips can sit at different ages.'),
-    h('p', null, `${fmtInt(multi.length)} of the ${fmtInt(idx.n_sets)} sets here have more than one layer, and ${fmtInt(deep.length)} reach back beyond the Quaternary. Evidence ranges from direct observation and gut contents to coprolites, ancient DNA, pollen loads, traces, literature compilations, expert metawebs and model inference. Each link keeps its evidence type, so a set can be read at its strongest evidence only.`),
-    h('p', null, 'This is why the site starts from time. The ruler at the top of the overview places every set at the age of its oldest layer, on a log scale from the Cambrian to the present, in the colours of the ICS chronostratigraphic chart. A set that only reaches the present sits at the right edge; a fossil assemblage sits far to the left.'),
+    'Why multi-time sets matter',
+    h('p', null, 'A contemporary network on its own provides no direct test of reconstructed past interactions. Multi-time datasets put modern and historical or fossil records side by side, tagging each link with its time layer and pairing them with phylogenies whose tips can span different ages.'),
+    h('p', null, `${fmtInt(multi.length)} of the ${fmtInt(idx.n_sets)} sets span more than one time layer, and ${fmtInt(deep.length)} extend earlier than the Quaternary. Evidence ranges from direct observation and gut contents to coprolites, ancient DNA, pollen loads, trace fossils, literature compilations, expert metawebs, and model predictions. Every link retains its evidence label so analyses can be restricted to stronger evidence.`),
+    h('p', null, 'On the overview page, the deep-time ruler orders every set by its oldest link layer on a log scale from the Cambrian to the present, using the colours of the ICS chronostratigraphic chart. Present-day sets cluster at the right edge, while fossil assemblages stretch towards the left.'),
   );
 
   section(
     'elefant',
-    'ELEFANT, the method behind it',
-    h('p', null, 'HYRAX is inspired by ', h('a', { href: ELEFANT_URL, rel: 'noopener', target: '_blank' }, 'ELEFANT'), ', a published method that reconstructs ancestral interactions from one contemporary bipartite interaction matrix plus two dated phylogenies. The name ELEFANT, its input layout (a network table with one tree per interacting clade) and its four input sets belong to its authors, and are kept as they are.'),
-    h('p', null, 'HYRAX runs exploratory tests in that spirit. They simplify the observation and reconstruction models and omit parts of the published pipeline, including augmentation. They cannot validate particular ancient interactions.'),
-    h('p', null, 'The reason for building a collection is a limitation the ELEFANT authors named themselves. Benoit Perez-Lamarque\u2019s remark is that the bottleneck is finding \u201Crobust, well-sampled phylogenies of 2 interacting clades\u201D. HYRAX gathers more such inputs from open sources and puts numbers on both halves of that phrase. The four ELEFANT input sets appear in the collection under their own names (',
-      h('code', null, 'elefant_*'), '); each set page says on what basis its data are shared.'),
+    'ELEFANT and the origins of HYRAX',
+    h('p', null, 'HYRAX grew out of exploratory work inspired by ', h('a', { href: ELEFANT_URL, rel: 'noopener', target: '_blank' }, 'ELEFANT'), ', a published method for reconstructing ancestral interactions from a contemporary bipartite network and two dated phylogenies. The name ELEFANT, its input layout (a network table paired with one tree per clade), and its four benchmark sets belong to its authors and are kept unchanged.'),
+    h('p', null, 'Our exploratory tests use simplified observation and reconstruction models and omit parts of the published pipeline, including augmentation. They are meant to probe what such data can support rather than validate particular ancient interactions.'),
+    h('p', null, 'The collection itself addresses a bottleneck noted by Benoit Perez-Lamarque: finding \u201Crobust, well-sampled phylogenies of 2 interacting clades\u201D. HYRAX gathers additional open datasets and quantifies both halves of that requirement. The four ELEFANT sets appear under ',
+      h('code', null, 'elefant_*'), ', with the redistribution terms stated on each set page.'),
   );
 
   section(
     'built',
     'How the sets are built',
-    h('p', null, 'Every set is built into a folder of plain tables and Newick trees under one store contract. The tables list the taxa (with the tree tip each one sits on, or none), the links (each with its time layer, evidence type and, where the source allows, the number of records and independent references), the references, the trees and the layers. The site reads an export of that store.'),
+    h('p', null, 'Every dataset is staged under a common schema of CSV tables and Newick trees covering taxa (mapped to tree tips where possible), links (with time layer, evidence type, and record or reference counts where available), references, trees, and layers. This site is exported directly from those staged datasets.'),
     h('ul', null,
-      h('li', null, h('b', null, 'Trees. '), 'Rooted, with branch lengths in Myr. A tree need not be ultrametric: fossil tips are not. Phylogenetic uncertainty is kept. Each tree has a reference tree and, whenever the source has one, a posterior sample in the download. A set page says how the reference tree was chosen (for example the MCC tree of a posterior, or the published tree).'),
-      h('li', null, h('b', null, 'Unplaced taxa. '), 'Taxa that cannot be given a tip are kept and drawn after the tree, because the store records what exists, not only what an export can use.'),
-      h('li', null, h('b', null, 'Stand-in trees. '), 'Some trees are stand-ins: a clock tree built here, a rescaled tree, a topology re-dated on chosen calibrations. The store names them, and the set page flags each one with its reason. Trees whose tips are families, or that hold only extant tips, get a plain note beside the tree.'),
+      h('li', null, h('b', null, 'Trees. '), 'All phylogenies are rooted with branch lengths in Myr; trees containing fossil tips are non-ultrametric. Where a source provides a posterior sample, it is kept alongside the reference tree (such as an MCC or published summary tree), and the set page notes how the reference was chosen.'),
+      h('li', null, h('b', null, 'Unplaced taxa. '), 'Taxa without a matching tip remain in the tables and appear below the tree in figures, preserving the full interaction record rather than only the subset that maps onto a phylogeny.'),
+      h('li', null, h('b', null, 'Stand-in trees. '), 'Some datasets rely on constructed or adapted trees, such as a local UPGMA clock, a rescaled tree, or a topology re-dated with chosen calibrations. These are flagged on the set page with the reason, and family-level or extant-only trees are labelled beside the figure.'),
     ),
-    h('p', null, h('b', null, 'Sets waiting for data. '), 'The catalogue marks candidates whose data must still be recovered: a download from Dryad that needs a login, a paper behind a publisher wall, data that only the authors can send, or a table that was never deposited. These sets will be added when their data are recovered.'),
+    h('p', null, h('b', null, 'Datasets awaiting recovery. '), 'The catalogue also tracks candidate studies whose files still need to be recovered (behind a Dryad login or publisher paywall, available only from the authors, or absent from supplementary deposits). They will be built once the source files are obtained.'),
   );
 
   const nBasis = (b) => sets.filter((s) => s.basis === b).length;
@@ -62,39 +62,39 @@ export function renderAbout(root, app, query) {
   section(
     'licences',
     'Data and licences',
-    h('p', null, `Full data (taxa, links, trees and the download) are published for ${fmtInt(idx.n_open)} of the ${fmtInt(idx.n_sets)} sets. Each set page says on what basis. ${hasBasis && !nBasis('restricted') ? 'There are three:' : 'They are:'}`),
+    h('p', null, `Full datasets (taxa, links, trees, and downloads) are published for ${fmtInt(idx.n_open)} of the ${fmtInt(idx.n_sets)} sets, with the redistribution basis listed on each set page:`),
     h('ul', null,
-      h('li', null, h('b', null, 'An open licence. '), `The source licence allows redistribution${hasBasis ? ` (${fmtInt(nBasis('licence'))} sets)` : ''}. The set keeps that licence.`),
-      h('li', null, h('b', null, 'A non-commercial licence. '), `The source licence is CC BY-NC${hasBasis ? ` (${fmtInt(nBasis('licence_nc'))} sets)` : ''}. The data are free to reuse for non-commercial work, with attribution, and the set keeps that licence.`),
-      h('li', null, h('b', null, 'Factual data, no licence stated. '), `The source states no licence. The set is redistributed as factual data (who interacts with whom, and where taxa sit in a tree), and the set page and the download carry its citation${hasBasis ? ` (${fmtInt(nBasis('facts_no_licence'))} sets)` : ''}. Cite the source.`),
-      !hasBasis || nBasis('restricted') ? h('li', null, h('b', null, 'Restricted. '), `The source restricts redistribution${hasBasis ? ` (${fmtInt(nBasis('restricted'))} sets)` : ''}. These sets appear with metadata, counts, quality scores, layer names and ages, and a link to the source, and the page says why nothing more is shown.`) : null,
+      h('li', null, h('b', null, 'Open licence. '), `Redistribution is explicitly permitted by the source licence${hasBasis ? ` (${fmtInt(nBasis('licence'))} sets)` : ''}, which is carried over unchanged.`),
+      h('li', null, h('b', null, 'Non-commercial licence. '), `Published under CC BY-NC${hasBasis ? ` (${fmtInt(nBasis('licence_nc'))} sets)` : ''}; reusable for non-commercial work with attribution under the original licence.`),
+      h('li', null, h('b', null, 'Factual data without a stated licence. '), `Where a source specifies no licence, the dataset is shared as factual data (interaction records and phylogenetic placements) with full source attribution${hasBasis ? ` (${fmtInt(nBasis('facts_no_licence'))} sets)` : ''}.`),
+      !hasBasis || nBasis('restricted') ? h('li', null, h('b', null, 'Restricted. '), `Redistribution is restricted by the source${hasBasis ? ` (${fmtInt(nBasis('restricted'))} sets)` : ''}. These entries show only metadata, summary counts, quality scores, layer ages, and a link to the original publication.`) : null,
     ),
-    h('p', { class: 'rule' }, h('b', null, 'Takedown. '), 'Rights-holders who want a set removed can ask through ', h('a', { href: REPO_URL + '/issues', rel: 'noopener', target: '_blank' }, 'an issue in the repository'), '. Requests are honoured. The export script checks the rule with assertions every time it runs, including that no taxon name of a restricted set turns up in a published one.'),
+    h('p', { class: 'rule' }, h('b', null, 'Takedown. '), 'Rights-holders who wish to have a dataset removed can request it through ', h('a', { href: REPO_URL + '/issues', rel: 'noopener', target: '_blank' }, 'a repository issue'), '; all removal requests are respected promptly. Automated checks during export verify that restricted datasets never leak taxon or link records into public files.'),
   );
 
   section(
     'trees',
     'How trees are assembled',
-    h('p', null, 'A tree on this site is one of five things. The set page says which. A set opens on its genus-collapsed view where it has one, and on the published tree otherwise; grafted and taxon trees are always opt-in. This section follows the HYRAX grafting review (', h('code', null, 'datasets/methods/grafting-review.md'), '), which collects the evidence behind each choice.'),
+    h('p', null, 'Each tree in HYRAX falls into one of the categories below, indicated on its set page. Sets with a genus-collapsed view open on it by default, while all others open on the published tree; grafted and taxon trees are always opt-in. The evidence and rules behind these choices are documented in the ', h('a', { href: 'methods/grafting-review.md' }, 'HYRAX grafting review'), '.'),
     h('ul', null,
-      h('li', null, h('b', null, 'Published trees. '), 'The tree and its posterior sample as the authors released them, never replaced or edited. A taxon\u2019s tip in the data table is always a tip of a published tree.'),
-      h('li', null, h('b', null, 'Node placement. '), 'A taxon that the source resolved only to a clade (a genus, a family, or a stem or ancestor position) has no tip. It is not given one. The figure draws it as a short fan of dashed, hollow-ended branches hanging from the node where it was placed, so that no position inside the clade is implied. Its row or column in the matrix sits beside that node. Nothing is imputed.'),
-      h('li', null, h('b', null, 'Genus collapse. '), 'Where species are missing from genera that the tree samples, the published tree can be cut at genus: one tip per genus, and the taxa of that genus share it. This is the genus-level convention of rtrees and V.PhyloMaker. Nothing is imputed: every genus tip is the published tree\u2019s own lineage, and each genus is checked for monophyly in the published tree before it is cut. A set that has a genus-collapsed view opens on it, and the species tree is the other choice. Genus tips are drawn as ordinary solid tips, and their tooltips say they are the published tree cut at its stem.'),
-      h('li', null, h('b', null, 'Taxonomic addition. '), 'For modern species missing from genera that the tree samples, the site uses a published pre-imputed set where one exists (BirdTree, Upham et al. 2019 for mammals, the Fish Tree of Life), always beside its sequenced-only version. Otherwise it runs TACT (', DOI('10.1093/sysbio/syz081', 'Chang, Rabosky & Alfaro 2020'), ') with 100 or more seeded samples paired to the posterior samples of the backbone, a crown-capture probability of 0.8 and one taxonomy from a pinned backbone. The result is a separate tree, named like the published one with \u201C_grafted\u201D, and its grafted tips are drawn dashed and lighter. Whole missing genera are not grafted: the set gets a collapsed view instead, and those taxa are drawn at their family.'),
-      h('li', null, h('b', null, 'Taxon trees. '), 'Cambrian multi-phylum sets have no phylogeny for most of their taxa. They get a taxon tree built from the Paleobiology Database classification with the paleotree package (', DOI('10.1111/j.2041-210X.2012.00223.x', 'Bapst 2012'), '). It is a classification drawn as a tree, not a phylogeny: node ages are first-appearance bounds, not divergence times, and ranks are not comparable between phyla.'),
-      h('li', null, h('b', null, 'Clade grafts. '), 'Where a real tree exists for one clade (the tip-dated trilobite tree of Paterson et al. 2019), it is grafted into the taxon tree in place of that clade\u2019s classification, and the figure keeps its branches solid.'),
+      h('li', null, h('b', null, 'Published trees. '), 'The original phylogeny and its posterior sample as released by the authors, kept intact. Every tip listed in a set\u2019s main taxon table belongs to a published tree.'),
+      h('li', null, h('b', null, 'Node placement. '), 'Taxa resolved in the source only to a higher clade (a genus, family, stem, or ancestral node) are left without a tip rather than given an imputed position. In figures they appear as a short fan of dashed, hollow-ended branches attached to that node, with their matrix rows or columns aligned beside it.'),
+      h('li', null, h('b', null, 'Genus collapse. '), 'When species are missing from sampled genera, the published tree can be pruned to one tip per genus shared by all taxa in that genus (following the genus-level convention of rtrees and V.PhyloMaker). Each genus is checked for monophyly in the published tree before collapsing, so every genus tip represents an observed lineage without imputation. Tooltips mark these tips as collapsed stems of the published tree.'),
+      h('li', null, h('b', null, 'Taxonomic addition. '), 'For extant species missing from sampled genera, HYRAX uses published pre-imputed posteriors where available (BirdTree, Upham et al. 2019 for mammals, and the Fish Tree of Life) alongside their sequenced-only versions. Elsewhere it runs TACT (', DOI('10.1093/sysbio/syz081', 'Chang, Rabosky & Alfaro 2020'), ') across at least 100 seeded draws paired to the backbone posterior, using a crown-capture probability of 0.8 and a pinned taxonomic backbone. The output is stored separately with a \u201C_grafted\u201D suffix and drawn with dashed, lighter branches. Entirely missing genera are not grafted; they remain at family rank or in a collapsed view.'),
+      h('li', null, h('b', null, 'Taxon trees. '), 'Cambrian multi-phylum assemblages lack phylogenies for most of their taxa. These sets include a taxonomy-based tree built from the Paleobiology Database classification with paleotree (', DOI('10.1111/j.2041-210X.2012.00223.x', 'Bapst 2012'), '). Because it represents a classification rather than a phylogeny, its node ages are first-appearance bounds instead of divergence times, and taxonomic ranks are not comparable across phyla.'),
+      h('li', null, h('b', null, 'Clade grafts. '), 'Where a dated phylogeny exists for a constituent clade (such as the tip-dated trilobite tree of Paterson et al. 2019), it replaces that clade\u2019s taxonomic scaffold inside the taxon tree and is drawn with solid branches.'),
     ),
-    h('p', null, h('b', null, 'Validation ships with every grafted or taxon tree. '), 'Known tips are held out and re-grafted, and the error in attachment age and in topology is reported by the rank of the anchor (graft_validation.csv). Each anchor is checked for monophyly in the backbone, and names matched fuzzily or above species level go to a review list (graft_review.csv). The set page puts the result in plain words. Grafted tips count as stand-ins in the quality score.'),
-    h('p', { class: 'frame' }, h('b', null, 'Grafted trees are for sensitivity analyses. '), 'Imputed tips change what a tree says: ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' showed that adding taxa by taxonomy biases rate estimates, and the review found no study of the effect on interaction data. Analyses of trait type should use the published tree or a collapsed one, and the grafted tree should be run beside it, not instead.'),
-    h('p', null, h('b', null, 'Which tree for which analysis. '), 'This table rests on a same-mask simulation run for HYRAX: 400 simulated worlds per model (Brownian motion and Ornstein-Uhlenbeck), tips masked on one side and re-grafted by taxonomic addition, then compared with the unmasked world. With 30% of tips regrafted, the Mantel correlation of interaction profiles against tree distance moved by at most 0.015 and the F1 of reconstructed ancestral networks by at most 0.011, close to what dropping those tips costs. The same grafts made the trait rate (\u03C3\u00B2) 2 to 3.3 times too high and Blomberg\u2019s K 0.3 to 0.6 too low. The code and results sit in the HYRAX project repository (folder reconstruction/graft-analysis), which is not part of this site\u2019s repository. They are simulations under simplified models and say nothing about any one dataset.'),
+    h('p', null, h('b', null, 'Validation for grafted and taxon trees. '), 'Known tips are held out and re-grafted to measure attachment-age and topological error by anchor rank (graft_validation.csv). Anchors are checked for monophyly in the backbone, and fuzzy or above-species matches are routed to a manual review list (graft_review.csv). Set pages summarise these checks in plain text, and grafted tips are penalised as stand-ins by the phylogeny quality score.'),
+    h('p', { class: 'frame' }, h('b', null, 'Use grafted trees for sensitivity analyses only. '), 'Taxonomically imputed tips alter branch-length distributions: ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' showed that adding taxa by taxonomy biases evolutionary rate estimates, and our literature review found no dedicated evaluation for interaction data. Run headline analyses on the published or genus-collapsed tree, using grafted trees only as a companion check.'),
+    h('p', null, h('b', null, 'Choosing a tree for your analysis. '), 'The table below summarises a ', h('a', { href: 'methods/samemask-README.md' }, 'same-mask simulation'), ' of 800 worlds (400 Brownian motion and 400 Ornstein-Uhlenbeck), in which tips on one side were masked, re-grafted by taxonomic addition, and compared with the unmasked truth. With 30% of tips regrafted, Mantel correlations between interaction profiles and phylogenetic distance shifted by at most 0.015 and ancestral-network reconstruction F1 by at most 0.011, comparable to dropping those tips. By contrast, Brownian trait rates (\u03C3\u00B2) were inflated 2 to 3.3-fold and Blomberg\u2019s K fell by 0.3 to 0.6. Because these results come from simplified models, treat them as general guidance rather than a guarantee for any individual dataset.'),
     h('div', { class: 'tbl-scroll' },
       h('table', { class: 'plain compact suit' },
         h('caption', { class: 'sr' }, 'Which tree variant suits which analysis'),
         h('thead', null, h('tr', null, ['Analysis', 'Species tree (published)', 'Genus-collapsed', 'Grafted', 'Taxon tree'].map((t, i) => h('th', { scope: 'col' }, t)))),
         h('tbody', null,
           [
-            ['Interaction signal (Mantel-type) and ancestral-network reconstruction', 'Headline', 'Unit-level means', 'Sensitivity, up to about 30% grafted tips', 'No'],
-            ['Trait rates (\u03C3\u00B2), Blomberg\u2019s K and other branch-length statistics', 'Headline, where dated', 'No: collapsing biases the rate', 'No: grafting inflates \u03C3\u00B2 and lowers K', 'No: ages are bounds'],
+            ['Interaction signal (Mantel-type) and ancestral-network reconstruction', 'Headline', 'Unit-level means', 'Sensitivity, up to ~30% grafted tips', 'No'],
+            ['Trait rates (\u03C3\u00B2), Blomberg\u2019s K and other branch-length statistics', 'Headline, where dated', 'No (collapsing biases rates)', 'No (inflates \u03C3\u00B2, lowers K)', 'No (ages are bounds)'],
             ['Comparing groups (phylum, class)', 'Where sampled', 'Yes', 'No', 'Group level only'],
           ].map((r) => h('tr', null, h('th', { scope: 'row' }, r[0]), r.slice(1).map((c) => h('td', null, c)))),
         ),
@@ -106,46 +106,46 @@ export function renderAbout(root, app, query) {
   section(
     'quality',
     'How quality is scored',
-    h('p', null, 'The quality plot asks two questions of each set, one for each half of \u201Crobust, well-sampled phylogenies\u201D.'),
+    h('p', null, 'The quality plot evaluates each dataset along two axes corresponding to \u201Crobust, well-sampled phylogenies\u201D:'),
     h('ul', null,
-      h('li', null, h('b', null, 'Phylogeny robustness. '), 'How well the tree actually used is supported (the mean share of posterior trees that contain each of its clades) and how few of its tips are stand-ins for the taxon itself.'),
-      h('li', null, h('b', null, 'Sampling completeness. '), 'How complete the link set looks (observed links over an estimate of the true number, from how often each link was reported), how few taxa have only one link, and how little a taxon\u2019s number of links follows the effort spent on it.'),
+      h('li', null, h('b', null, 'Phylogeny robustness. '), 'Combines mean posterior clade support for the tree used with the share of tips representing actual taxa rather than stand-ins.'),
+      h('li', null, h('b', null, 'Sampling completeness. '), 'Combines estimated link completeness (observed links divided by a richness estimate from reporting frequencies), the proportion of single-link taxa, and how strongly taxon degree correlates with sampling effort.'),
     ),
-    h('p', null, 'A score is withheld unless its key ingredient exists: robustness needs a posterior support value and sampling needs a completeness estimate. Without them the remaining terms are the easy ones, and a single published tree or a single compilation would outscore sets that can really be checked.'),
-    h('p', null, h('b', null, 'These are screening scores, not validated quality measures. '), `They mix different evidence across sets and say nothing about whether any ancient interaction is right. Use them to rank and to spot gaps. ${fmtInt(scored.length)} of ${fmtInt(idx.n_sets)} sets have both scores now; the rest are counted on the overview and will be scored as the work extends.`),
+    h('p', null, 'A score is withheld whenever its primary component is unavailable (posterior support for phylogeny robustness, or a completeness estimate for sampling). Scoring on the remaining minor terms alone would let single-tree or single-compilation datasets outrank ones that can actually be audited.'),
+    h('p', null, `Treat these values as screening summaries rather than validated quality benchmarks: they combine heterogeneous evidence across studies and say nothing about the accuracy of any individual ancient link. Currently ${fmtInt(scored.length)} of ${fmtInt(idx.n_sets)} sets have both scores; the rest are broken down by missing component below the plot.`),
   );
 
   section(
     'metaweb',
     'The metaweb',
-    h('p', null, 'The ', h('a', { href: '#/metaweb' }, 'Metaweb page'), ' puts every link of every set into one table and matches taxa across sets where the name is an exact or synonym match to an accepted GBIF id. It is a union index, not an ecological network and not a set of validated interactions: sampling is uneven, types and times are mixed, and a missing link only means it was not recorded. Names that were fuzzy or above species level are never merged. The page runs its queries in your browser with DuckDB-WASM, which is served from this site and loaded only on that page.'),
+    h('p', null, 'The ', h('a', { href: '#/metaweb' }, 'Metaweb'), ' gathers all links across HYRAX into one searchable table, merging taxa across sets only on exact or synonym matches to an accepted GBIF identifier. Because sampling effort varies widely and interaction types and time periods are pooled, treat it as a combined index rather than an ecological network: an absent pair simply means no record is included. Fuzzy and above-species matches stay local to their original set. Queries run in your browser using a self-hosted copy of DuckDB-WASM loaded only on that page.'),
   );
 
   section(
     'metatree',
     'The metatree',
-    h('p', null, 'The ', h('a', { href: '#/metatree' }, 'Metatree page'), ' puts the clade chronograms of the store on one time axis: each clade is a published tree kept as its authors made it, and the joins between clades are dated from other dated trees (a secondary calibration). It is for cross-clade questions, not for divergence-time claims, and nothing in it validates an ancient interaction. The page lists its clades, joins, validation and downloads.'),
+    h('p', null, 'The ', h('a', { href: '#/metatree' }, 'Metatree'), ' places the collection\u2019s published clade chronograms on a single time axis. Each clade retains its authors\u2019 topology and branch lengths, while deeper joins between clades are dated by secondary calibration against broader reference chronograms. It is intended for cross-clade comparisons rather than primary divergence-time claims, and its page lists every clade, join, validation check, and download.'),
   );
 
   section(
     'review',
     'How sets are reviewed',
-    h('p', null, 'Anyone can review a set. A reviewer checks the set against its source and a checklist, and opens one issue per set from the Review this set button on its page. The maintainer reads the review, confirms it with a verdict label (accept, accept with minor issues, or needs changes) and credits the reviewer by name, with an ORCID where given. Until then a review counts only as pending. Errors in the data can be reported from the Report an error button, and the open ones are counted on the set\u2019s page.'),
-    h('p', null, 'The process is written down in ', h('a', { href: REPO_URL + '/blob/main/REVIEWING.md', rel: 'noopener', target: '_blank' }, 'REVIEWING.md'), ', and the methods are on the ', h('a', { href: 'methods/' }, 'methods page'), '. The overview lists unreviewed sets to start with, and the ', h('a', { href: '#/sets?review=unreviewed' }, 'Sets table'), ' can be filtered by review status.'),
+    h('p', null, 'Anyone can review a dataset by checking it against its original source and the ', h('a', { href: REPO_URL + '/blob/main/REVIEWING.md', rel: 'noopener', target: '_blank' }, 'review checklist'), ', then opening an issue from the Review this set button on its page. Once the maintainer verifies the review and applies a verdict label (accept, accept with minor issues, or needs changes), the reviewer is credited by name and ORCID (if supplied); until then the review shows as pending. Individual errors can be flagged with Report an error, and open error counts appear on each set page.'),
+    h('p', null, 'Methodological documentation is gathered on the ', h('a', { href: 'methods/' }, 'methods page'), '. Unreviewed sets are highlighted on the overview and can be filtered in the ', h('a', { href: '#/sets?review=unreviewed' }, 'Sets table'), '.'),
   );
 
   section(
     'who',
     'Who',
-    h('p', null, 'HYRAX is curated by ', h('a', { href: 'https://gvdallariva.net', rel: 'noopener', target: '_blank' }, 'Giulio Valentino Dalla Riva'), '. The site code is under the MIT licence; each set keeps its own licence, given on its page.'),
-    h('p', null, h('b', null, 'To cite the collection: '), 'Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies. ', h('a', { href: 'https://gvdr.github.io/hyrax-data/', rel: 'noopener', target: '_blank' }, 'https://gvdr.github.io/hyrax-data/'), '. For the data you use, cite the original sources as well (see the next section).'),
+    h('p', null, 'HYRAX is curated by ', h('a', { href: 'https://gvdallariva.net', rel: 'noopener', target: '_blank' }, 'Giulio Valentino Dalla Riva'), '. The website code is released under the MIT licence, while each dataset keeps its own licence as listed on its page.'),
+    h('p', null, h('b', null, 'To cite the collection: '), 'Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies. ', h('a', { href: 'https://gvdr.github.io/hyrax-data/', rel: 'noopener', target: '_blank' }, 'https://gvdr.github.io/hyrax-data/'), '. Whenever you use data from HYRAX, please cite the original sources as well (see below).'),
   );
 
   section(
     'cite',
-    'How to cite, and how to report a problem',
-    h('p', null, 'Cite the sources, not the site. Every set page gives its licence, its citation and its source link where there is one, and names mirrors (for example a Zenodo copy of a Dryad deposit) where the data come from one. Use that citation for the data you use; the Copy citation button on a set page copies it. When you point to the collection, link to the repository ', h('a', { href: REPO_URL, rel: 'noopener', target: '_blank' }, 'gvdr/hyrax-data'), '.'),
-    h('p', null, 'To report a wrong link, a mis-placed taxon, a licence that has changed or a stand-in tree that is not flagged, ', h('a', { href: REPO_URL + '/issues', rel: 'noopener', target: '_blank' }, 'open an issue in the repository'), ' and name the set id.'),
+    'How to cite and report errors',
+    h('p', null, 'Always cite the original sources for any dataset you use. Each set page lists its licence, full citation, source link, and any mirror (such as a Zenodo copy of a Dryad deposit), along with a Copy citation button. When referencing HYRAX itself, link to ', h('a', { href: REPO_URL, rel: 'noopener', target: '_blank' }, 'gvdr/hyrax-data'), '.'),
+    h('p', null, 'To report an incorrect link, a misplaced taxon, an outdated licence, or an unflagged stand-in tree, please ', h('a', { href: REPO_URL + '/issues', rel: 'noopener', target: '_blank' }, 'open an issue'), ' and include the set ID.'),
   );
 
   const toc = h('nav', { class: 'toc', 'aria-label': 'On this page' }, h('p', { class: 'toc-h' }, 'On this page'), h('ul', null, sections.map(([id, title]) => h('li', null, h('button', { type: 'button', class: 'linkbtn', onclick: () => document.getElementById('about-' + id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, title)))));

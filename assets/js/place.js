@@ -241,20 +241,20 @@ const isCollapsedId = (t) => t.role === 'collapsed' || /_collapsed$/.test(t.id);
 
 export const VARIANT_INFO = {
   published: {
-    what: 'The tree as its authors published it. Taxa without a tip are drawn at their node, in a fan.',
-    suits: 'All analyses: the headline tree.',
+    what: 'Original phylogeny as published by its authors; taxa without tips appear as fans at their assigned nodes.',
+    suits: 'Headline analyses.',
   },
   collapsed: {
-    what: 'The published tree cut at genus: one tip per genus, each on the published tree. Taxa of a genus share its tip. Nothing is imputed, and each genus was checked for monophyly.',
-    suits: 'Unit-level means, one value per genus, in place of grafting where species are missing from sampled genera.',
+    what: 'Published tree pruned to one tip per monophyletic genus, shared by all taxa in that genus without imputation.',
+    suits: 'Genus-level analyses and unit-level means where species are missing from sampled genera.',
   },
   grafted: {
-    what: 'The published tree plus taxa added by taxonomic addition (TACT), 100 or more samples paired to the posterior. Grafted tips are dashed.',
-    suits: 'Sensitivity runs for interaction signal (Mantel-type) and ancestral-network reconstruction, up to about 30% grafted tips. Not for trait rates (σ²), Blomberg\u2019s K or other branch-length statistics.',
+    what: 'Published tree augmented by taxonomic addition (TACT) across at least 100 posterior draws; grafted branches are dashed.',
+    suits: 'Sensitivity runs for interaction signal (Mantel-type) and ancestral reconstruction up to ~30% grafted tips. Avoid for trait rates (σ²), Blomberg\u2019s K, or other branch-length statistics.',
   },
   scaffold: {
-    what: 'A taxon tree from the Paleobiology Database classification. It is not a phylogeny, and its node ages are first-appearance bounds.',
-    suits: 'Group-level comparisons only.',
+    what: 'Classification-based taxon tree from the Paleobiology Database, with node ages as first-appearance bounds rather than divergence times.',
+    suits: 'Broad group-level comparisons only.',
   },
 };
 
@@ -304,7 +304,7 @@ export function validationWords(rows, role) {
   const holdout = by('abs_err_myr');
   if (holdout.length) {
     const parts = holdout.map((r) => `${fmt(r.median)} Myr${r.iqr_lo != null && r.iqr_hi != null ? ` (middle half ${fmt(r.iqr_lo)} to ${fmt(r.iqr_hi)})` : ''} for ${r.rank ? `taxa grafted within ${/^[aeiou]/i.test(r.rank) ? 'an' : 'a'} ${r.rank}` : 'grafted taxa'}${r.n ? `, ${r.n} resamples` : ''}`);
-    lines.push(`Grafted attachment ages are off by a median of ${parts.join('; ')}, when tested on known tips.`);
+    lines.push(`In hold-out tests on known tips, grafted attachment ages differed by a median of ${parts.join('; ')}.`);
     const meds = holdout.map((r) => r.median);
     age = meds.length === 1 || Math.min(...meds) === Math.max(...meds) ? fmt(meds[0]) + ' Myr' : `${fmt(Math.min(...meds))} to ${fmt(Math.max(...meds))} Myr`;
   }
@@ -327,7 +327,7 @@ export function validationWords(rows, role) {
   if (!lines.length) {
     const r = rows.find((x) => x.median != null);
     if (r) lines.push(`Tested on known tips: ${r.metric.replace(/_/g, ' ')} median ${fmt(r.median)}${r.rank ? ` at rank ${r.rank}` : ''}.`);
-    else lines.push(`Not testable: no hold-out group was large enough${rows[0].rank ? ` at rank ${rows[0].rank}` : ''}, so how far these attachment ages are off is not known.`);
+    else lines.push(`Hold-out validation could not be run (no group was large enough${rows[0].rank ? ` at rank ${rows[0].rank}` : ''}), so attachment-age error is unknown.`);
   }
   return { lines, age };
 }

@@ -1,6 +1,6 @@
 # Quality score definitions
 
-The header of `build/quality.R`, verbatim (comment marks removed). The scores are screening summaries of the inputs, not validated quality measures. Reviewers: when you check a set's `phylo_score` or `sampling_score`, check the ingredients named here against the set's own files.
+Verbatim header from `build/quality.R` (with comment prefixes removed). These scores are intended as screening summaries rather than validated quality benchmarks; reviewers auditing `phylo_score` or `sampling_score` can verify each component listed below directly against a dataset's exported files.
 
 ```text
 Quality scores for every HYRAX stage: phylo_score (robustness of the phylogenies) and sampling_score (completeness

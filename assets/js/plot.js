@@ -5,8 +5,8 @@ import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=7
 
 const INK = '#1d2733';
 const NO_AGE = '#cfd6de';
-const META_WHY = 'Metadata only: the source restricts redistribution.';
-const FEW_REFS = 'Few listed references: completeness is near-saturated by construction, so this set is left out of the top-right reading.';
+const META_WHY = 'Metadata only (redistribution restricted by source).';
+const FEW_REFS = 'Few listed references: completeness is inflated by construction, so this set is excluded from the top-right interpretation.';
 
 /** Tooltip lines of a set on the plot: scores, size, and the two caveats that change how the dot reads. */
 function dotLines(x, scores) {
@@ -122,9 +122,9 @@ export function buildPlot(sets, { navigate }) {
   const ns = h(
     'div',
     { class: 'ns' },
-    h('b', null, 'Scores withheld: an ingredient is missing'),
+    h('b', null, 'Sets with withheld scores'),
     ' ',
-    h('span', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'set' : 'sets'}${ranged.length ? `; ${ranged.length} drawn as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} listed here by reason` : ''}. Squares: oldest period.${treeRes.length ? ` ${treeRes.length} reference trees have no links, so they take no sampling score and are not counted.` : ''}`),
+    h('span', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'set' : 'sets'} missing a primary component${ranged.length ? ` (${ranged.length} shown as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} grouped below by reason)` : ''}. Square colour shows oldest period.${treeRes.length ? ` ${treeRes.length} standalone reference trees have no links and are omitted.` : ''}`),
     sqBox,
   );
 
@@ -152,7 +152,7 @@ export function buildPlot(sets, { navigate }) {
     }
     root.append(svg('text', { x: m.l + iw / 2, y: H - 6, 'text-anchor': 'middle', class: 'ax' }, 'Sampling completeness (0 to 1)'));
     root.append(svg('text', { transform: `translate(13 ${m.t + ih / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'ax' }, 'Phylogeny robustness (0 to 1)'));
-    root.append(svg('text', { x: m.l + iw, y: m.t - 8, 'text-anchor': 'end', class: 'corner' }, W < 520 ? 'top right: robust tree, well sampled' : 'top right: robust tree, well sampled (not read from dots marked *)'));
+    root.append(svg('text', { x: m.l + iw, y: m.t - 8, 'text-anchor': 'end', class: 'corner' }, W < 520 ? 'top right: robust tree, well sampled' : 'top right: robust tree, well sampled (excluding * sets)'));
 
     dots = [];
     // Largest first so small dots stay on top, and the pre-Quaternary dots are painted last of all.

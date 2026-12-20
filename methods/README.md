@@ -1,6 +1,6 @@
-# HYRAX methods, for reviewers
+# HYRAX methods and documentation
 
-These are the public methods documents behind the sets, the grafted trees, the taxon trees, the quality scores and the automated checks. Reviewing them is as welcome as reviewing a set: use the [methods review form](https://github.com/gvdr/hyrax-data/issues/new?template=methods-review.yml). The reviewer's guide is [REVIEWING.md](../REVIEWING.md).
+Public methodological documents behind HYRAX: tree grafting, taxon trees, quality scores, and automated checks. Independent reviews of these methods are just as welcome as dataset reviews; see [REVIEWING.md](../REVIEWING.md) and submit feedback via the [methods review form](https://github.com/gvdr/hyrax-data/issues/new?template=methods-review.yml).
 
 ## Files
 
@@ -13,13 +13,13 @@ These are the public methods documents behind the sets, the grafted trees, the t
 | [`checks.md`](checks.md) | The rules of the automated checks (`build/check.R`): what is asserted for every set, and what is not. |
 | [`../build/README.md`](../build/README.md) | The export contract: licence rule, the fields of `index.json`, the layout of a set file and of a zip, the tree variants and the grafting contract. |
 
-## What the methods claim, in short
+## Summary of methodological rules
 
-- **Published trees are never replaced.** A grafted tree (`<tree_id>_grafted`) is the published tree plus taxa added by taxonomic addition (TACT, Chang, Rabosky and Alfaro 2020) inside their genus, once per posterior sample, at least 100 samples. A taxon tree (`scaffold`) is a classification tree (Paleobiology Database taxonomy under an Open Tree of Life topology) with real clade trees grafted in: it is not a phylogeny and its node ages are first-appearance bounds. A grafted tip is a model-based placement, not an inference from data.
-- **Collapsed trees are not imputation.** A genus-collapsed tree replaces a genus clade by one tip only where the genus is monophyletic in the published tree and its tips carry no taxon of their own.
-- **Every grafted or scaffold tree ships its own checks:** prune-and-regraft validation (`graft_validation.csv`), a list of names that were not matched exactly and were not grafted automatically (`graft_review.csv`) and per-tip provenance (`trees/<variant>/<tree_id>.tips.csv`).
-- **The same-mask simulation says which analyses tolerate grafts.** At genus anchors the Mantel correlation of interaction profiles against tree distance moves by at most 0.005 and the reconstruction F1 by at most 0.003, even with 60% of the tips regrafted; at family anchors the bias reaches 0.02 to 0.03. The Brownian rate is inflated 1.2 to 1.8 times at 10% grafted and up to 7.9 times at 60%, and Blomberg's K falls. Hence: published tree for headline results; grafted trees only as sensitivity runs of the interaction-signal and reconstruction analyses, up to about 30% grafted tips; never for rates or branch-length statistics. These are simulations under simplified models; they do not validate any real interaction data.
-- **The quality scores are screening summaries**, not validated measures. A grafted tree never raises a set's phylo score: grafted, node-placed and unplaced taxa count as stand-ins.
+- **Published trees remain intact.** A grafted tree (`<tree_id>_grafted`) adds missing species inside their genus via taxonomic addition (TACT; Chang, Rabosky & Alfaro 2020) across at least 100 posterior draws. A taxon tree (`scaffold`) combines a Paleobiology Database classification under an Open Tree of Life topology with dated clade trees grafted in where available, so its node ages are first-appearance bounds rather than divergence times. Grafted tips represent model-based placements rather than empirical phylogenetic inference.
+- **Genus-collapsed trees avoid imputation.** A genus clade is collapsed to a single stem tip only when it is monophyletic in the published tree and its tips hold no interaction taxa of their own.
+- **Derived trees include diagnostic files:** prune-and-regraft validation (`graft_validation.csv`), a manual review table for non-exact name matches (`graft_review.csv`), and per-tip provenance (`trees/<variant>/<tree_id>.tips.csv`).
+- **Simulation guidance on grafted trees.** In the same-mask simulation with genus anchors, Mantel correlations between interaction profiles and phylogenetic distance shifted by at most 0.005 and reconstruction F1 by at most 0.003 even at 60% regrafted tips (reaching 0.02–0.03 at family anchors). By contrast, Brownian trait rates were inflated 1.2–1.8× at 10% grafted and up to 7.9× at 60%, while Blomberg's K dropped. Accordingly, headline analyses should use the published (or genus-collapsed) tree, limiting grafted trees to sensitivity runs for interaction signal and reconstruction up to ~30% grafted tips and excluding them from rate or branch-length analyses. Because these simulations rely on simplified models, they do not validate empirical interaction datasets.
+- **Quality scores are screening summaries** rather than validated benchmarks. Grafted, node-placed, and unplaced taxa all count as stand-ins, so adding a grafted tree never increases a dataset's phylogeny score.
 
 ## Limits you should know before reviewing
 

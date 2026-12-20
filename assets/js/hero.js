@@ -29,7 +29,7 @@ const RES = () => ((window.devicePixelRatio || 1) > 1 ? 2 : 1);
 export function buildHero(app, question, framing) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const narrow = MOBILE();
-  const status = h('p', { class: 'hero-status', role: 'status' }, 'Drawing the metaweb on the metatree');
+  const status = h('p', { class: 'hero-status', role: 'status' }, 'Rendering the metaweb on the metatree…');
   const reading = h('div', { class: 'hero-read', 'aria-live': 'polite' });
   const typeBar = h('div', { class: 'hero-types', role: 'group', 'aria-label': 'Interaction type' });
   const keyEl = h('ul', { class: 'hero-key', 'aria-label': 'Time colours' });
@@ -71,8 +71,8 @@ export function buildHero(app, question, framing) {
       const clades = M.clades;
       const order = M.shown.map((i) => clades[i].label);
       capEl.replaceChildren(
-        'Every recorded link in HYRAX between families of the metatree: a union of records, not an ecosystem. ',
-        `${fmtInt(c.links_placed)} of ${fmtInt(c.links_metaweb)} links have both taxa in one of ${fmtInt(c.leaves)} families; ${fmtInt(c.links_between)} join two different families and are drawn as ${fmtInt(c.edges)} curves. The other ${fmtInt(c.links_unplaced)} involve a taxon that could not be placed on a family. Curves follow the tree through their common ancestor; the radius is time on a square-root scale.`,
+        'All recorded HYRAX links between families in the metatree, compiled across studies rather than representing a single ecosystem. ',
+        `Of ${fmtInt(c.links_metaweb)} metaweb links, ${fmtInt(c.links_placed)} map both partners onto these ${fmtInt(c.leaves)} families; ${fmtInt(c.links_between)} connect distinct families and appear as ${fmtInt(c.edges)} bundled curves, while ${fmtInt(c.links_unplaced)} involve a taxon without a family placement. Curves route through each pair\u2019s common ancestor, with radius proportional to the square root of time.`,
       );
       const key = timeKey(D);
       keyEl.replaceChildren(
@@ -85,7 +85,7 @@ export function buildHero(app, question, framing) {
             h('b', null, fmtInt(q.n)),
           ),
         ),
-        h('li', { class: 'note' }, 'Every curve is drawn by its link count, whatever its age; the colour is the age of the links in it.'),
+        h('li', { class: 'note' }, 'Line weight reflects link count; colour indicates the geological age of the links.'),
       );
       alt.textContent = `A circular tree of ${fmtInt(c.leaves)} families with ${fmtInt(c.links_between)} recorded links drawn between them. Around the circle, clockwise from the gap at the left: ${order.join(', ')}. Radius is time, from the root at the centre to the present at the rim. The links among the families of the largest clades are overwhelmingly present-day; the few with older dates (Eocene, Messel, 47.5 million years; Cambrian, 505 million years) are drawn in their period colours.`;
 
@@ -177,7 +177,7 @@ export function buildHero(app, question, framing) {
           () => {
             clearTimeout(pendingTimer);
             if (alive) {
-              status.textContent = 'The picture did not load.';
+              status.textContent = 'Could not load the figure.';
               el.append(status);
             }
           },
@@ -255,8 +255,8 @@ export function buildHero(app, question, framing) {
         if (next == null) {
           state.partners = null;
           reading.replaceChildren(
-            h('p', { class: 'hr-name' }, 'Hover a clade to light its partners'),
-            h('p', { class: 'hr-text' }, 'The curves that leave a clade arrive at the clades it has recorded links with. Click to open it in the Metaweb.'),
+            h('p', { class: 'hr-name' }, 'Hover over a clade to highlight its partners'),
+            h('p', { class: 'hr-text' }, 'Highlighted curves trace recorded links to other clades. Click a clade to inspect its records in the Metaweb.'),
           );
         } else {
           const P = D.partners[typeIdx == null ? 0 : typeIdx + 1][next];
@@ -372,7 +372,7 @@ export function buildHero(app, question, framing) {
       });
       spotRow.replaceChildren(
         spotBtn,
-        h('span', { class: 'hero-hint' }, `${fmtInt(deepN)} of ${fmtInt(allN)} links are dated older than the Holocene (Pleistocene to Cambrian). Every curve is drawn by its link count; this view dims recent links and draws those brighter than their share.`),
+        h('span', { class: 'hero-hint' }, `${fmtInt(deepN)} of ${fmtInt(allN)} links predate the Holocene (Pleistocene to Cambrian). This toggle dims recent links so pre-Holocene records stand out.`),
       );
 
       // ---- first draw and resize ----
@@ -413,7 +413,7 @@ export function buildHero(app, question, framing) {
       try {
         await Promise.all([baseFrame.p, Promise.race([document.fonts.load(`500 12px Geist`), new Promise((r) => setTimeout(r, 400))]).catch(() => {})]);
       } catch {
-        status.textContent = 'The picture did not load.';
+        status.textContent = 'Could not load the figure.';
         ready();
         return;
       }
@@ -436,7 +436,7 @@ export function buildHero(app, question, framing) {
     .catch((e) => {
       if (!alive) return;
       console.error(e);
-      status.replaceChildren(`The picture did not load: ${e.message || e}.`);
+      status.replaceChildren(`Could not load the figure: ${e.message || e}.`);
       ready();
     });
 

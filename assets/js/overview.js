@@ -32,7 +32,7 @@ export function renderOverview(root, app) {
   const hero = buildHero(
     app,
     'How much can present-day interaction networks and dated trees say about past interactions?',
-    'HYRAX collects the inputs: networks, phylogenies and dated layers. They are not validated ancient interactions; the quality plot shows how far each set can be trusted as input.',
+    'HYRAX gathers interaction networks, dated phylogenies, and historical or fossil time layers as inputs for inference. None of these datasets establishes an ancient interaction on its own; the quality plot below summarises tree support and sampling completeness for each set.',
   );
 
   const example = buildExample(app, hero.ready); // the text now, the figure when the hero is on screen
@@ -51,16 +51,16 @@ export function renderOverview(root, app) {
     h(
       'div',
       { class: 'prose' },
-      h('h2', null, 'What is here'),
+      h('h2', null, 'What is in the collection'),
       h(
         'p',
         null,
-        `${idx.n_sets - (kinds.tree_resource || 0)} interaction sets: ${kinds.bipartite || 0} bipartite, ${kinds.foodweb || 0} food webs and ${kinds.multitime || 0} multi-time, plus ${kinds.tree_resource || 0} reference trees (dated phylogenies with no interaction data, used to place taxa). Each pairs links with dated trees for the clades that interact. ${multi.length} sets carry more than one time layer, and ${deep.length} reach back beyond the Quaternary.`,
+        `The collection holds ${idx.n_sets - (kinds.tree_resource || 0)} interaction datasets (${kinds.bipartite || 0} bipartite networks, ${kinds.foodweb || 0} food webs, and ${kinds.multitime || 0} multi-time datasets) alongside ${kinds.tree_resource || 0} standalone reference trees used to place taxa. Each interaction set pairs recorded links with dated phylogenies for the interacting clades; ${multi.length} span more than one time layer, and ${deep.length} extend earlier than the Quaternary.`,
       ),
       h(
         'p',
         null,
-        `Full data are published for the ${idx.n_open} sets that may be redistributed: those under an open licence, those under a non-commercial licence (free to reuse for non-commercial work, with attribution), and those whose source states no licence, which are shared as factual data with the source to cite. ${idx.n_metadata_only ? `The other ${idx.n_metadata_only} are restricted by their source and appear with counts, quality and a link to it, and say why nothing more is shown.` : 'Every set has its data.'}`,
+        `Full datasets are published for ${idx.n_open === idx.n_sets ? `all ${idx.n_open}` : `${idx.n_open} of the ${idx.n_sets}`} sets: those released under open or non-commercial licences (with original terms preserved), and those published without an explicit licence, shared here as factual records with full source attribution.${idx.n_metadata_only ? ` The remaining ${idx.n_metadata_only} are restricted by their source and appear as metadata, counts, and quality scores with a link to the original publication.` : ''}`,
       ),
       h('p', null, h('a', { href: '#/sets' }, 'All sets'), ' · ', h('a', { href: '#/catalogue' }, 'Candidates not yet built'), ' · ', h('a', { href: '#/about' }, 'About HYRAX')),
     ),
@@ -77,8 +77,8 @@ export function renderOverview(root, app) {
     ? h(
         'p',
         { class: 'pending help' },
-        h('b', null, 'Help review. '),
-        `${fmtInt(nReviewed)} of ${fmtInt(nTotal)} sets are reviewed. Sets to start with: `,
+        h('b', null, 'Help review: '),
+        `${fmtInt(nReviewed)} of ${fmtInt(nTotal)} sets have a confirmed review. Good places to start: `,
         todo.map((x, i) => [i ? ', ' : null, h('a', { href: '#/set/' + x.id }, x.id)]),
         '. ',
         h('a', { href: '#/sets?review=unreviewed' }, 'All unreviewed sets'),
