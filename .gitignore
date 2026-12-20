@@ -3,3 +3,5 @@
 .DS_Store
 release-assets/
 build/hero-geom.bin
+build/.export-state.json
+build/.export-cache/

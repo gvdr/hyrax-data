@@ -1,6 +1,6 @@
 # Metatree variants
 
-The default metatree (`../metatree_reference.tre`, `../metatree_posterior_part*`) uses published clade chronograms only. Assembled from published trees; joins secondary-dated; for cross-clade questions, not for divergence-time claims. Nothing here validates any ancient interaction.
+The default metatree (`../metatree_reference.tre`, `../metatree_posterior_part*`) uses published clade chronograms only. It is a composite chronogram of published clade trees with secondary-calibrated joins, intended for cross-clade comparisons rather than primary divergence-time claims. Nothing here validates any ancient interaction.
 
 ## TACT grafts (`tact/`, opt-in)
 

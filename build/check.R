@@ -1,6 +1,10 @@
 # Consistency check over site/data/: recomputes with ape what the site draws and asserts invariants for every set.
 # Run from datasets/:  Rscript site/build/check.R
 # Writes site/build/check-report.csv (set, check, level, detail), prints a summary, exits 1 on any `fail`.
+# Incremental: `Rscript site/build/check.R --only <id>[,<id>...]` runs the per-set checks (everything in the per-set loop, the name reconciliation
+# and the posterior manifest check of each set's file) for the listed sets only, and every global check (index, catalogue, metaweb, metatree, assets,
+# hero, reviews, resource links) as always. The report keeps the rows of the other sets from the previous check-report.csv, so it stays complete;
+# without --only the check is full. Pair it with `export.R`, which prints the sets it exported again.
 # Calendar maths mirrors assets/js/newick.js (age = rootAge - depth from root) and assets/js/figure.js
 # (shiftToCalendar: a non-ultrametric tree is shifted by the mean of age_ma - age over its dated tip-placed taxa).
 # The "oldest layer" rule mirrors assets/js/main.js (oldest age among layers with n_links > 0).
@@ -10,6 +14,11 @@
 
 suppressMessages({ library(ape); library(jsonlite) })
 
+ARGS <- commandArgs(TRUE); ONLY <- NULL
+if ("--only" %in% ARGS) { ONLY <- unique(unlist(strsplit(ARGS[-seq_len(match("--only", ARGS))], "[, ]+"))); ONLY <- ONLY[nzchar(ONLY)]
+  stopifnot("--only needs set ids" = length(ONLY) > 0 && !any(startsWith(ONLY, "--"))) }
+stopifnot("usage: check.R [--only <id>[,<id>...]]" = is.null(ONLY) && !length(ARGS) || (!is.null(ONLY) && identical(ARGS[1], "--only")))
+
 DATA <- "site/data"
 OUT <- "site/build/check-report.csv"
 WARN_PCT <- 0.005; FAIL_PCT <- 0.05       # calendar error, relative to max(age_ma, AGE_FLOOR)
@@ -18,7 +27,7 @@ STAND_IN_RE <- c("UPGMA", "STAND-IN|built here", "tips are FAMILIES", "rescaled 
                  "extant[- ]only|MCC[- ]only", "re-dated|dated with ape::chronos", "read from the drawing|vector PDF", "secondary calibrations",
                  "(?i)scaffold|taxon tree|taxonomy scaffold|not a phylogeny")  # export.R STANDIN_REASONS
 NO_LICENCE_RE <- "(?i)\\bno (data |open )?licen[cs]e|licen[cs]e (is )?(not stated|unknown)|not stated|\\bunknown\\b|without a (stated )?licen|all rights reserved"   # export.R NO_LICENCE_RE: a component states no licence
-STATED_LICENCE_RE <- "(?i)\\bCC0|\\bCC[ -]BY|\\bGPL|\\bMIT\\b|\\bBSD|public domain|open access|\\bODbL|\\bCC-?BY"
+STATED_LICENCE_RE <- "(?i)\\bCC0|\\bCC[ -]BY|\\bGPL|\\bMIT\\b|\\bBSD|public domain|\\bODbL|\\bCC-?BY"
 IMAP <- read.csv("metaweb/interaction_map.csv", colClasses = "character", na.strings = "")
 imap_type <- function(stage, raw) {   # stage-specific row first, then the generic row; NA when the raw value has no row
   sp <- IMAP[!is.na(IMAP$stage_id), ]; ge <- IMAP[is.na(IMAP$stage_id), ]
@@ -53,9 +62,11 @@ idx <- rd(file.path(DATA, "index.json"))
 AS <- if (file.exists(file.path(DATA, "assets.json"))) rd(file.path(DATA, "assets.json")) else NULL
 REL_DIR <- if (is.null(AS)) NA_character_ else file.path("site", "release-assets", AS$version)
 zip_file <- function(id) { z <- file.path(DATA, "download", paste0(id, ".zip")); if (file.exists(z) || is.null(AS)) z else file.path(REL_DIR, paste0(id, ".zip")) }
-sets <- idx$sets
+sets <- idx$sets          # every set: the global checks
+if (!is.null(ONLY)) stopifnot("--only names a set that is not in the index" = all(ONLY %in% vapply(sets, function(s) as.character(s$id), "")))
+psets <- if (is.null(ONLY)) sets else Filter(function(s) s$id %in% ONLY, sets)     # the sets of the per-set checks
 
-for (s in sets) {
+for (s in psets) {
   id <- s$id
   cn <- s$counts
   fset <- file.path(DATA, "sets", paste0(id, ".json"))
@@ -86,7 +97,7 @@ for (s in sets) {
     if (file.exists(fzip)) f <- c(f, "metadata-only set has a zip")
     if (!is.null(s$set) || !is.null(s$download)) f <- c(f, "metadata-only set points at a file")
   }
-  nolic <- isTRUE(grepl(NO_LICENCE_RE, s$licence, perl = TRUE)); mixed <- nolic && (isTRUE(grepl(STATED_LICENCE_RE, s$licence, perl = TRUE)) || isTRUE(grepl(";", s$licence, fixed = TRUE)))
+  nolic <- isTRUE(grepl(NO_LICENCE_RE, s$licence, perl = TRUE)); mixed <- isTRUE(grepl(STATED_LICENCE_RE, s$licence, perl = TRUE))   # a no-licence set that also names a component with a stated licence
   want_basis <- switch(as.character(s$redistribution), open = if (nolic) "none" else "licence", unknown = "facts_no_licence", restricted = c("facts_no_licence", "licence_nc"), "none")   # licence rule: one component without a stated licence makes the set facts_no_licence
   fixed_basis <- c(pieridae = "facts_no_licence", pacific_fish = "licence_nc", web_barents_planque2014 = "licence_nc")   # owner's decisions
   if (!isTRUE(s$basis %in% c("licence", "facts_no_licence", "licence_nc")) || !isTRUE(s$open) || !s$basis %in% want_basis ||
@@ -643,7 +654,7 @@ for (s in sets) {
 # fail: two taxa of one side with one accepted GBIF key (unless listed as tree_split); a no-tip taxon whose accepted key equals a tip key of a published tree of its side (unless listed in the review);
 #       a taxon on a tip of another kingdom. warn: per-side drift (share of tip-placed taxa not matched by exact name), key conflicts and ambiguous matches in the review.
 suppressMessages({ library(data.table); source("builders/lib_reconcile.R") })
-for (s in sets) {
+for (s in psets) {
   id <- s$id; dd <- file.path("store/staged", id); tf <- file.path(dd, "taxa.csv"); if (!file.exists(tf)) next
   tx <- as.data.table(read.csv(tf, colClasses = "character", na.strings = "", check.names = FALSE))
   if (!"name_key" %in% names(tx)) {
@@ -831,7 +842,7 @@ allf <- list.files("site", recursive = TRUE, full.names = TRUE, include.dirs = F
 if (any(grepl("posterior.*\\.tre\\.gz$", allf))) f <- c(f, "a posterior file is on Pages (site/ outside release-assets)")
 if (!is.null(AS)) {
   an2 <- vapply(AS$assets, function(a) as.character(a$file), ""); kd <- vapply(AS$assets, function(a) as.character(a$kind), "")
-  for (s in sets) if (isTRUE(s$open) && file.exists(file.path(DATA, "sets", paste0(s$id, ".json")))) {
+  for (s in psets) if (isTRUE(s$open) && file.exists(file.path(DATA, "sets", paste0(s$id, ".json")))) {      # per set: only the listed ones with --only
     d0 <- rd(file.path(DATA, "sets", paste0(s$id, ".json")))
     for (x in d0$trees) {
       sp <- file.path("store/staged", s$id, "trees.csv"); coll <- grepl("_collapsed$", as.character(x$id))
@@ -948,6 +959,12 @@ if (!file.exists("site/build/reviews.json")) { add("(index)", "reviews", if (len
 if (!is.na(lvl)) verdict("(index)", "reviews", f)
 
 rep_df <- do.call(rbind, rows)
+if (!is.null(ONLY) && file.exists(OUT)) {      # --only: the rows of the sets that were not checked now come from the last report
+  prev <- read.csv(OUT, stringsAsFactors = FALSE, na.strings = character())
+  keep <- prev[!startsWith(prev$set, "(") & !prev$set %in% ONLY & prev$set %in% vapply(sets, function(s) as.character(s$id), ""), , drop = FALSE]
+  cat(sprintf("--only: %d sets checked now, rows of %d other sets kept from the last report\n", length(psets), length(unique(keep$set))))
+  rep_df <- rbind(rep_df, keep)
+}
 rep_df <- rep_df[order(rep_df$set, rep_df$check), ]
 write.csv(rep_df, OUT, row.names = FALSE)
 tab <- table(check = rep_df$check, level = factor(rep_df$level, c("pass", "warn", "fail")))

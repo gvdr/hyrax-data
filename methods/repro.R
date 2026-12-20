@@ -30,7 +30,10 @@ if (file.exists(file.path(d, "grafted.csv"))) {
   g <- rd("grafted.csv")
   cat("grafted tips:", nrow(g), "; per method:", paste(names(table(g$method)), table(g$method), collapse = ", "), "\n")
   pub <- unlist(lapply(trees$file[trees$variant == "published"], function(f) read.tree(file.path(d, f))$tip.label))
-  cat("grafted tips that are also tips of a published tree (must be 0):", sum(g$tip_label %in% pub), "\n"); bad <- bad + sum(g$tip_label %in% pub)
+  # a clade_tree_graft row is a real tip of a published clade tree placed inside a taxon tree (grafting-review.md): it may be a published tip.
+  # Only model-placed tips (taxonomic_addition, pbdb_scaffold) must never be tips of a published tree.
+  mp <- g$tip_label[g$method != "clade_tree_graft"]
+  cat("model-placed grafted tips that are also tips of a published tree (must be 0):", sum(mp %in% pub), "\n"); bad <- bad + sum(mp %in% pub)
 }
 if (bad > 0) { cat("FAILED:", bad, "invariant violation(s)\n"); quit(status = 1) }
 cat("OK\n")

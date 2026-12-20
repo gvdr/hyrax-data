@@ -13,7 +13,24 @@
 # ride along in the zip.
 #
 # Deterministic: no timestamps, C-locale sorting, fixed zip mtimes, so the same store gives byte-identical files.
+#
+# Incremental export (site/build/README.md "Incremental export"). The per-set files (data/sets/<id>.json, the zip or its release asset, the posterior
+# assets) and the set's index entry only depend on that stage's folder, its quality row, its review row and this script, so they are kept
+# between runs in site/build/.export-state.json (a hash of those inputs per set) and site/build/.export-cache/<id>.rds (the index entry and the
+# assets of the set). The global files (index.json, catalogue.json, assets.json, hero.json, metaweb/, metatree/ and their release assets) are
+# always rebuilt, from the kept per-set results. The result is byte-identical to a full export.
+#   Rscript site/build/export.R                  re-export the sets whose inputs changed since the last export (all of them without a state)
+#   Rscript site/build/export.R --only a,b       re-export exactly these sets (forced); every other set is taken from the last export as it is
+#                                                (a note lists those whose inputs changed since: they stay stale until the next run)
+#   Rscript site/build/export.R --full           delete data/ and the release folder and export everything
+# The hash of the code is that of this file down to the catalogue section, plus metaweb/interaction_map.csv, WHICH_TREE.template.md, the R and
+# package versions, the release version and the tree_resource ids: editing the global part below, or the files of the global part, re-exports no set.
 suppressMessages({ library(ape); library(jsonlite); library(data.table) })
+ARGS <- commandArgs(TRUE); FULL <- "--full" %in% ARGS; ONLY <- NULL
+if ("--only" %in% ARGS) { ONLY <- unique(unlist(strsplit(ARGS[-seq_len(match("--only", ARGS))], "[, ]+"))); ONLY <- ONLY[nzchar(ONLY)]
+  stopifnot("--only needs set ids" = length(ONLY) > 0 && !any(startsWith(ONLY, "--"))) }
+stopifnot("usage: export.R [--full | --only <id>[,<id>...]]" = !(FULL && !is.null(ONLY)) && (!is.null(ONLY) || all(ARGS == "--full")))
+T0 <- proc.time()[["elapsed"]]; tick <- function(what) message(sprintf("[%6.1fs] %s", proc.time()[["elapsed"]] - T0, what))
 Sys.setenv(TZ = "UTC"); Sys.setlocale("LC_COLLATE", "C") -> .
 stopifnot(dir.exists("store/staged"), file.exists("catalogue/catalogue.csv"), dir.exists("site"))
 
@@ -45,11 +62,11 @@ BLOCKED <- character()                                             # redistribut
 # states no licence ("no licence stated") is facts_no_licence, a non-commercial term (CC BY-NC, "non-commercial") is licence_nc; any
 # other restricted text stops the export so that it is classified by hand.
 NO_LICENCE_RE <- "(?i)\\bno (data |open )?licen[cs]e|licen[cs]e (is )?(not stated|unknown)|not stated|\\bunknown\\b|without a (stated )?licen|all rights reserved"
-STATED_LICENCE_RE <- "(?i)\\bCC0|\\bCC[ -]BY|\\bGPL|\\bMIT\\b|\\bBSD|public domain|open access|\\bODbL|\\bCC-?BY"
+STATED_LICENCE_RE <- "(?i)\\bCC0|\\bCC[ -]BY|\\bGPL|\\bMIT\\b|\\bBSD|public domain|\\bODbL|\\bCC-?BY"
 no_licence_component <- function(l) !is.na(l) && grepl(NO_LICENCE_RE, l, perl = TRUE)
-# a no-licence set whose licence text also names components with a stated licence: its LICENCE.txt says "One or more component sources..."
-# (or the licence line lists several components separated by ";")
-mixed_licence <- function(ds) no_licence_component(ds$licence) && (grepl(STATED_LICENCE_RE, ds$licence, perl = TRUE) || grepl(";", ds$licence, fixed = TRUE))
+# a no-licence set (basis facts_no_licence) whose licence text also names a component with a stated licence (CC0, CC BY, MIT ...): its LICENCE.txt lists the
+# component terms and then says "One or more component sources state no licence"; otherwise it says "The source states no licence" (never both)
+mixed_licence <- function(ds) grepl(STATED_LICENCE_RE, ds$licence, perl = TRUE)
 GTDB_NOTE <- paste("GTDB: the GTDB tree files in this archive (trees/) are distributed under CC BY-SA 4.0 (https://gtdb.ecogenomic.org).",
                    "That licence applies to the tree files only; the interaction tables and the other data are not offered under it.")
 basis_of <- function(ds) {
@@ -65,7 +82,7 @@ NC_TEXT <- c("HYRAX is a non-commercial research project and redistributes these
              "Components of the data may carry other licences (for example CC0 or CC BY), but this archive as a whole is NOT offered under an open licence.")
 NO_LICENCE_MIXED <- "One or more component sources state no licence (see component terms above)."
 NO_LICENCE_TEXT <- c("The source states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution.",
-                     "Cite the original source. Rights-holders can request removal: https://github.com/gvdr/hyrax-data/issues")
+                     "Cite the original source. Rights-holders who wish to have a dataset removed can open an issue: https://github.com/gvdr/hyrax-data/issues")
 # Release assets. GitHub Pages is close to its size limit, so bulky downloads are not published on Pages but staged for a GitHub Release:
 # set zips above RELEASE_MIN bytes, the metatree posterior parts and the metaweb CSV/gz downloads. They are written to
 # site/release-assets/<version>/ (git-ignored; the lead uploads them with `gh release create`), listed with size and sha256 in
@@ -78,7 +95,7 @@ asset_url <- function(name) paste0(RELEASE_BASE, "/", RELEASE_VERSION, "/", name
 ASSETS <- list()
 sha <- function(f) sub(" .*$", "", system2("sha256sum", shQuote(f), stdout = TRUE))
 stage_asset <- function(from, name, kind, id = NA_character_) {       # stage a file as a release asset (hard link when possible, else copy); `from` stays
-  dir.create(RELEASE_DIR, recursive = TRUE, showWarnings = FALSE); to <- file.path(RELEASE_DIR, name); stopifnot(!name %in% names(ASSETS))
+  dir.create(RELEASE_DIR, recursive = TRUE, showWarnings = FALSE); to <- file.path(RELEASE_DIR, name); stopifnot(!name %in% names(ASSETS)); unlink(to)
   if (!suppressWarnings(file.link(from, to))) stopifnot(file.copy(from, to, overwrite = TRUE))
   ASSETS[[name]] <<- list(kind = kind, id = id, sha256 = sha(to)); asset_url(name)
 }
@@ -112,10 +129,6 @@ write_text <- function(path, txt) { dir.create(dirname(path), recursive = TRUE, 
   con <- file(path, "wb"); on.exit(close(con)); writeBin(charToRaw(enc2utf8(paste0(txt, "\n"))), con) }
 arr <- function(x) I(x)                                   # force a JSON array even for length 1
 
-unlink(OUT, recursive = TRUE)
-dir.create(OUT, recursive = TRUE)
-unlink(RELEASE_DIR, recursive = TRUE)
-
 # ---- reviews (site/build/reviews.R writes reviews.json from the GitHub issues; optional, never required) ---------------------------
 # Every index set carries `review` = {status, open_data_errors, reviews}: its entry of reviews.json as is, else the default
 # (unreviewed, no reviews). Top level: review_counts (sets per status) and methods_reviews. Names in the reviews are untrusted text.
@@ -137,6 +150,47 @@ QUALITY_NUM <- c("row_tree_support", "col_tree_support", "row_surrogate_share", 
                  "row_alt_support", "col_alt_support")             # new columns are appended: existing fields keep name and order
 QUALITY_IDX_TXT <- c("basis", "notes", "phylo_support_kind", "completeness_kind", "withheld_reason", "weak_basis")   # text kept in index.json quality, after the numbers
 QUALITY_TXT <- c(support_basis = "support_basis", completeness_basis = "completeness_basis", notes = "notes", basis = "basis", weak_basis = "weak_basis")
+
+# ---- incremental export: which sets must be exported again ----------------------------------------------------------------------
+# key of a set = hash of (code, stage folder, quality row, review row, tree_resource ids); see the header. State: .export-state.json (keys), cache:
+# .export-cache/<id>.rds (index entry, assets, written files with their sizes). A cache is used only when its files are all still there.
+STATE_FILE <- "site/build/.export-state.json"; CACHE_DIR <- "site/build/.export-cache"
+md5_text <- function(x) { f <- tempfile(); on.exit(unlink(f)); writeBin(charToRaw(enc2utf8(paste(x, collapse = "\n"))), f); unname(tools::md5sum(f)) }
+stage_hash <- function(id) { d <- file.path(STAGED, id); fs <- sort(list.files(d, recursive = TRUE, all.files = TRUE, no.. = TRUE), method = "radix")
+  md5_text(paste(fs, unname(tools::md5sum(file.path(d, fs))), sep = "\t")) }
+quality_hash <- function(id) { q <- quality[quality$dataset == id, , drop = FALSE]
+  md5_text(c(nrow(q), names(q), unlist(lapply(q, function(v) if (is.numeric(v)) format(v, digits = 17) else as.character(v))))) }
+CODE_LINES <- readLines("site/build/export.R", warn = FALSE, encoding = "UTF-8")
+CODE_END <- grep("^# ---- catalogue: build status", CODE_LINES); stopifnot(length(CODE_END) == 1)       # per-set code ends here; what follows is the global part
+CODE_HASH <- md5_text(c(CODE_LINES[seq_len(CODE_END - 1)], unname(tools::md5sum(c("metaweb/interaction_map.csv", "site/build/WHICH_TREE.template.md"))),
+                        R.version.string, vapply(c("ape", "jsonlite", "data.table"), function(p) as.character(packageVersion(p)), ""),
+                        RELEASE_VERSION, format(RELEASE_MIN, scientific = FALSE)))
+INPUTS <- lapply(setNames(ids, ids), function(id) list(stage = stage_hash(id), quality = quality_hash(id), review = md5_text(jsonify(review_of(id)))))
+KEYS <- vapply(ids, function(id) md5_text(c(CODE_HASH, unlist(INPUTS[[id]]), md5_text(RESOURCE_IDS))), "")
+cache_file <- function(id) file.path(CACHE_DIR, paste0(id, ".rds"))
+cache_read <- function(id) { f <- cache_file(id); if (!file.exists(f)) return(NULL)
+  cc <- tryCatch(readRDS(f), error = function(e) NULL)
+  if (is.null(cc) || !all(file.exists(names(cc$files))) || !identical(unname(file.size(names(cc$files))), unname(cc$files))) NULL else cc }
+old <- if (!FULL && file.exists(STATE_FILE)) tryCatch(fromJSON(STATE_FILE, simplifyVector = FALSE), error = function(e) NULL) else NULL
+if (!is.null(old) && !identical(old$version, 1L)) old <- NULL
+CACHED <- list(); STALE <- character()
+if (!is.null(old)) for (id in ids) { cc <- cache_read(id); if (is.null(cc)) next
+  ok <- identical(old$sets[[id]]$key, KEYS[[id]]) && identical(cc$key, KEYS[[id]])
+  if (ok || (!is.null(ONLY) && !id %in% ONLY && identical(cc$key, old$sets[[id]]$key))) CACHED[[id]] <- cc    # --only: the sets not listed are kept as they are
+  if (!ok && !is.null(ONLY) && !id %in% ONLY) STALE <- c(STALE, id) }
+if (!is.null(ONLY)) { stopifnot("--only names a set that is not in the store" = all(ONLY %in% ids)); CACHED[ONLY] <- NULL }
+TODO <- setdiff(ids, names(CACHED))
+tick(sprintf("%s: %d of %d sets to export, %d unchanged%s", if (is.null(old)) "full export" else if (!is.null(ONLY)) "export of the listed sets" else "incremental export",
+             length(TODO), length(ids), length(CACHED), if (length(STALE)) sprintf("; NOT re-exported although their inputs changed (not in --only): %s", paste(STALE, collapse = ", ")) else ""))
+if (is.null(old)) {       # no usable state: everything from scratch
+  unlink(OUT, recursive = TRUE); unlink(RELEASE_DIR, recursive = TRUE); unlink(CACHE_DIR, recursive = TRUE); dir.create(OUT, recursive = TRUE)
+} else {                  # global files are rebuilt below; the files of the sets to export again and of sets that left the store are removed
+  unlink(file.path(OUT, c("index.json", "catalogue.json", "hero.json", "assets.json", "metaweb", "metatree")), recursive = TRUE)
+  for (id in TODO) unlink(c(file.path(OUT, "sets", paste0(id, ".json")), file.path(OUT, "download", paste0(id, ".zip")), cache_file(id),
+                            file.path(RELEASE_DIR, c(paste0(id, ".zip"), list.files(RELEASE_DIR, paste0("^", id, "--"))))))
+  for (d in c("sets", "download")) { fs <- list.files(file.path(OUT, d)); unlink(file.path(OUT, d, fs[!sub("\\.(json|zip)$", "", fs) %in% ids])) }
+  unlink(file.path(CACHE_DIR, setdiff(list.files(CACHE_DIR), paste0(ids, ".rds"))))
+}
 
 read_stage <- function(id) {
   d <- file.path(STAGED, id); f <- function(n) file.path(d, n)
@@ -343,7 +397,7 @@ compute_collapse <- function(st) {
     out$info[[cid]] <- list(genera_collapsed = length(js), genera_fan = length(fans), anchor_tips_removed = sum(lengths(G)),
                             fan_reasons = count_obj(fans), samples_base = total, samples_kept = kept, samples_skipped = skipped)
     rows[[length(rows) + 1]] <- data.frame(tree_id = cid, file = file.path("trees", paste0(cid, ".tre")), clade = trs$clade[b],
-      source = paste0("HYRAX export: published tree `", id, "` cut at genus (", length(js), " genus clades, ", sum(lengths(G)), " anchor tips, replaced by one tip each on the clade's stem; no taxon added, nothing imputed)"),
+      source = paste0("HYRAX export: published tree `", id, "` cut at genus (", length(js), " genus clades, ", sum(lengths(G)), " anchor tips, replaced by one tip each on the clade's stem; without adding taxa or imputing positions)"),
       choice = paste0("genus-level view of `", id, "`: the reference tree with every monophyletic genus whose tips carry no taxon of their own as one tip named for the genus taxon; other genera keep their tips (rtrees / V.PhyloMaker genus convention)"),
       n_tips = Ntip(ct), ultrametric = toupper(as.character(is_ultra(ct))), root_age_ma = trs$root_age_ma[b],
       posterior = if (is.na(pf)) NA_character_ else file.path("trees", paste0(cid, ".posterior.tre.gz")), n_samples = as.character(kept),
@@ -691,11 +745,16 @@ which_tree_md <- function(st, meta, trees) {
   tags <- c(have, if (derived) "derived" else "nograft", if (length(si)) "standin", if (bgp) "bgraft", if (cg) "cladegraft",
             if (file.exists(rdm) && any(grepl("monophyl", readLines(rdm, warn = FALSE, encoding = "UTF-8"), ignore.case = TRUE))) "monophyly",
             if (any(!vapply(trees, function(t) isTRUE(t$ultrametric), TRUE))) "nonultra")
-  extranote <- if (length(extras)) sprintf("The published trees are never replaced: the %s tree%s of this set %s extra, opt-in, and the site draws the variant named `default_variant` in `index.json`.",
-                                           paste(extras, collapse = ", "), if (length(extras) > 1) "s" else "", if (length(extras) > 1) "are" else "is")
-               else "The published trees are never replaced; this set has no other variant, and the site draws the variant named `default_variant` in `index.json`."
+  extranote <- if (length(extras)) sprintf("The published trees are kept intact; the %s variant%s %s separate opt-in tree%s, and the site opens on `default_variant` from `index.json`.",
+                                           paste(extras, collapse = ", "), if (length(extras) > 1) "s" else "", if (length(extras) > 1) "are" else "is a", if (length(extras) > 1) "s" else "")
+               else "The published trees are kept intact; this set has no other variant, and the site opens on `default_variant` from `index.json`."
   pubwhat <- if (length(si)) "the tree(s) of the set; the stand-in trees listed below were built or adapted for this archive and are not the source's published phylogeny" else "the tree(s) as the source published them"
   standin <- paste(sprintf("`%s` (%s)", vapply(si, `[[`, "", "tree_id"), vapply(si, `[[`, "", "reason")), collapse = "; ")
+  # grafted samples: "paired to the published posterior" only when the base tree of every grafted tree has a posterior; otherwise say what trees.csv says
+  gtr <- Filter(function(t) identical(t$role, "grafted"), trees)
+  paired <- length(gtr) > 0 && all(vapply(gtr, function(t) { i <- match(t$base, vapply(trees, `[[`, "", "id")); !is.na(i) && !is.null(trees[[i]]$posterior) }, TRUE))
+  graftsamples <- if (paired) "once per posterior sample, with at least 100 samples paired to the published posterior"
+                  else "with at least 100 samples (`n_samples` and `posterior_source` in `trees.csv` say how they relate to the published tree; where it has no posterior they are not paired with it)"
   bgnote <- if (bgp) " Some tips were grafted or attached by the builder when it made the tree (extinct species placed by AVOTREX rules, fossils attached with `attach_fossil`, taxa grafted at build time); they count in this fraction and are not a published topology." else ""
   fmt <- function(x) ifelse(is.na(x), "", format(signif(x, 3), trim = TRUE, scientific = FALSE))
   val <- unlist(lapply(trees, function(t) {
@@ -710,7 +769,7 @@ which_tree_md <- function(st, meta, trees) {
     m <- regmatches(ln, regexec("^@([a-z]+) (.*)$", ln, perl = TRUE))[[1]]
     if (length(m)) { if (!m[2] %in% tags) next; ln <- m[3] }
     if (identical(ln, "{{validation}}")) { out <- c(out, val); next }
-    ln <- gsub("{{pubwhat}}", pubwhat, ln, fixed = TRUE); ln <- gsub("{{standin}}", standin, ln, fixed = TRUE); ln <- gsub("{{bgnote}}", bgnote, ln, fixed = TRUE); ln <- gsub("{{extranote}}", extranote, ln, fixed = TRUE)
+    ln <- gsub("{{pubwhat}}", pubwhat, ln, fixed = TRUE); ln <- gsub("{{standin}}", standin, ln, fixed = TRUE); ln <- gsub("{{bgnote}}", bgnote, ln, fixed = TRUE); ln <- gsub("{{extranote}}", extranote, ln, fixed = TRUE); ln <- gsub("{{graftsamples}}", graftsamples, ln, fixed = TRUE); ln <- gsub("{{orcollapsed}}", if ("collapsed" %in% have) " or their collapsed view" else "", ln, fixed = TRUE)
     ln <- gsub("{{id}}", st$id, ln, fixed = TRUE); ln <- gsub("{{title}}", st$ds$title, ln, fixed = TRUE)
     cs <- meta$collapse_summary
     ln <- gsub("{{collapse}}", sprintf("%d genera collapsed to one tip (%d anchor tips replaced), %d genera left as fans%s", cs$genera_collapsed, cs$anchor_tips_removed, cs$genera_fan,
@@ -833,7 +892,13 @@ zip_set <- function(st, meta, trees) {
 
 # ---- main loop ---------------------------------------------------------------------------------------------------
 entries <- vector("list", length(ids)); names(entries) <- ids
+dir.create(CACHE_DIR, recursive = TRUE, showWarnings = FALSE)
 for (id in ids) {
+  if (!is.null(CACHED[[id]])) {       # unchanged: the index entry and the assets of the last export (the files are in place)
+    cc <- CACHED[[id]]; for (n in names(cc$assets)) ASSETS[[n]] <- cc$assets[[n]]
+    entries[[id]] <- cc$meta
+    message(sprintf("%-70s %-10s %s", id, cc$meta$redistribution, "unchanged")); next }
+  assets_before <- names(ASSETS)
   st <- read_stage(id)
   st$store_trees <- st$trees
   st <- augment_grafted(st)
@@ -856,8 +921,12 @@ for (id in ids) {
                            in_download = sum(vapply(s$trees, function(t) !is.null(t$posterior) && t$posterior$in_download, TRUE)))
   }
   entries[[id]] <- meta
+  new_assets <- setdiff(names(ASSETS), assets_before)
+  outs <- c(file.path(OUT, "sets", paste0(id, ".json")), file.path(OUT, "download", paste0(id, ".zip")), file.path(RELEASE_DIR, new_assets)); outs <- outs[file.exists(outs)]
+  saveRDS(list(key = KEYS[[id]], meta = meta, assets = ASSETS[new_assets], files = setNames(as.numeric(file.size(outs)), outs)), cache_file(id))
   message(sprintf("%-70s %-10s %s", id, st$ds$redistribution, if (meta$open) "exported" else "metadata only"))
 }
+tick(sprintf("sets done (%d exported, %d unchanged)", length(TODO), length(CACHED)))
 for (id in RESOURCE_IDS)                 # reverse link of a tree resource: the sets that draw on it
   entries[[id]]$used_by <- arr(sort(names(entries)[vapply(entries, function(e) id %in% e$uses_trees, TRUE)], method = "radix"))
 entries <- unname(entries)
@@ -934,7 +1003,7 @@ if (dir.exists("metatree/out")) {
   for (f in grep("posterior.*\\.tre\\.gz$", mt_files, value = TRUE)) mt_moved[[f]] <- move_asset(file.path(OUT, "metatree", f), paste0("metatree-", gsub("/", "--", f)), "metatree")   # every posterior file, variants included
   mt_cl <- rd("metatree/out/clades.csv"); mt_dr <- rd("metatree/out/draws.csv"); mt_jn <- rd("metatree/out/join_nodes.csv")
   products[[1]] <- list(id = "metatree", title = "HYRAX metatree", path = "data/metatree/",
-    label = "assembled from published trees; joins secondary-dated; for cross-clade questions, not for divergence-time claims",
+    label = "composite chronogram of published clade trees with secondary-calibrated joins, intended for cross-clade comparisons rather than primary divergence-time claims",
     counts = list(tips = sum(as.integer(mt_cl$n_tips_in_metatree)), clades = nrow(mt_cl), join_nodes = nrow(mt_jn), draws = length(unique(mt_dr$draw))),
     licence_basis = "mixed, per clade, see clades.csv",
     files = lapply(mt_files, function(f) { p <- if (f %in% names(mt_moved)) file.path(RELEASE_DIR, paste0("metatree-", gsub("/", "--", f))) else file.path(OUT, "metatree", f)
@@ -1000,7 +1069,7 @@ if (dir.exists("metaweb/out")) {
     "licence text and basis of every stage: cite the stages, whose data you use, whenever you use these tables.", "",
     "The licence_basis of a link row is the basis of its stage in index.json:", "",
     sprintf("- licence (%s links of %d stages): the licence of the stage allows redistribution; the licence text is in sources.csv.", format(tot("licence"), big.mark = ","), nst("licence")), "",
-    sprintf("- facts_no_licence (%s links of %d stages): the source, or a component of it, states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution. Cite the original source. Rights-holders can request removal: https://github.com/gvdr/hyrax-data/issues", format(tot("facts_no_licence"), big.mark = ","), nst("facts_no_licence")), "",
+    sprintf("- facts_no_licence (%s links of %d stages): the source, or a component of it, states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution. Cite the original source. Rights-holders who wish to have a dataset removed can open an issue: https://github.com/gvdr/hyrax-data/issues", format(tot("facts_no_licence"), big.mark = ","), nst("facts_no_licence")), "",
     sprintf("- licence_nc (%s links of %d stages): the source allows non-commercial reuse with attribution. HYRAX is a non-commercial research project and redistributes these rows under the source's non-commercial terms (the licence text of each stage is in sources.csv).",
             format(tot("licence_nc"), big.mark = ","), nst("licence_nc")),
     "  The non-commercial terms pass through to anyone reusing these rows: do not use or redistribute them commercially. Filter on licence_basis to leave them out.", "",
@@ -1015,6 +1084,8 @@ if (file.exists("site/build/hero.R")) {
 } else message("note: site/build/hero.R not found, no hero.json")
 
 # ---- assets.json: the release assets (file, size, sha256, URL) ---------------------------------------------------------------------------
+tick("global files done")
+if (dir.exists(RELEASE_DIR)) unlink(file.path(RELEASE_DIR, setdiff(list.files(RELEASE_DIR, all.files = TRUE, no.. = TRUE), names(ASSETS))))   # assets of sets or files that are gone
 an <- sort(as.character(names(ASSETS)), method = "radix")   # assets.json is always written, with assets [] when nothing moved
 assets_json <- list(schema_version = 1L, version = RELEASE_VERSION, base_url = paste0(RELEASE_BASE, "/", RELEASE_VERSION, "/"), n = length(an),
   total_bytes = sum(file.size(file.path(RELEASE_DIR, an))),
@@ -1085,3 +1156,9 @@ fs <- file.size(file.path(OUT, files)); o <- order(-fs)
 message(sprintf("data/: %d files, %.1f MB total (metaweb/: %d files, %.1f MB; metatree/: %d files, %.1f MB)", length(files), sum(fs) / 1e6, length(mw_files), sum(file.size(file.path(OUT, "metaweb", mw_files))) / 1e6, length(mt_out), sum(file.size(file.path(OUT, "metatree", mt_out))) / 1e6))
 message(paste(sprintf("  %8.2f MB  %s", fs[head(o, 10)] / 1e6, files[head(o, 10)]), collapse = "\n"))
 stopifnot(max(fs) < 100e6, sum(fs) < 1e9)
+
+# ---- state: written last, so that a run that stops half way is not mistaken for a finished one (its sets are re-exported next time) ----
+state <- list(version = 1L, release_version = RELEASE_VERSION, code = CODE_HASH,
+              sets = lapply(setNames(ids, ids), function(id) if (id %in% STALE) old$sets[[id]] else c(list(key = KEYS[[id]]), INPUTS[[id]])))
+write_text(STATE_FILE, as.character(toJSON(state, auto_unbox = TRUE, pretty = TRUE)))
+tick(sprintf("export done; state %s", STATE_FILE))

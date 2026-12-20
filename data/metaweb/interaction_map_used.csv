@@ -30,7 +30,7 @@ herb_permafrost_faeces_polling2021,herbivory,herbivory,direct,774
 herb_strutzenberger_fiedler2021,larval_herbivory,herbivory,direct,8509
 herb_weevils_letsch2018,larval_herbivory,herbivory,direct,204
 herb_willerslev2014_megafauna,herbivory,herbivory,direct,108
-mammal_predation_multitime,predation,predation,direct,5908
+mammal_predation_multitime,predation,predation,direct,5906
 mammals_plants,plant_eating,herbivory,direct,8351
 mut_batbase_global,frugivory,frugivory_seed_dispersal,direct,1566
 mut_batbase_global,pollination,pollination,direct,1569
@@ -67,7 +67,7 @@ sym_am_fungi_plants_maarjam,mycorrhiza,mycorrhiza,direct,5546
 sym_ancient_oral_microbiome_fellowsyates2021,commensalism_oral,commensalism,direct,578
 sym_aphid_parasitoid_symbiont_ye2018,hyperparasitoidism,parasitism,direct,40
 sym_aphid_parasitoid_symbiont_ye2018_symbiont,co-occurrence,other,direct,27
-sym_batfly_bats,parasitism,parasitism,direct,1661
+sym_batfly_bats,parasitism,parasitism,direct,1654
 sym_chalcidoidea_ucd_hosts,parasitoidism,parasitism,direct,2083
 sym_coral_symbiodiniaceae,mutualism_symbiosis,mutualism_other,direct,1156
 sym_darwin_wasps_pimpliformes_spasojevic2021,parasitoidism,parasitism,direct,113
@@ -100,7 +100,7 @@ web_barents_planque2014,eats,predation,generic_trophic,2218
 web_cambrian_burgess_dunne2008,feeding,predation,generic_trophic,754
 web_cambrian_chengjiang_dunne2008,feeding,predation,generic_trophic,559
 web_cambrian_chengjiang_dunne2008_multitime,feeding,predation,generic_trophic,1313
-web_cenozoic_mammal_carnidiet_phylacine,predation,predation,direct,3544
+web_cenozoic_mammal_carnidiet_phylacine,predation,predation,direct,3543
 web_cheddar_classic_webs,eats,predation,generic_trophic,9091
 web_coastal_parasite_dunne2013,eats,predation,generic_trophic,16329
 web_coastal_parasite_dunne2013,parasitism,parasitism,direct,4307
@@ -117,7 +117,7 @@ web_nz_streams,eats,predation,generic_trophic,883
 web_pleist_megafauna_pires2015,predation,predation,direct,736
 web_pleist_predator_diets_observed,predation,predation,direct,19
 web_pyrenees_canada_caron2024,eats,predation,generic_trophic,2643
-web_raptor_osprey,eats,predation,generic_trophic,14018
+web_raptor_osprey,eats,predation,generic_trophic,13800
 web_sanak_dunne2016_intertidal,eats,predation,generic_trophic,1804
 web_sanak_dunne2016_nearshore,eats,predation,generic_trophic,6774
 web_spider_prey_wst,eats,predation,generic_trophic,1307

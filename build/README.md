@@ -6,7 +6,22 @@
 Rscript site/build/export.R
 ```
 
-It deletes and rewrites `site/data/`, touches nothing else, and is deterministic: no timestamps, C-locale sorting, fixed zip mtimes. Two runs give identical checksums (`find site/data -type f | sort | xargs sha256sum`). It needs R with `ape`, `jsonlite`, `data.table`, plus the `zip` and `unzip` commands. It reads `WHICH_TREE.template.md` from this folder for the `WHICH_TREE.md` of every zip.
+A full export (`--full`, or no export state yet) deletes and rewrites `site/data/` and the release folder (`hero.R` also writes its two files, see below). The export is deterministic: no timestamps, C-locale sorting, fixed zip mtimes. Two runs give identical checksums (`find site/data -type f | sort | xargs sha256sum`). It needs R with `ape`, `jsonlite`, `data.table`, plus the `zip` and `unzip` commands. It reads `WHICH_TREE.template.md` from this folder for the `WHICH_TREE.md` of every zip.
+
+## Incremental export and check
+
+`export.R` and `check.R` have an incremental mode, for after a few stages changed (their output is byte-identical to a full run):
+
+```
+Rscript site/build/export.R                      # re-export the sets whose inputs changed since the last export; all of them when there is no state
+Rscript site/build/export.R --only a,b           # re-export exactly these sets; every other set is kept as the last export left it
+Rscript site/build/export.R --full               # delete data/ and the release folder, export everything (the state is rewritten)
+Rscript site/build/check.R --only a,b            # per-set checks for these sets, all global checks; the report keeps the other sets' rows
+```
+
+`export.R` keeps `site/build/.export-state.json` (per set: a key, and the hashes it is made of: the stage folder (every file), the quality row of `quality.csv`, the review entry of `reviews.json`) and `site/build/.export-cache/<id>.rds` (the set's index entry, its release assets, and the files it wrote with their sizes); both are git-ignored. The key also holds a hash of the code of the per-set part of `export.R` (down to its catalogue section), `metaweb/interaction_map.csv`, `WHICH_TREE.template.md`, the R and package versions, the release version and the `tree_resource` ids. A set is exported again when its key changed, its cache is missing or one of its files is gone or has another size; the others are taken from the cache. The global files (`index.json`, `catalogue.json`, `hero.json`, `assets.json`, `metaweb/`, `metatree/` and their release assets) and every licence assertion are always redone, so an incremental export still takes about a minute (the metaweb and metatree checks and `hero.R`), whatever the number of changed sets; a set takes about 1 s. The state is written last: a run that stops half way is repeated for the sets it did not finish. With `--only`, a set outside the list whose inputs changed stays as it was and is named in the first line of the output; the next run without `--only` exports it. A new release version (the date) exports every set again.
+
+`check.R --only` runs the per-set section, the name reconciliation and the posterior-manifest check of each listed set; the index, catalogue, tree resource links, metaweb, metatree, release assets, hero and review checks run in full. Rows of the sets not listed come from the previous `check-report.csv`, so run a full `check.R` before a release.
 
 ## Licence rule
 

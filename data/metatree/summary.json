@@ -1,6 +1,6 @@
 {
   "title": "HYRAX metatree",
-  "label": "assembled from published trees; joins secondary-dated; for cross-clade questions, not for divergence-time claims",
+  "label": "composite chronogram of published clade trees with secondary-calibrated joins, intended for cross-clade comparisons rather than primary divergence-time claims",
   "built": "2026-12-19 13:21:35.423317",
   "seed": 20261219,
   "counts": {
@@ -1019,8 +1019,8 @@
     },
     {
       "file": "variants/README.md",
-      "bytes": 3191,
-      "md5": "4db6a233067a0e0501de909d06f06cb1"
+      "bytes": 3245,
+      "md5": "563825d9b0702c8d8cd9843157f05e69"
     },
     {
       "file": "variants/tact/grafted_tips.csv",

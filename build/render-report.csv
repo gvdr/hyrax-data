@@ -72,7 +72,7 @@ sym_darwin_wasps_pimpliformes_spasojevic2021,true,0,true,0,390,0,389.691,241,def
 sym_ecm_russula_looney2016,true,0,true,0,325,0,325.05,251,default variant published: canvas 1392x684 nonblank 12.8%
 sym_fungalroot_mycorrhizal_types,true,0,true,0,401,0,400.788,303,default variant published: canvas 1392x684 nonblank 32.1%
 sym_gmpd2_mammal_parasites,true,0,true,0,4290,0,4290,243,default variant published: canvas 1392x684 nonblank 6.7%
-sym_helminth_nhm_helminthr,true,0,true,0,797,0,797,632,"default variant published: axis from figure.js buildModel on the data-20261220 export (headless re-sweep) | variants ok: published 0.0-797.0, grafted 0.0-797.0"
+sym_helminth_nhm_helminthr,true,0,true,0,770,0,770,632,"re-swept on the data-20261221 export: page text gives the helminths root 770 Ma (fossil homonym tip removed, #27); axis drawn clipped at 600 by design"
 sym_lice_birds_mammals,true,0,true,0,190,0,189.95,322,default variant published: canvas 1392x684 nonblank 7.9%
 sym_lichen_lecanoromycetes_nelsen2020,true,0,true,0,249,0,248.619,259,default variant published: canvas 1392x684 nonblank 27.9%
 sym_malavi_avian_haemosporidia_clock1p2,true,0,true,0,96.5,0,96.464,285,default variant published: canvas 1392x684 nonblank 10.1%
