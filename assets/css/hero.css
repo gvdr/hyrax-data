@@ -35,11 +35,17 @@
   color: #fff;
 }
 .hero-frame {
-  margin-top: 16px;
+  margin-top: 14px;
   max-width: 40ch;
   color: var(--on-slate-2);
   font-size: 14px;
   line-height: 1.5;
+}
+.hero-links {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--on-slate-2);
 }
 .hero-side {
   grid-area: side;
@@ -138,7 +144,7 @@
 
 /* reading of the hovered clade */
 .hero-read {
-  min-height: 112px;
+  min-height: 68px;
   border-top: 1px solid var(--slate-line);
   padding-top: 12px;
 }
@@ -215,20 +221,23 @@
   min-height: 120px;
 }
 .hero-spot {
-  min-height: 84px;
+  min-height: 30px;
 }
 .hero-key {
-  min-height: 148px;
+  min-height: 112px;
 }
 .hero-cap {
-  min-height: 42px;
+  min-height: 22px;
+}
+.pending.overview-foot {
+  border-top: 1px solid var(--rule);
 }
 @media (max-width: 1100px) {
   .hero-types {
     min-height: 188px;
   }
   .hero-spot {
-    min-height: 103px;
+    min-height: 30px;
   }
 }
 @media (max-width: 700px) {

@@ -30,8 +30,8 @@ The collection supports research on how much present-day interaction networks an
 past interactions, using multi-time datasets to benchmark reconstructions against fossil and historical records.
 
 The site is organised around four main views (plus the Metaweb, Metatree, About, and Methods pages):
-1. An overview introducing the research question, a worked example (`birds_plants`), the deep-time ruler, the quality
-   plot, and the searchable sets table.
+1. A lean overview pairing the metaweb-on-metatree hero with the deep-time ruler, the quality plot, and the compact
+   sets table.
 2. The quality plot scoring each set on phylogeny robustness against interaction-sampling completeness, reflecting
    Benoit Perez-Lamarque's remark that the bottleneck is "robust, well-sampled phylogenies of 2 interacting clades".
 3. Individual set pages showing the aligned tree-and-matrix figure, time layers, evidence breakdown, tree provenance,

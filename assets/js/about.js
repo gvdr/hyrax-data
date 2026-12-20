@@ -22,11 +22,11 @@ export function renderAbout(root, app, query) {
   const qSec = h(
     'section',
     { class: 'prose-sec', id: 'about-question', 'aria-labelledby': 'h-question' },
-    h('h1', { id: 'h-question', class: 'lead' }, 'How much can present-day interaction networks and dated phylogenies tell us about past interactions?'),
-    h('p', null, 'HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of species-interaction datasets. Each set pairs recorded links with dated trees for the interacting clades, and many include historical, Holocene, Pleistocene, or deeper fossil layers.'),
+    h('h1', { id: 'h-question', class: 'lead' }, 'About HYRAX'),
+    h('p', null, 'HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of species-interaction datasets paired with dated phylogenies, built to explore how much present-day interaction networks and dated trees can tell us about past interactions. Many sets include historical, Holocene, Pleistocene, or deeper fossil layers.'),
     h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference, not established ancient interactions. '), 'Nothing on this site proves that a past interaction took place; the quality plot summarises how well supported and sampled each dataset is as input.'),
   );
-  sections.push(['question', 'The question', qSec]);
+  sections.push(['question', 'Overview', qSec]);
 
   section(
     'time',

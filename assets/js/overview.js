@@ -29,63 +29,39 @@ export function renderOverview(root, app) {
   const { sets } = app;
   const idx = app.index;
 
+  const heroLinks = h(
+    'p',
+    { class: 'hero-links' },
+    h('a', { href: '#/sets' }, 'Browse sets'),
+    ' · ',
+    h('a', { href: '#/metaweb' }, 'Metaweb'),
+    ' · ',
+    h('a', { href: '#/metatree' }, 'Metatree'),
+    app.byId.has('birds_plants') ? [' · ', h('a', { href: '#/set/birds_plants' }, 'Example: birds & plants')] : null,
+  );
   const hero = buildHero(
     app,
-    'How much can present-day interaction networks and dated trees say about past interactions?',
-    'HYRAX gathers interaction networks, dated phylogenies, and historical or fossil time layers as inputs for inference. None of these datasets establishes an ancient interaction on its own; the quality plot below summarises tree support and sampling completeness for each set.',
+    'Species interaction networks paired with dated phylogenies',
+    'Curated modern, historical, and fossil datasets with dated trees, assembled as inputs for phylogenetic inference.',
+    heroLinks,
   );
 
-  const example = buildExample(app, hero.ready); // the text now, the figure when the hero is on screen
-
-  // Below the example: slots of their final size (css: .lazy-*), filled once the hero is on screen and the slot is near the viewport.
+  // Below the hero: slots of their final size (css: .lazy-*), filled once the hero is on screen and the slot is near the viewport.
   const rulerSlot = h('div', { class: 'ruler lazy lazy-ruler' });
   const work = h('div', { class: 'work lazy lazy-work' });
 
-  const kinds = {};
-  for (const s of sets) kinds[s.kind] = (kinds[s.kind] || 0) + 1;
-  const multi = sets.filter((s) => s.layers.length > 1);
-  const deep = sets.filter((s) => s.oldest != null && s.oldest > 2.58);
-  const read = h(
-    'section',
-    { class: 'read' },
-    h(
-      'div',
-      { class: 'prose' },
-      h('h2', null, 'What is in the collection'),
-      h(
-        'p',
-        null,
-        `The collection holds ${idx.n_sets - (kinds.tree_resource || 0)} interaction datasets (${kinds.bipartite || 0} bipartite networks, ${kinds.foodweb || 0} food webs, and ${kinds.multitime || 0} multi-time datasets) alongside ${kinds.tree_resource || 0} standalone reference trees used to place taxa. Each interaction set pairs recorded links with dated phylogenies for the interacting clades; ${multi.length} span more than one time layer, and ${deep.length} extend earlier than the Quaternary.`,
-      ),
-      h(
-        'p',
-        null,
-        `Full datasets are published for ${idx.n_open === idx.n_sets ? `all ${idx.n_open}` : `${idx.n_open} of the ${idx.n_sets}`} sets: those released under open or non-commercial licences (with original terms preserved), and those published without an explicit licence, shared here as factual records with full source attribution.${idx.n_metadata_only ? ` The remaining ${idx.n_metadata_only} are restricted by their source and appear as metadata, counts, and quality scores with a link to the original publication.` : ''}`,
-      ),
-      h('p', null, h('a', { href: '#/sets' }, 'All sets'), ' · ', h('a', { href: '#/catalogue' }, 'Candidates not yet built'), ' · ', h('a', { href: '#/about' }, 'About HYRAX')),
-    ),
-  );
-
   const pend = pendingCounts(idx.pending);
-  const pendLine = pend ? h('p', { class: 'pending' }, pendingText(pend), '. ', h('a', { href: '#/catalogue?waiting=any' }, 'See them in the catalogue'), '.') : null;
-  // Help review: the unreviewed sets where a reviewer is most useful, and how far the review has got.
   const rc = idx.review_counts && typeof idx.review_counts === 'object' ? idx.review_counts : null;
   const nTotal = sets.length;
   const nReviewed = rc && Number.isFinite(Number(rc.reviewed)) ? Number(rc.reviewed) : sets.filter((x) => reviewOf(x).status === 'reviewed').length;
-  const todo = helpReview(sets, 6);
-  const helpLine = todo.length
-    ? h(
-        'p',
-        { class: 'pending help' },
-        h('b', null, 'Help review: '),
-        `${fmtInt(nReviewed)} of ${fmtInt(nTotal)} sets have a confirmed review. Good places to start: `,
-        todo.map((x, i) => [i ? ', ' : null, h('a', { href: '#/set/' + x.id }, x.id)]),
-        '. ',
-        h('a', { href: '#/sets?review=unreviewed' }, 'All unreviewed sets'),
-        '.',
-      )
-    : null;
-  root.replaceChildren(h('div', { class: 'page overview' }, hero.el, example ? example.el : null, pendLine, helpLine, rulerSlot, work, read));
+  const nUnreviewed = Math.max(0, nTotal - nReviewed);
+  const statusBits = [];
+  if (nUnreviewed > 0) statusBits.push([`${fmtInt(nUnreviewed)} of ${fmtInt(nTotal)} sets unreviewed (`, h('a', { href: '#/sets?review=unreviewed' }, 'help review'), ')']);
+  if (pend) statusBits.push([`${fmtInt(pend.total)} candidates awaiting data (`, h('a', { href: '#/catalogue?waiting=any' }, 'catalogue'), ')']);
+  statusBits.push([h('a', { href: '#/about' }, 'About & methods')]);
+  const statusLine = h('p', { class: 'pending overview-foot' }, statusBits.map((b, i) => [i ? ' · ' : null, b]));
+
+  root.replaceChildren(h('div', { class: 'page overview' }, hero.el, rulerSlot, work, statusLine));
 
   // ---- the parts below the hero, one task each ----
   let alive = true;
@@ -115,7 +91,6 @@ export function renderOverview(root, app) {
     alive = false;
     stops.forEach((f) => f());
     hero.destroy();
-    if (example) example.destroy();
     if (below) below.destroy();
   };
 }
