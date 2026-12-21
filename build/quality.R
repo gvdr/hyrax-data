@@ -113,7 +113,7 @@ MAX_SAMPLES <- 1000L
 MIN_COVERAGE <- 0.2                 # share of links that must carry an incidence for link completeness to be computed
 HASH_SEED <- 20261218L
 GENERIC_REFS <- c("globi", "fishbase", "sealifebase")   # database labels, not references (pacific_fish rule)
-STANDIN_RE <- "UPGMA|STAND-IN|Not an authors' dated tree|(?i:re-?scaled to Myr|scaled to Myr|made ultrametric)|extant[- ]only|MCC[- ]only|(?i:secondary calibration|secondary-dated|congruif|scaffold|taxon tree|taxonomy scaffold|not a phylogeny)"
+STANDIN_RE <- "UPGMA|STAND-IN|Not an authors' dated tree|(?i:re-?scaled to Myr|scaled to Myr|made ultrametric|re-?dated|dated with ape::chronos)|extant[- ]only|MCC[- ]only|(?i:secondary calibration|secondary-dated|congruif|scaffold|taxon tree|taxonomy scaffold|not a phylogeny)"
 UNSCORED_POST_RE <- paste("random resolution", "resolution uncertainty only", "differ only", "calibration uncertainty only",
                           "calibration-draw", "re-draw the fossil", "re-resolve its polytomies", "^single published",
                           "^single tree", "^3 samples = the three published", sep = "|")
@@ -243,6 +243,7 @@ score_stage <- function(id) {
   if ("match" %in% nm) flag <- flag | (!is.na(tx$match) & !tx$match %in% c("exact", "synonym", "spelling"))
   if ("stand_in" %in% nm) flag <- flag | tx$stand_in %in% "TRUE"
   if ("source_placement" %in% nm) flag <- flag | grepl("^avotrex", tx$source_placement)
+  if ("placement_source" %in% nm) flag <- flag | grepl("^avotrex", tx$placement_source, ignore.case = TRUE)   # AVOTREX species grafted by the builder (placement_source "avotrex 1.3.0 code ...")
   ## grafted / scaffold tips: a taxon on a grafted or scaffold tree and with no tip on a published tree is a surrogate
   grafted_tip <- rep(FALSE, nrow(tx)); derived <- character()
   if (!is.null(gr)) {

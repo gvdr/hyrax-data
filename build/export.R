@@ -122,6 +122,8 @@ rd <- function(f) {
   d
 }
 num <- function(x) suppressWarnings(as.numeric(x))
+# Free text of trees.csv as the archive shows it: a repository cache path (`cache/...`) is not in the download, so it is dropped.
+no_cache_path <- function(x) { x <- gsub(" ?\\(cache/[^ ,)]*\\)", "", x); x <- gsub("\\(cache/[^ ,)]*, ", "(", x); gsub("cache/[^ ,;)]*", "a repository file that is not in this archive", x) }
 na0 <- function(x) ifelse(is.na(x), 0L, as.integer(x))
 ord <- function(...) order(..., method = "radix")       # C-locale, stable
 jsonify <- function(x, ...) enc2utf8(as.character(toJSON(x, auto_unbox = TRUE, na = "null", null = "null",
@@ -364,7 +366,7 @@ compute_collapse <- function(st) {
   }
   ok <- vapply(res, function(r) is.na(r$reason), TRUE)
   audit <- data.frame(tree = tid, taxon = vapply(res, `[[`, "", "taxon"), genus = vapply(res, `[[`, "", "genus"),
-                      outcome = ifelse(ok, "collapsed", "fan"), reason = ifelse(ok, "monophyletic genus, anchor tips carry no taxon", vapply(res, function(r) r$reason, "")),
+                      outcome = ifelse(ok, "collapsed", "fan"), reason = ifelse(ok, "genus monophyletic in this set's pruned tree (a placement note judges the full source tree), anchor tips carry no taxon", vapply(res, function(r) r$reason, "")),
                       n_anchor_tips = vapply(res, function(r) length(r$G), 0L), anchor_tips = vapply(res, function(r) paste(r$G, collapse = ";"), ""),
                       stringsAsFactors = FALSE)
   audit <- audit[order(audit$tree, audit$taxon, method = "radix"), ]; rownames(audit) <- NULL
@@ -479,6 +481,9 @@ stand_in_trees <- function(st) {
   out <- list()
   rf <- file.path(st$dir, "README.md")   # README lines that call a tree a stand-in, rescaled or re-dated
   rdl <- if (file.exists(rf)) grep("(?i)stand-in|re-?scaled|re-?dated|made ultrametric", readLines(rf, warn = FALSE, encoding = "UTF-8"), value = TRUE, perl = TRUE) else character()
+  tx <- st$taxa; on <- !is.na(tx$tree_id) & !is.na(tx$tip)   # taxa whose tip is a stand-in for them (the rule of quality.R: a non-exact name match or stand_in TRUE)
+  sin <- on & ((if ("match" %in% names(tx)) !is.na(tx$match) & !tx$match %in% c("exact", "synonym", "spelling") else FALSE) | (if ("stand_in" %in% names(tx)) tx$stand_in %in% "TRUE" else FALSE))
+  nsi <- vapply(tr$tree_id, function(t) sum(sin & tx$tree_id %in% t), 0L); non <- vapply(tr$tree_id, function(t) sum(on & tx$tree_id %in% t), 0L)
   for (i in seq_len(nrow(tr))) {
     hit <- Filter(function(r) grepl(r[1], txt[i], perl = TRUE), STANDIN_REASONS)
     if (!is.null(gr) && tr$tree_id[i] %in% gr$tree_id) hit <- Filter(function(r) !grepl("scaffold", r[1]), hit)   # a grafted or scaffold tree states its method below
@@ -486,6 +491,7 @@ stand_in_trees <- function(st) {
     why <- vapply(hit, `[`, "", 2)
     if (!is.null(gr) && tr$tree_id[i] %in% gr$tree_id)
       why <- c(unname(GRAFT_REASONS[GRAFT_METHODS[GRAFT_METHODS %in% gr$method[gr$tree_id == tr$tree_id[i]]]]), why)
+    if (nsi[i] > 0) why <- c(why, sprintf("%d of %d taxa on this tree sit on the tip of a stand-in (a congener, related genus or genus representative: `match` in taxa.csv), not on a tip of their own", nsi[i], non[i]))
     if (!length(why) && length(rdl) && readme_says_standin(tr$tree_id[i], rdl)) why <- "stand-in, rescaled or re-dated tree according to the stage README, not the authors' published phylogeny"
     if (length(why)) out[[length(out) + 1]] <- list(tree_id = tr$tree_id[i], clade = tr$clade[i], reason = paste(why, collapse = "; "))
   }
@@ -627,10 +633,10 @@ tree_entry <- function(st, i) {
     # every posterior is a release asset `<set>--<variant>--<tree>.posterior.tre.gz` (it is in no zip); in_download = it can be downloaded
     aname <- paste0(st$id, "--", variant_of(st)[[tr$tree_id]], "--", tr$tree_id, ".posterior.tre.gz")
     aurl <- stage_asset(if (!is.na(tr$src_posterior)) tr$src_posterior else file.path(st$dir, tr$posterior), aname, "posterior", st$id)
-    post <- list(n_samples = as.integer(tr$n_samples), source = tr$posterior_source, file = tr$posterior,
+    post <- list(n_samples = as.integer(tr$n_samples), source = no_cache_path(tr$posterior_source), file = tr$posterior,
                  bytes = bytes, in_download = TRUE, host = "release", url = aurl, sha256 = ASSETS[[aname]]$sha256)
   }
-  list(id = tr$tree_id, clade = tr$clade, source = tr$source, choice = tr$choice, newick = nw, tips = arr(tips),
+  list(id = tr$tree_id, clade = tr$clade, source = no_cache_path(tr$source), choice = no_cache_path(tr$choice), newick = nw, tips = arr(tips),
        n_tips = length(tips), root_age_ma = num(tr$root_age_ma), ultrametric = identical(toupper(tr$ultrametric), "TRUE"),
        posterior = post)
 }
@@ -746,7 +752,7 @@ tips_table <- function(st, tr) {
 }
 
 # WHICH_TREE.md of a zip, from site/build/WHICH_TREE.template.md. Template lines starting `@<variant> ` (or `@derived `: a grafted or
-# scaffold tree is present) are kept only when that variant is in the set; `@standin` (a published or collapsed tree is a stand-in),
+# scaffold tree is present; `@derivedpub` / `@derivednopub`: and a published variant is / is not present) are kept only when that variant is in the set; `@standin` (a published or collapsed tree is a stand-in),
 # `@bgraft` (builder-made grafts on the published tree) and `@nograft` (no grafted or scaffold variant) are kept when true;
 # {{id}} {{title}} {{ids:<variant>}} {{frac:<variant>}} {{pubwhat}} {{standin}} {{bgnote}} are substituted; the line {{validation}} becomes the validation medians of every grafted or scaffold tree.
 which_tree_md <- function(st, meta, trees) {
@@ -761,8 +767,9 @@ which_tree_md <- function(st, meta, trees) {
   rdm <- file.path(st$dir, "README.md")
   cg <- !is.null(st$grafted) && any(st$grafted$method == "clade_tree_graft")
   extras <- setdiff(have, "published")
+  anyunpl <- any((is.na(st$taxa$tree_id) | is.na(st$taxa$tip)) & (is.na(st$taxa$placement) | st$taxa$placement == "unplaced"))   # a taxon with neither tip nor node placement
   tipsmissing <- any(is.na(st$taxa$tree_id) | is.na(st$taxa$tip))   # a taxon without a tip on a published tree: placed by node or not at all
-  tags <- c(have, if (derived) "derived" else "nograft", if (length(si)) "standin", if (bgp) "bgraft", if (cg) "cladegraft",
+  tags <- c(have, if (derived) "derived" else "nograft", if (derived && "published" %in% have) "derivedpub", if (derived && !"published" %in% have) "derivednopub", if (length(si)) "standin", if (bgp) "bgraft", if (cg) "cladegraft",
             if (file.exists(rdm) && any(grepl("monophyl", readLines(rdm, warn = FALSE, encoding = "UTF-8"), ignore.case = TRUE)) &&
                 (derived || file.exists(file.path(st$dir, "graft_monophyly.csv")))) "monophyly",
             if (tipsmissing) "tipsmissing",
@@ -772,7 +779,9 @@ which_tree_md <- function(st, meta, trees) {
                else "The published trees are kept intact; this set has no other variant, and the site opens on `default_variant` from `index.json`."
   pubsrc <- paste(unlist(st$store_trees[st$store_trees$tree_id %in% names(vr)[vr == "published"], c("source", "choice")]), collapse = " ")
   pubwhat <- if (length(si)) "the tree(s) of the set; the stand-in trees listed below were built or adapted for this archive and are not the source's published phylogeny"
+             else if (nzchar(pubsrc) && grepl("(?i)grafted (on|onto)|time-scaled|timePaleoPhy", pubsrc, perl = TRUE)) "the tree(s) of the set, assembled or time-scaled for this archive from the sources named in `trees.csv` (clade trees grafted on a backbone, or ages assigned here), not a tree as one source published it. The graft fraction below counts taxa whose tip the builder added; joining clade trees on a backbone adds no taxon"
              else if (nzchar(pubsrc) && grepl("(?i)composite|assembled|assembly|supertree|compiled", pubsrc, perl = TRUE)) "the tree(s) of the set, composite trees assembled from the sources named in `trees.csv`, not a single published phylogeny"
+             else if (bgp) "the source's tree(s) with some tips added by the builder when it made the tree (counted in the graft fraction and described below); the topology of the added tips is not the source's"
              else "the tree(s) as the source published them"
   publabel <- if (tipsmissing) "Published (backbone only)" else "Published tree(s)"
   pubcaveat <- if (tipsmissing) "The headline for every analysis. Caveat: Brownian rate sigma^2 is biased low when close relatives are dropped (ratio 0.48 to 0.67 at 60% of the tips missing, genus anchors)" else "The headline for every analysis: every taxon of the set has a tip"
@@ -810,7 +819,7 @@ which_tree_md <- function(st, meta, trees) {
     m <- regmatches(ln, regexec("^@([a-z]+) (.*)$", ln, perl = TRUE))[[1]]
     if (length(m)) { if (!m[2] %in% tags) next; ln <- m[3] }
     if (identical(ln, "{{validation}}")) { out <- c(out, val); next }
-    ln <- gsub("{{pubwhat}}", pubwhat, ln, fixed = TRUE); ln <- gsub("{{nograftend}}", if (tipsmissing) ", and a taxon without a tip is not placed by this archive." else ".", ln, fixed = TRUE); ln <- gsub("{{publabel}}", publabel, ln, fixed = TRUE); ln <- gsub("{{pubcaveat}}", pubcaveat, ln, fixed = TRUE); ln <- gsub("{{pubnot}}", pubnot, ln, fixed = TRUE); ln <- gsub("{{notipnote}}", if (tipsmissing) " A taxon without a tip on them is not placed by this archive; where it has a node placement (genus, family, stem, mrca) it is drawn at that node, position within the node unknown." else "", ln, fixed = TRUE); ln <- gsub("{{standin}}", standin, ln, fixed = TRUE); ln <- gsub("{{bgnote}}", bgnote, ln, fixed = TRUE); ln <- gsub("{{extranote}}", extranote, ln, fixed = TRUE); ln <- gsub("{{graftsamples}}", graftsamples, ln, fixed = TRUE); ln <- gsub("{{orcollapsed}}", if ("collapsed" %in% have) " or their collapsed view" else "", ln, fixed = TRUE)
+    ln <- gsub("{{pubwhat}}", pubwhat, ln, fixed = TRUE); ln <- gsub("{{nograftend}}", if (!tipsmissing) "." else if (anyunpl) ", and a taxon without a tip or a node placement is not placed by this archive." else ", and a taxon without a tip is drawn at its node placement (genus, family, stem or mrca), position within the node unknown.", ln, fixed = TRUE); ln <- gsub("{{publabel}}", publabel, ln, fixed = TRUE); ln <- gsub("{{pubcaveat}}", pubcaveat, ln, fixed = TRUE); ln <- gsub("{{pubnot}}", pubnot, ln, fixed = TRUE); ln <- gsub("{{notipnote}}", if (tipsmissing) " A taxon without a tip on them has no position of its own; where it has a node placement (genus, family, stem, mrca) it is drawn at that node, position within the node unknown, and otherwise it is not placed by this archive." else "", ln, fixed = TRUE); ln <- gsub("{{standin}}", standin, ln, fixed = TRUE); ln <- gsub("{{bgnote}}", bgnote, ln, fixed = TRUE); ln <- gsub("{{extranote}}", extranote, ln, fixed = TRUE); ln <- gsub("{{graftsamples}}", graftsamples, ln, fixed = TRUE); ln <- gsub("{{orcollapsed}}", if ("collapsed" %in% have) " or their collapsed view" else "", ln, fixed = TRUE)
     ln <- gsub("{{id}}", st$id, ln, fixed = TRUE); ln <- gsub("{{title}}", st$ds$title, ln, fixed = TRUE)
     cs <- meta$collapse_summary
     ln <- gsub("{{collapse}}", sprintf("%d genera collapsed to one tip (%d anchor tips replaced), %d genera left as fans%s", cs$genera_collapsed, cs$anchor_tips_removed, cs$genera_fan,
@@ -851,6 +860,7 @@ zip_set <- function(st, meta, trees) {
   purl <- setNames(vapply(trees, function(t) if (is.null(t$posterior)) NA_character_ else t$posterior$url, ""), vapply(trees, `[[`, "", "id"))
   tz$posterior <- ifelse(is.na(tz$posterior), NA_character_, unname(purl[tz$tree_id]))                 # the release URL of the posterior
   tz$variant <- unname(vr[tz$tree_id])
+  for (col in c("source", "choice", "posterior_source")) tz[[col]] <- no_cache_path(tz[[col]])
   tj <- match(tz$tree_id, vapply(trees, `[[`, "", "id")); wt <- which(!is.na(tj))      # root age and ultrametric flag as the set file has them (calendar root, D6)
   tz$root_age_ma <- as.character(tz$root_age_ma); tz$ultrametric <- as.character(tz$ultrametric)
   tz$root_age_ma[wt] <- vapply(trees[tj[wt]], function(t) if (is.na(t$root_age_ma)) NA_character_ else format(t$root_age_ma, digits = 15), "")

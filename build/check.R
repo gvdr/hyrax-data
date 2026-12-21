@@ -623,6 +623,11 @@ for (s in psets) {
   # the export's README rule (export.R readme_says_standin): the backticked tree id followed in the same clause by a stand-in word
   rdl <- { rf <- file.path("store/staged", id, "README.md"); if (file.exists(rf)) readLines(rf, warn = FALSE, encoding = "UTF-8") else character() }
   hit <- hit | vapply(tr, function(x) { i <- as.character(x$id); any(grepl(paste0("`", gsub("([.|()\\^{}+$*?\\[\\]\\\\])", "\\\\\\1", i), "`[^.;]{0,80}(?i:stand-in|re-?scaled|re-?dated|made ultrametric)"), rdl, perl = TRUE)) }, NA)
+  # the export's taxa rule (export.R stand_in_trees): a tree with a taxon on the tip of a stand-in (non-exact `match`, or stand_in TRUE)
+  tx_ <- tryCatch(read.csv(file.path("store/staged", id, "taxa.csv"), colClasses = "character", na.strings = "", check.names = FALSE), error = function(e) NULL)
+  si_tr <- if (is.null(tx_)) character() else unique(tx_$tree_id[!is.na(tx_$tree_id) & !is.na(tx_$tip) &
+             ((if ("match" %in% names(tx_)) !is.na(tx_$match) & !tx_$match %in% c("exact", "synonym", "spelling") else FALSE) | (if ("stand_in" %in% names(tx_)) tx_$stand_in %in% "TRUE" else FALSE))])
+  hit <- hit | vapply(tr, function(x) as.character(x$id) %in% si_tr, NA)
   want <- vapply(tr, function(x) as.character(x$id), "")[hit | role %in% c("grafted", "scaffold")]   # grafted and scaffold trees are always flagged
   have <- vapply(s$stand_in, function(x) as.character(x$tree_id), "")
   if (length(setdiff(want, have))) f <- c(f, paste("stand-in text but not flagged:", paste(setdiff(want, have), collapse = ",")))
@@ -660,12 +665,13 @@ for (s in psets) {
     si_ <- have[vdir[match(have, tid_all)] %in% c("published", "collapsed")]
     bgp <- any(vapply(Filter(function(x) x$variant %in% c("published", "collapsed"), s$tree_variants), function(x) any(unlist(x$graft_fraction_by_side) > 0, na.rm = TRUE), TRUE))
     chk <- function(cond, txt, what) if (cond != grepl(txt, wtt, fixed = TRUE)) f <<- c(f, sprintf("WHICH_TREE.md %s '%s'", if (cond) "lacks" else "has", what))
-    chk(length(deriv) > 0, "Always run a grafted analysis next to the published-tree analysis", "grafted-analysis advice")
+    chk(length(deriv) > 0 && "published" %in% vdir, "Always run a grafted analysis next to the published-tree analysis", "grafted-analysis advice")
+    chk(length(deriv) > 0 && !"published" %in% vdir, "This set has no published tree: report which", "no-published-tree advice")
     chk(length(deriv) == 0, if (!length(tr)) "This dataset has no tree" else "This set has no grafted or taxon-tree variant", "no-graft statement")   # a treeless set states it has no tree at all
     chk(length(deriv) > 0, "Validation of the grafted and scaffold trees", "validation section")
     chk(length(si_) > 0, "Stand-in trees in this set", "stand-in note")
     pubw <- length(si_) == 0 && "published" %in% vdir
-    if (pubw != (grepl("as the source published them", wtt, fixed = TRUE) || grepl("composite trees assembled from the sources named in `trees.csv`", wtt, fixed = TRUE))) f <- c(f, sprintf("WHICH_TREE.md %s 'published-as-source wording'", if (pubw) "lacks" else "has"))
+    if (pubw != any(vapply(c("as the source published them", "composite trees assembled from the sources named in `trees.csv`", "assembled or time-scaled for this archive", "with some tips added by the builder when it made the tree"), grepl, NA, x = wtt, fixed = TRUE))) f <- c(f, sprintf("WHICH_TREE.md %s 'published-as-source wording'", if (pubw) "lacks" else "has"))
     chk(bgp, "grafted or attached by the builder", "builder-graft note")
     verdict(id, "which_tree_text", f)
     f <- character()

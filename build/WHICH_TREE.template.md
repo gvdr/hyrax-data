@@ -33,7 +33,7 @@ Measured by the same-mask simulation (`reconstruction/graft-analysis/README.md`,
 @grafted 
 @scaffold **Taxon tree graft fraction:** {{frac:scaffold}}; the limits of the grafted-tree results do not apply to a taxon tree, which is group-level only.
 
-@derived Always run a grafted analysis next to the published-tree analysis and report both.
+@derivedpub Always run a grafted analysis next to the published-tree analysis and report both.
 @nograft This set has no grafted or taxon-tree variant: analyses use the published tree(s){{orcollapsed}} only{{nograftend}}
 
 @derived ## Validation of the grafted and scaffold trees
@@ -44,4 +44,5 @@ Measured by the same-mask simulation (`reconstruction/graft-analysis/README.md`,
 @derived Also in this archive: `grafted.csv` (one row per grafted or scaffold tip), `graft_review.csv` (names that were not matched exactly and were not grafted automatically).
 @monophyly The monophyly audit of the grafted genera is in the stage README.
 @derived 
-@derived Report grafted or taxon-tree results alongside the published-tree analysis; treat any pattern appearing only on the grafted tree as an imputation artefact unless verified independently.
+@derivedpub Report grafted or taxon-tree results alongside the published-tree analysis; treat any pattern appearing only on the grafted tree as an imputation artefact unless verified independently.
+@derivednopub This set has no published tree: report which taxon or grafted tree the analysis used, and treat any pattern that may come from the classification rather than from the data as an artefact of the tree unless verified independently.

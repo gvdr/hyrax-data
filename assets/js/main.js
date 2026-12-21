@@ -1,5 +1,5 @@
-import { loadAssets } from './assets.js?v=e79280d677';
-import { h, $, $$, fmtInt, fetchJSON } from './util.js?v=e79280d677';
+import { loadAssets } from './assets.js?v=c8b3af21fe';
+import { h, $, $$, fmtInt, fetchJSON } from './util.js?v=c8b3af21fe';
 
 const view = $('#view');
 const app = { index: null, sets: [], byId: new Map(), catalogue: null, navigate };
@@ -62,34 +62,34 @@ async function route() {
   try {
     if (name === 'overview') {
       document.title = 'HYRAX: interaction sets with dated trees';
-      const { renderOverview } = await import('./overview.js?v=e79280d677');
+      const { renderOverview } = await import('./overview.js?v=c8b3af21fe');
       if (token !== routeToken) return;
       result = renderOverview(view, app);
     } else if (name === 'sets') {
       document.title = 'Sets · HYRAX';
-      const { renderSets } = await import('./sets.js?v=e79280d677');
+      const { renderSets } = await import('./sets.js?v=c8b3af21fe');
       if (token !== routeToken) return;
       result = renderSets(view, app, query);
     } else if (name === 'set') {
-      const { renderSet } = await import('./setpage.js?v=e79280d677');
+      const { renderSet } = await import('./setpage.js?v=c8b3af21fe');
       if (token !== routeToken) return;
       result = renderSet(view, app, seg.slice(1).join('/'));
     } else if (name === 'catalogue') {
-      const { renderCatalogue } = await import('./catalogue.js?v=e79280d677');
+      const { renderCatalogue } = await import('./catalogue.js?v=c8b3af21fe');
       if (token !== routeToken) return;
       document.title = 'Catalogue · HYRAX';
       result = await renderCatalogue(view, app, query);
     } else if (name === 'metatree') {
-      const { renderMetatree } = await import('./metatree.js?v=e79280d677');
+      const { renderMetatree } = await import('./metatree.js?v=c8b3af21fe');
       if (token !== routeToken) return;
       document.title = 'Metatree · HYRAX';
       result = await renderMetatree(view, app);
     } else if (name === 'metaweb') {
-      const { renderMetaweb } = await import('./metaweb.js?v=e79280d677');
+      const { renderMetaweb } = await import('./metaweb.js?v=c8b3af21fe');
       if (token !== routeToken) return;
       result = renderMetaweb(view, app, query);
     } else if (name === 'about') {
-      const { renderAbout } = await import('./about.js?v=e79280d677');
+      const { renderAbout } = await import('./about.js?v=c8b3af21fe');
       if (token !== routeToken) return;
       document.title = 'About · HYRAX';
       result = renderAbout(view, app, query);
