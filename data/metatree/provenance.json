@@ -1,9 +1,9 @@
 {
-  "built": "2026-12-19 13:21:35.423317",
+  "built": "2026-12-21 10:35:13",
   "seed": 20261219,
   "draws": 100,
   "parts": 4,
-  "tips": 128884,
+  "tips": 128883,
   "clades": ["aves", "amphibia", "squamata", "testudines", "crocodylia", "mammals", "actinopterygii", "spermatophyta", "hexapoda", "papilionoidea", "anthophila", "psocodea", "araneae", "bacteria", "trilobita", "dinosauria", "cetacea", "foraminifera"],
   "backbone": {
     "otl_synthesis": "opentree16.1",
@@ -32,7 +32,7 @@
     "ttol": "Hedges et al. 2015 TTOL, Open Tree study ot_409 tree2 (cache/ttol_ot409)"
   },
   "gbif": "GBIF Backbone d7dddbf4-2cf0-4f39-9b2a-bb099caae36c, pubDate 2023-08-28 (metaweb/lib_names.R, cache/metatree/gbif)",
-  "software": "R 4.6.2; ape 5.8.1; data.table 1.18.6.1; phangorn 2.12.1; phytools 2.5.2",
+  "software": "hyrax build-metatree 0.1.0 (Rust engine; R-compatible Mersenne-Twister for the draws)",
   "join_error_model": {
     "k_near": 40,
     "gap_myr": 0.5,
@@ -166,5 +166,25 @@
       "version": "stage foss_tree_trilobites_paterson2019",
       "licence": "CC0-1.0 (Dryad v7q827k)"
     }
-  ]
+  ],
+  "model_collections": {
+    "aves": ["vertlife-birds-ericson-jetz2012/1f215b58e219.post-c8dcb537"],
+    "amphibia": ["vertlife-amphibians-jetzpyron2018/637e85c875ae.post-58948d99"],
+    "squamata": ["vertlife-squamates-tonini2016/98c072bad415.post-31bc4402"],
+    "testudines": ["vertlife-turtles-crocs-moura2024/42c6ac1b385b.post-070d59d6"],
+    "crocodylia": ["vertlife-turtles-crocs-moura2024/42c6ac1b385b.post-070d59d6"],
+    "mammals": ["phylacine-1.2.1-mammals/c62f07c3a5a6.post-7e186942"],
+    "actinopterygii": ["fishtree-rabosky2018-actinopt/ee68a7d61082"],
+    "spermatophyta": ["gbotb-smithbrown2018-extended/b72217ce9e9e"],
+    "hexapoda": ["rainford2014-hexapod-families/a7eb099f8f97"],
+    "papilionoidea": ["kawahara2023-papilionoidea-s24/01a84de98115"],
+    "anthophila": ["beetree-henriquezpiskulich2024/cb47c7477449.post-5750f521"],
+    "psocodea": ["demoya2021-psocodea-mcmctree-run1/694b34480132", "demoya2021-psocodea-mcmctree-run2/0e2370edec8f"],
+    "araneae": ["fernandez2018-spiders/0d8b04dd88d3"],
+    "bacteria": ["gtdb-r232-bacteria/b5f74e05e4cd.post-1f7951b1"],
+    "trilobita": ["paterson2019-trilo-epoch-root522/96b8828d45d1", "paterson2019-trilo-epoch-rootfree/f1641875e156", "paterson2019-trilo-ucln/64ff1115b0a9", "paterson2019-trilo-strict/fb1f081d9f18", "paterson2019-trilo-bdss/437e7cc8032a", "paterson2019-trilo-sabd/d3434c7cb994"],
+    "dinosauria": ["benson2014-dinosauria-composite1/2640d1ad87be.post-bdc64313", "benson2014-dinosauria-composite2/593de22e582d.post-e1fc1cbd"],
+    "cetacea": ["lloyd2021-cetacea-safe/085b659cee43.post-33477720"],
+    "foraminifera": ["aze2011-forams-morphospecies/a19af0d4dcf3"]
+  }
 }
