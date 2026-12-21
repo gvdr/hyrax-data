@@ -30,7 +30,15 @@ if [ -d "$HOME/chromelibs/usr/lib/x86_64-linux-gnu" ]; then
 fi
 
 step "1. metaweb check"
-run Rscript metaweb/check.R
+if [ -n "${HYRAX_FROZEN_METAWEB:-}" ]; then
+  echo "metaweb frozen as of $HYRAX_FROZEN_METAWEB: verified by export.R against metaweb/FROZEN-$HYRAX_FROZEN_METAWEB.sha256, not checked against the current stages"
+else
+  run Rscript metaweb/check.R
+fi
+
+step "1b. graft rollout table (methods/graft-rollout.csv from store/staged, copied to site/methods/)"
+run Rscript methods/graft-rollout.R
+run cp methods/graft-rollout.csv methods/graft-rollout-notes.csv site/methods/
 
 step "2. quality (site/build/quality.csv)"
 run Rscript site/build/quality.R

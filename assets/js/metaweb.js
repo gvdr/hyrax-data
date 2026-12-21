@@ -2,10 +2,10 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=7c7b36fa55';
-import { h, fmtInt, fetchJSON } from './util.js?v=7c7b36fa55';
-import { fmtAge, ageWords } from './ics.js?v=7c7b36fa55';
-import { assetFor, hostedNote } from './assets.js?v=7c7b36fa55';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=e79280d677';
+import { h, fmtInt, fetchJSON } from './util.js?v=e79280d677';
+import { fmtAge, ageWords } from './ics.js?v=e79280d677';
+import { assetFor, hostedNote } from './assets.js?v=e79280d677';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -113,6 +113,7 @@ export function renderMetaweb(root, app, query) {
     'article',
     { class: 'page metaweb' },
     h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All recorded links across HYRAX in a single table, linking taxa across datasets on exact or synonym GBIF matches. Search for a taxon to inspect its recorded partners, or query the tables directly with SQL.')),
+    app?.index?.frozen_products?.metaweb ? h('div', { class: 'banner', role: 'note' }, h('p', null, h('strong', null, `Frozen as of ${app.index.frozen_products.metaweb.as_of}. `), app.index.frozen_products.metaweb.note)) : null,
     h(
       'div',
       { class: 'banner mw-banner' },

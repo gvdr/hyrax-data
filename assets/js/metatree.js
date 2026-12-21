@@ -1,8 +1,8 @@
 // The Metatree page: one dated tree of the clade chronograms of the store, with the evidence for how far to trust it.
 // Static: everything comes from data/metatree/summary.json (and links to the files beside it). No query engine.
 
-import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=7c7b36fa55';
-import { assetFor } from './assets.js?v=7c7b36fa55';
+import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=e79280d677';
+import { assetFor } from './assets.js?v=e79280d677';
 
 const DATA = 'data/metatree/';
 const SECONDARY = 'secondary calibration';
@@ -388,6 +388,7 @@ export async function renderMetatree(root, app) {
     'article',
     { class: 'page metatree' },
     h('header', { class: 'page-head' }, h('h1', null, 'Metatree'), h('p', null, 'A composite chronogram combining the published clade trees behind HYRAX, keeping each clade intact and dating the deeper joins between clades by secondary calibration.')),
+    app?.index?.frozen_products?.metatree ? h('div', { class: 'banner', role: 'note' }, h('p', null, h('strong', null, `Frozen as of ${app.index.frozen_products.metatree.as_of}. `), app.index.frozen_products.metatree.note)) : null,
     h(
       'div',
       { class: 'banner mt-banner' },

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "repo": "gvdr/hyrax-data",
-  "n_issues": 132,
+  "n_issues": 138,
   "counts": {
     "unreviewed": 0,
     "under_review": 79,
-    "reviewed": 45,
-    "needs_changes": 2
+    "reviewed": 47,
+    "needs_changes": 0
   },
   "sets": {
     "birds_plants": {
@@ -21,7 +21,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/1",
           "links_checked": 0,
@@ -966,7 +966,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/13",
           "links_checked": 4,
@@ -1554,7 +1554,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/22",
           "links_checked": 0,
@@ -2184,7 +2184,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/37",
           "links_checked": 0,
@@ -2205,7 +2205,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/38",
           "links_checked": 0,
@@ -2289,7 +2289,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/39",
           "links_checked": 0,
@@ -2310,7 +2310,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/40",
           "links_checked": 10,
@@ -2551,7 +2551,7 @@
       ]
     },
     "web_sanak_dunne2016_nearshore": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -2562,7 +2562,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/48",
           "links_checked": 0,
@@ -2635,7 +2635,7 @@
       ]
     },
     "web_trophish_freshwater_fish": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -2646,7 +2646,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-19",
           "url": "https://github.com/gvdr/hyrax-data/issues/50",
           "links_checked": 6,
@@ -2734,6 +2734,84 @@
       "state": "open",
       "date": "2026-12-20",
       "url": "https://github.com/gvdr/hyrax-data/issues/101"
+    },
+    {
+      "number": 133,
+      "product": "Metaweb (assembled product)",
+      "reviewer": "Antigravity (AI-assisted audit)",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": null,
+      "claimed_verdict": "changes",
+      "confirmed": false,
+      "state": "open",
+      "date": "2026-12-20",
+      "url": "https://github.com/gvdr/hyrax-data/issues/133"
+    },
+    {
+      "number": 134,
+      "product": "Metatree (assembled product)",
+      "reviewer": "Antigravity (AI-assisted audit)",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": null,
+      "claimed_verdict": "changes",
+      "confirmed": false,
+      "state": "open",
+      "date": "2026-12-20",
+      "url": "https://github.com/gvdr/hyrax-data/issues/134"
+    },
+    {
+      "number": 135,
+      "product": "Same-mask experiment (samemask-README.md, samemask-summary.csv)",
+      "reviewer": "Antigravity (AI-assisted audit)",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": null,
+      "claimed_verdict": "changes",
+      "confirmed": false,
+      "state": "open",
+      "date": "2026-12-20",
+      "url": "https://github.com/gvdr/hyrax-data/issues/135"
+    },
+    {
+      "number": 136,
+      "product": "Grafting review (grafting-review.md)",
+      "reviewer": "Antigravity (AI-assisted audit)",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": null,
+      "claimed_verdict": "changes",
+      "confirmed": false,
+      "state": "open",
+      "date": "2026-12-20",
+      "url": "https://github.com/gvdr/hyrax-data/issues/136"
+    },
+    {
+      "number": 137,
+      "product": "Rollout table (graft-rollout.csv)",
+      "reviewer": "Antigravity (AI-assisted audit)",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": null,
+      "claimed_verdict": "changes",
+      "confirmed": false,
+      "state": "open",
+      "date": "2026-12-20",
+      "url": "https://github.com/gvdr/hyrax-data/issues/137"
+    },
+    {
+      "number": 138,
+      "product": "Taxon trees (assembled product)",
+      "reviewer": "Antigravity (AI-assisted audit)",
+      "orcid": null,
+      "github": "gvdr",
+      "verdict": null,
+      "claimed_verdict": "changes",
+      "confirmed": false,
+      "state": "open",
+      "date": "2026-12-20",
+      "url": "https://github.com/gvdr/hyrax-data/issues/138"
     }
   ],
   "unmatched": []

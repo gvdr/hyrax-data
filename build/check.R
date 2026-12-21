@@ -13,6 +13,7 @@
 # grafted or scaffold tree, >= 100 samples on grafted trees, and the zip's extra files and variant folders.
 
 suppressMessages({ library(ape); library(jsonlite) })
+source("R/stage.R")     # placement_node_age()
 
 ARGS <- commandArgs(TRUE); ONLY <- NULL
 if ("--only" %in% ARGS) { ONLY <- unique(unlist(strsplit(ARGS[-seq_len(match("--only", ARGS))], "[, ]+"))); ONLY <- ONLY[nzchar(ONLY)]
@@ -23,7 +24,7 @@ DATA <- "site/data"
 OUT <- "site/build/check-report.csv"
 WARN_PCT <- 0.005; FAIL_PCT <- 0.05       # calendar error, relative to max(age_ma, AGE_FLOOR)
 AGE_FLOOR <- 0.1                          # Ma: also the line between extant-like and fossil taxa
-STAND_IN_RE <- c("UPGMA", "STAND-IN|built here", "tips are FAMILIES", "rescaled to Myr|Not an authors' dated tree", "Del Risco",
+STAND_IN_RE <- c("UPGMA", "STAND-IN|built here", "tips are FAMILIES", "(?i)re-?scaled to Myr|scaled to Myr|made ultrametric|Not an authors' dated tree", "Del Risco",
                  "extant[- ]only|MCC[- ]only", "re-dated|dated with ape::chronos", "read from the drawing|vector PDF", "secondary calibrations",
                  "(?i)scaffold|taxon tree|taxonomy scaffold|not a phylogeny")  # export.R STANDIN_REASONS
 NO_LICENCE_RE <- "(?i)\\bno (data |open )?licen[cs]e|licen[cs]e (is )?(not stated|unknown)|not stated|\\bunknown\\b|without a (stated )?licen|all rights reserved"   # export.R NO_LICENCE_RE: a component states no licence
@@ -121,7 +122,7 @@ for (s in psets) {
       f <- c(f, "LICENCE.txt of a non-commercial set asserts an open licence for the whole set")
   }
   vv <- vapply(s$tree_variants, function(v) as.character(v$variant), "")
-  if (!identical(as.character(s$default_variant), if ("collapsed" %in% vv) "collapsed" else "published"))
+  if (!identical(as.character(s$default_variant), if ("collapsed" %in% vv) "collapsed" else if (length(vv)) vv[1] else "published"))
     f <- c(f, paste("default_variant", paste(s$default_variant, collapse = ""), "disagrees with tree_variants"))
   verdict(id, "structure_files", f)
 
@@ -275,6 +276,48 @@ for (s in psets) {
   verdict(id, "time_fossil_on_ultrametric", foss_ultra)
   verdict(id, "time_taxon_older_than_root", toold)
   verdict(id, "time_unanchored_tree", character(), if (length(noanchor)) paste("no taxon on a tip, here or through a shared tip label, to anchor the calendar shift:", paste(noanchor, collapse = ", ")) else character())
+
+  # ---- invariants (store/SCHEMA.md "Invariants"): root age vs oldest dated tip, placement anchors, anchors without taxa, no zero frequencies ----
+  f <- character()
+  for (t in seq_len(nTr)) { P <- PT[[t]]; if (is.null(P)) next
+    la <- unname(labelAge[P$labels]); la <- la[!is.na(la)]
+    if (length(la) && max(la) > P$rt + WARN_PCT * max(P$rt, AGE_FLOOR) + 1e-9) f <- c(f, sprintf("tree %s: root_age_ma %.6g is younger than its oldest dated tip (%.6g Ma)", P$tid, P$rt, max(la))) }
+  # a node-placed dated taxon is no older than its placement node (mrca/crown: the MRCA; stem: the node above it), on the first tree that holds every term
+  npl <- which(ttip < 0 & !is.na(age) & grepl("^(stem|crown|mrca):", as.character(T$placement)))
+  if (length(npl) && isTRUE(s$open) && file.exists(fzip)) {
+    clz0 <- zip_text(fzip, file.path(id, "clades.csv")); cl0 <- if (length(clz0)) tryCatch(read.csv(text = clz0, colClasses = "character", na.strings = ""), error = function(e) NULL) else NULL
+    tt <- lapply(tr, function(x) tryCatch(read.tree(text = x$newick), error = function(e) NULL)); older <- character()
+    for (i in npl) for (k in seq_len(nTr)) { if (is.null(tt[[k]]) || is.null(PT[[k]])) next
+      b <- placement_node_age(tt[[k]], PT[[k]]$rt, as.character(T$placement[i]), as.character(tr[[k]]$id), cl0); if (is.na(b)) next
+      # 0.01 Myr absolute tolerance: node ages a hair below 0 when tips are not exactly coeval
+      if (age[i] > b + max(WARN_PCT * max(b, AGE_FLOOR), 0.01)) older <- c(older, sprintf("%s %.4g Ma older than %s (node %.4g Ma, tree %s)", T$taxon[i], age[i], T$placement[i], b, tr[[k]]$id))
+      break }
+    if (length(older)) f <- c(f, sprintf("%d node-placed taxa are older than their placement node (e.g. %s)", length(older), older[1])) }
+  verdict(id, "time_root_older_than_tips", f)
+  f <- character()
+  if (isTRUE(s$open) && file.exists(fzip)) {
+    clz <- zip_text(fzip, file.path(id, "clades.csv")); cn_ <- if (length(clz)) tryCatch(read.csv(text = clz, colClasses = "character")$clade, error = function(e) character()) else character()
+    tipsOf <- lapply(tr, function(x) as.character(x$tips)); lab_all <- unique(unlist(tipsOf)); gen_all <- unique(sub("_.*$", "", lab_all[regexpr("_", lab_all, fixed = TRUE) > 1])); low <- tolower(lab_all)
+    term_ok <- function(x) { if (x %in% c(lab_all, cn_, gen_all)) return(TRUE)
+      code <- tolower(sub("^[A-Za-z]{1,3}_", "", x)); nchar(code) >= 4 && code != tolower(x) && sum(startsWith(low, code)) == 1L }
+    pl <- as.character(T$placement); pl <- unique(pl[grepl("^(stem|crown|mrca):", pl)])
+    tm_ <- unique(unlist(strsplit(sub("^[a-z]+:", "", pl), ",", fixed = TRUE)))
+    bad <- tm_[!vapply(tm_, term_ok, TRUE)]
+    if (length(bad)) f <- c(f, sprintf("%d stem:/mrca:/crown: anchors are neither a tip nor a clade (e.g. %s)", length(bad), bad[1]))
+    az <- zip_text(fzip, file.path(id, "anchors.csv"))
+    if (length(az)) { an <- tryCatch(read.csv(text = az, colClasses = "character"), error = function(e) NULL)
+      if (!is.null(an) && all(c("tree_id", "tip") %in% names(an))) {
+        on <- which(ttree >= 0 & ttip >= 0); tk <- paste(vapply(tr, function(x) as.character(x$id), "")[ttree[on] + 1], vapply(on, function(i) tipsOf[[ttree[i] + 1]][ttip[i] + 1], ""))
+        hit <- on[tk %in% paste(an$tree_id, an$tip)]
+        if (length(hit)) f <- c(f, sprintf("%d anchor tips of anchors.csv carry a taxon (e.g. %s)", length(hit), T$taxon[hit[1]])) } }
+    lz <- zip_text(fzip, file.path(id, "links.csv"))
+    if (length(lz) > 1) { lk <- tryCatch(read.csv(text = lz, colClasses = "character", na.strings = "", comment.char = ""), error = function(e) NULL)
+      if (!is.null(lk)) { w0 <- suppressWarnings(as.numeric(lk$weight)); n0 <- suppressWarnings(as.numeric(lk$n_records))
+        # n_records decides when present (a weight can be a count of something else, e.g. hosts with traces); weight only where n_records is absent
+        z <- if (length(n0)) ifelse(is.na(n0), w0 == 0, n0 == 0) else w0 == 0
+        if (any(z, na.rm = TRUE)) f <- c(f, sprintf("%d link rows have frequency (n_records, or weight where n_records is absent) 0", sum(z, na.rm = TRUE))) } }
+  }
+  verdict(id, "placement_anchors_freq", f)
 
   # ---- time axis the figure draws (figure.js finishAxis, aMaxOf, aMinOf; axis never clipped, as in the render sweep) ---
   axis_of <- function(ts) { ts <- ts[!is.na(rootcal[ts])]; if (!length(ts)) return(NULL)
@@ -577,6 +620,9 @@ for (s in psets) {
     txt <- paste(nz(x$source) %||% "", nz(x$choice) %||% "", nz(x$posterior$source) %||% "")
     any(vapply(STAND_IN_RE, grepl, NA, x = txt, perl = TRUE))
   }, NA)
+  # the export's README rule (export.R readme_says_standin): the backticked tree id followed in the same clause by a stand-in word
+  rdl <- { rf <- file.path("store/staged", id, "README.md"); if (file.exists(rf)) readLines(rf, warn = FALSE, encoding = "UTF-8") else character() }
+  hit <- hit | vapply(tr, function(x) { i <- as.character(x$id); any(grepl(paste0("`", gsub("([.|()\\^{}+$*?\\[\\]\\\\])", "\\\\\\1", i), "`[^.;]{0,80}(?i:stand-in|re-?scaled|re-?dated|made ultrametric)"), rdl, perl = TRUE)) }, NA)
   want <- vapply(tr, function(x) as.character(x$id), "")[hit | role %in% c("grafted", "scaffold")]   # grafted and scaffold trees are always flagged
   have <- vapply(s$stand_in, function(x) as.character(x$tree_id), "")
   if (length(setdiff(want, have))) f <- c(f, paste("stand-in text but not flagged:", paste(setdiff(want, have), collapse = ",")))
@@ -615,10 +661,11 @@ for (s in psets) {
     bgp <- any(vapply(Filter(function(x) x$variant %in% c("published", "collapsed"), s$tree_variants), function(x) any(unlist(x$graft_fraction_by_side) > 0, na.rm = TRUE), TRUE))
     chk <- function(cond, txt, what) if (cond != grepl(txt, wtt, fixed = TRUE)) f <<- c(f, sprintf("WHICH_TREE.md %s '%s'", if (cond) "lacks" else "has", what))
     chk(length(deriv) > 0, "Always run a grafted analysis next to the published-tree analysis", "grafted-analysis advice")
-    chk(length(deriv) == 0, "This set has no grafted or taxon-tree variant", "no-graft statement")
+    chk(length(deriv) == 0, if (!length(tr)) "This dataset has no tree" else "This set has no grafted or taxon-tree variant", "no-graft statement")   # a treeless set states it has no tree at all
     chk(length(deriv) > 0, "Validation of the grafted and scaffold trees", "validation section")
     chk(length(si_) > 0, "Stand-in trees in this set", "stand-in note")
-    chk(length(si_) == 0 && "published" %in% vdir, "as the source published them", "published-as-source wording")
+    pubw <- length(si_) == 0 && "published" %in% vdir
+    if (pubw != (grepl("as the source published them", wtt, fixed = TRUE) || grepl("composite trees assembled from the sources named in `trees.csv`", wtt, fixed = TRUE))) f <- c(f, sprintf("WHICH_TREE.md %s 'published-as-source wording'", if (pubw) "lacks" else "has"))
     chk(bgp, "grafted or attached by the builder", "builder-graft note")
     verdict(id, "which_tree_text", f)
     f <- character()
@@ -749,16 +796,21 @@ if (!dir.exists(MW)) { add("(metaweb)", "metaweb_tables", "warn", "no data/metaw
     q <- function(sql) read.csv(text = system2("duckdb", c("-no-agent", "-csv", "-c", shQuote(sql)), stdout = TRUE), stringsAsFactors = FALSE)
     src <- read.csv(file.path(MW, "sources.csv"), stringsAsFactors = FALSE, colClasses = "character")
     ix <- setNames(lapply(sets, function(s) s), vapply(sets, function(s) as.character(s$id), ""))
-    if (!setequal(src$stage_id, names(ix))) f <- c(f, sprintf("sources and index differ in sets: %s", paste(head(c(setdiff(src$stage_id, names(ix)), setdiff(names(ix), src$stage_id)), 4), collapse = ", ")))
+    # A metaweb frozen at an earlier release (index.json frozen_products, verified byte for byte by export.R against its manifest) is not
+    # expected to match this release's sets: comparisons with index.json become warnings; its internal consistency still fails hard.
+    fz <- idx$frozen_products$metaweb$as_of; frozen <- !is.null(fz) && nzchar(fz)
+    f_ix <- character()   # findings that compare the metaweb with this release's index
+    if (!setequal(src$stage_id, names(ix))) f_ix <- c(f_ix, sprintf("sources and index differ in sets: %s", paste(head(c(setdiff(src$stage_id, names(ix)), setdiff(names(ix), src$stage_id)), 4), collapse = ", ")))
     ib <- vapply(src$stage_id, function(i) if (is.null(ix[[i]])) NA_character_ else as.character(ix[[i]]$basis), "")
-    if (any(src$basis != ib, na.rm = TRUE)) f <- c(f, sprintf("sources.basis differs from index.json basis for %s", paste(head(src$stage_id[which(src$basis != ib)], 4), collapse = ", ")))
+    if (any(src$basis != ib, na.rm = TRUE)) f_ix <- c(f_ix, sprintf("sources.basis differs from index.json basis for %s", paste(head(src$stage_id[which(src$basis != ib)], 4), collapse = ", ")))
     lk <- q(sprintf("select stage_id, count(*) n, min(licence_basis) lb_min, max(licence_basis) lb_max from '%s' group by 1", file.path(MW, "links.parquet")))
     ic <- vapply(names(ix), function(i) as.numeric(ix[[i]]$counts$links), 0)
-    if (length(setdiff(lk$stage_id, names(ix)))) f <- c(f, sprintf("link rows name stages that are not in index.json: %s", paste(head(setdiff(lk$stage_id, names(ix)), 4), collapse = ", ")))
-    if (sum(lk$n) != sum(ic)) f <- c(f, sprintf("metaweb links %s differ from the sum of the stage link counts in index.json %s", sum(lk$n), sum(ic)))
+    if (length(setdiff(lk$stage_id, names(ix)))) f_ix <- c(f_ix, sprintf("link rows name stages that are not in index.json: %s", paste(head(setdiff(lk$stage_id, names(ix)), 4), collapse = ", ")))
+    if (sum(lk$n) != sum(ic)) f_ix <- c(f_ix, sprintf("metaweb links %s differ from the sum of the stage link counts in index.json %s", sum(lk$n), sum(ic)))
     have <- setNames(lk$n, lk$stage_id); have <- have[match(names(ix), names(have))]; have[is.na(have)] <- 0
-    if (any(have != ic)) { b <- names(ix)[which(have != ic)]; f <- c(f, sprintf("metaweb links per stage differ from counts.links: %s", paste(head(sprintf("%s (%s vs %s)", b, have[b], ic[b]), 4), collapse = "; "))) }
-    if (any(as.numeric(src$n_links) != ic[src$stage_id], na.rm = TRUE)) f <- c(f, "sources.n_links differs from index counts.links")
+    if (any(have != ic)) { b <- names(ix)[which(have != ic)]; f_ix <- c(f_ix, sprintf("metaweb links per stage differ from counts.links: %s", paste(head(sprintf("%s (%s vs %s)", b, have[b], ic[b]), 4), collapse = "; "))) }
+    if (any(as.numeric(src$n_links) != ic[src$stage_id], na.rm = TRUE)) f_ix <- c(f_ix, "sources.n_links differs from index counts.links")
+    if (frozen) w <- c(w, if (length(f_ix)) paste0("frozen as of ", fz, " (expected drift from this release's sets): ", paste(f_ix, collapse = " | "))) else f <- c(f, f_ix)
     cj <- fromJSON(file.path(MW, "counts.json"), simplifyVector = FALSE)
     if (sum(as.numeric(src$n_links)) != as.numeric(cj$links) || sum(lk$n) != as.numeric(cj$links)) f <- c(f, sprintf("links total: sources %s, parquet %s, counts.json %s", sum(as.numeric(src$n_links)), sum(lk$n), cj$links))
     bad <- lk[lk$lb_min != lk$lb_max | lk$lb_min != ib[lk$stage_id], ]

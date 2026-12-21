@@ -113,7 +113,7 @@ MAX_SAMPLES <- 1000L
 MIN_COVERAGE <- 0.2                 # share of links that must carry an incidence for link completeness to be computed
 HASH_SEED <- 20261218L
 GENERIC_REFS <- c("globi", "fishbase", "sealifebase")   # database labels, not references (pacific_fish rule)
-STANDIN_RE <- "UPGMA|STAND-IN|Not an authors' dated tree|rescaled to Myr|extant[- ]only|MCC[- ]only|(?i:secondary calibration|secondary-dated|congruif|scaffold|taxon tree|taxonomy scaffold|not a phylogeny)"
+STANDIN_RE <- "UPGMA|STAND-IN|Not an authors' dated tree|(?i:re-?scaled to Myr|scaled to Myr|made ultrametric)|extant[- ]only|MCC[- ]only|(?i:secondary calibration|secondary-dated|congruif|scaffold|taxon tree|taxonomy scaffold|not a phylogeny)"
 UNSCORED_POST_RE <- paste("random resolution", "resolution uncertainty only", "differ only", "calibration uncertainty only",
                           "calibration-draw", "re-draw the fossil", "re-resolve its polytomies", "^single published",
                           "^single tree", "^3 samples = the three published", sep = "|")
@@ -425,7 +425,7 @@ score_stage <- function(id) {
   if (any(tclass == "derived")) notes <- c(notes, sprintf("tree(s) %s have samples that only randomise one published tree: not scored.", paste(names(tclass)[tclass == "derived"], collapse = ", ")))
   if (!is.na(res$n_sources) && res$n_sources <= 3 && !is.na(res$link_completeness))
     notes <- c(notes, sprintf("only %d listed reference(s) behind the links: link completeness is close to saturated or to zero by construction, read it with care.", res$n_sources))
-  if (grepl("^elefant_", id)) notes <- c(notes, "ELEFANT input trees of undocumented construction and no posterior in the store: phylo not scored (viz/quality.R scored them approximately against BirdTree/PHYLACINE posteriors that are outside the store).")
+  if (grepl("^elefant_", id)) notes <- c(notes, "ELEFANT input trees of undocumented construction and no posterior in the store: phylo not scored.")
   res$notes <- paste(notes, collapse = " ")
   res$weak_basis <- if (length(weak_txt)) paste(weak_txt, collapse = " | ") else NA_character_
   res
