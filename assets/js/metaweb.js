@@ -2,10 +2,10 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=0cbbc61537';
-import { h, fmtInt, fetchJSON } from './util.js?v=0cbbc61537';
-import { fmtAge, ageWords } from './ics.js?v=0cbbc61537';
-import { assetFor, hostedNote } from './assets.js?v=0cbbc61537';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=97d3bcccb3';
+import { h, fmtInt, fetchJSON } from './util.js?v=97d3bcccb3';
+import { fmtAge, ageWords } from './ics.js?v=97d3bcccb3';
+import { assetFor, hostedNote } from './assets.js?v=97d3bcccb3';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -204,16 +204,10 @@ export function renderMetaweb(root, app, query) {
       bar.style.width = 60 + (++done / names.length) * 40 + '%';
       if (cancelled) return;
     }
-    await setLicenceView(true);
+    await conn.query('CREATE OR REPLACE VIEW links AS SELECT * FROM links_all');
     status.remove();
     body.hidden = false;
     await buildUi(counts);
-  }
-
-  let excludeNc = true;
-  async function setLicenceView(ex) {
-    excludeNc = ex;
-    await conn.query(`CREATE OR REPLACE VIEW links AS SELECT * FROM links_all${ex ? " WHERE licence_basis <> 'licence_nc'" : ''}`);
   }
 
   async function buildUi(counts) {
@@ -231,17 +225,10 @@ export function renderMetaweb(root, app, query) {
       'Predation includes generic trophic links that the sources do not split (type_basis = generic_trophic).',
     );
 
-    // ---- licence toggle ----
-    const ncBox = h('input', { type: 'checkbox', checked: true });
-    const ncNote = h('span', { class: 'sub' });
-    const ncNoteText = () => (excludeNc ? `Excluding ${fmtInt(lc.nc)} links from ${fmtInt(lc.nc_sets)} CC BY-NC ${lc.nc_sets === 1 ? 'set' : 'sets'} in the searches and queries below.` : 'Non-commercial (CC BY-NC) links are included; do not reuse results commercially.');
-    ncNote.textContent = ncNoteText();
-    ncBox.addEventListener('change', async () => {
-      await setLicenceView(ncBox.checked);
-      ncNote.textContent = ncNoteText();
-      if (focal) await showPartners();
-    });
-    const licBar = h('div', { class: 'mw-lic' }, h('label', { class: 'chk' }, ncBox, 'Exclude non-commercial (licence_nc) links'), ncNote);
+    // ---- licence note: every link is included (HYRAX is non-commercial research); non-commercial source terms pass through to reusers ----
+    const licBar = lc.nc > 0
+      ? h('div', { class: 'mw-lic' }, h('span', { class: 'sub' }, `${fmtInt(lc.nc)} links from ${fmtInt(lc.nc_sets)} ${lc.nc_sets === 1 ? 'set come' : 'sets come'} under non-commercial terms (CC BY-NC, licence_basis = licence_nc); those terms pass through to any reuse. Filter licence_basis <> 'licence_nc' to leave them out.`))
+      : null;
 
     // ---- taxon search ----
     const input = h('input', { type: 'search', class: 'find', placeholder: 'Search a taxon by accepted or original name', 'aria-label': 'Search a taxon', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'mw-hits' });
@@ -367,7 +354,7 @@ export function renderMetaweb(root, app, query) {
       const all = partnerRows.slice(0, 5000);
       const capped = partnerRows.length > 5000;
       if (!all.length) {
-        partnersEl.replaceChildren(h('h3', null, 'Partners across sets'), h('p', null, 'No link is recorded for this taxon' + (excludeNc ? ' (outside the non-commercial sets)' : '') + '.'));
+        partnersEl.replaceChildren(h('h3', null, 'Partners across sets'), h('p', null, 'No link is recorded for this taxon.'));
         return;
       }
       const opt = (v, w) => h('option', { value: v }, w);
