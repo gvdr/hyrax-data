@@ -5,8 +5,8 @@
   "counts": {
     "unreviewed": 0,
     "under_review": 0,
-    "reviewed": 119,
-    "needs_changes": 7
+    "reviewed": 126,
+    "needs_changes": 0
   },
   "sets": {
     "birds_plants": {
@@ -147,7 +147,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/57",
           "links_checked": 0,
@@ -189,7 +189,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/59",
           "links_checked": 0,
@@ -283,7 +283,7 @@
       ]
     },
     "foss_tree_dinosauria_benson2014": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -294,7 +294,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/64",
           "links_checked": 0,
@@ -315,7 +315,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/65",
           "links_checked": 0,
@@ -378,7 +378,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/68",
           "links_checked": 0,
@@ -399,7 +399,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/69",
           "links_checked": 0,
@@ -525,7 +525,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/106",
           "links_checked": 0,
@@ -609,7 +609,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/72",
           "links_checked": 2,
@@ -630,7 +630,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/73",
           "links_checked": 8,
@@ -651,7 +651,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/74",
           "links_checked": 10,
@@ -693,7 +693,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/76",
           "links_checked": 10,
@@ -714,7 +714,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/77",
           "links_checked": 9,
@@ -724,7 +724,7 @@
       ]
     },
     "herb_agromyzidae_2023": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -735,7 +735,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/78",
           "links_checked": 7,
@@ -987,7 +987,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/111",
           "links_checked": 0,
@@ -1029,7 +1029,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/112",
           "links_checked": 10,
@@ -1113,7 +1113,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/114",
           "links_checked": 0,
@@ -1291,7 +1291,7 @@
       ]
     },
     "mut_poll_hummingbirds_sonne2020": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -1302,7 +1302,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/117",
           "links_checked": 0,
@@ -1512,7 +1512,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/123",
           "links_checked": 0,
@@ -1522,7 +1522,7 @@
       ]
     },
     "sym_am_fungi_plants_maarjam": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -1533,7 +1533,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/124",
           "links_checked": 10,
@@ -1596,7 +1596,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/88",
           "links_checked": 0,
@@ -1701,7 +1701,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/89",
           "links_checked": 0,
@@ -1722,7 +1722,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/126",
           "links_checked": 0,
@@ -1858,7 +1858,7 @@
       ]
     },
     "sym_nz_plant_herbivore_parasitoid_peralta2015_herbivore_parasitoid": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -1869,7 +1869,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/91",
           "links_checked": 0,
@@ -2058,7 +2058,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/94",
           "links_checked": 10,
@@ -2079,7 +2079,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/128",
           "links_checked": 0,
@@ -2142,7 +2142,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/129",
           "links_checked": 9,
@@ -2236,7 +2236,7 @@
       ]
     },
     "web_cheddar_classic_webs": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -2247,7 +2247,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/95",
           "links_checked": 0,
@@ -2257,7 +2257,7 @@
       ]
     },
     "web_coastal_parasite_dunne2013": {
-      "status": "needs_changes",
+      "status": "reviewed",
       "open_data_errors": 0,
       "reviews": [
         {
@@ -2268,7 +2268,7 @@
           "verdict": "changes",
           "claimed_verdict": "changes",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/96",
           "links_checked": 0,
@@ -2436,7 +2436,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/99",
           "links_checked": 0,
@@ -2625,7 +2625,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/100",
           "links_checked": 10,
@@ -2809,7 +2809,7 @@
       "verdict": "changes",
       "claimed_verdict": "changes",
       "confirmed": true,
-      "state": "open",
+      "state": "closed",
       "date": "2026-12-20",
       "url": "https://github.com/gvdr/hyrax-data/issues/138"
     }
