@@ -2,10 +2,10 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=3ea6e57508';
-import { h, fmtInt, fetchJSON } from './util.js?v=3ea6e57508';
-import { fmtAge, ageWords } from './ics.js?v=3ea6e57508';
-import { assetFor, hostedNote } from './assets.js?v=3ea6e57508';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=343e63443f';
+import { h, fmtInt, fetchJSON } from './util.js?v=343e63443f';
+import { fmtAge, ageWords } from './ics.js?v=343e63443f';
+import { assetFor, hostedNote } from './assets.js?v=343e63443f';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -213,11 +213,13 @@ export function renderMetaweb(root, app, query) {
   async function buildUi(counts) {
     const q1 = async (sql) => (await run(sql)).rows[0] || {};
     const tc = await q1("SELECT count(*) AS n, count(*) FILTER (WHERE merged) AS merged, count(*) FILTER (WHERE NOT merged) AS local FROM taxa");
-    const lc = await q1("SELECT count(*) AS n, count(*) FILTER (WHERE licence_basis = 'licence_nc') AS nc, count(DISTINCT stage_id) FILTER (WHERE licence_basis = 'licence_nc') AS nc_sets FROM links_all");
-    const sc = await q1('SELECT count(*) AS n FROM sources');
+    // the model-predicted GloBI links sit in a pseudo-source flagged `inferred`: counted apart, never as a set
+    const lc = await q1("SELECT count(*) FILTER (WHERE NOT coalesce(inferred, false)) AS n, count(*) FILTER (WHERE coalesce(inferred, false)) AS inf, count(*) FILTER (WHERE licence_basis = 'licence_nc') AS nc, count(DISTINCT stage_id) FILTER (WHERE licence_basis = 'licence_nc') AS nc_sets FROM links_all");
+    const sc = await q1('SELECT count(*) FILTER (WHERE NOT coalesce(inferred, false)) AS n FROM sources');
     const bb = [counts.backbone_version, counts.backbone_dataset_key].filter(Boolean);
     factsEl.replaceChildren(
-      `${fmtInt(tc.n)} taxa, ${fmtInt(lc.n)} links, ${fmtInt(sc.n)} sets. `,
+      `${fmtInt(tc.n)} taxa, ${fmtInt(lc.n)} links from ${fmtInt(sc.n)} sets`,
+      lc.inf > 0 ? `, plus ${fmtInt(lc.inf)} model-predicted GloBI links (evidence inferred_model, flagged inferred; part of no set). ` : '. ',
       `${fmtInt(tc.merged)} taxa are merged across sets via exact or synonym matches to accepted GBIF IDs, while ${fmtInt(tc.local)} remain local to their original set. Fuzzy and higher-rank names are never merged and are listed in `,
       h('a', { href: DATA + 'review.csv' }, 'review.csv'),
       '. ',
