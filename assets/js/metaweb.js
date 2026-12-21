@@ -2,10 +2,10 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=97d3bcccb3';
-import { h, fmtInt, fetchJSON } from './util.js?v=97d3bcccb3';
-import { fmtAge, ageWords } from './ics.js?v=97d3bcccb3';
-import { assetFor, hostedNote } from './assets.js?v=97d3bcccb3';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=2465866eef';
+import { h, fmtInt, fetchJSON } from './util.js?v=2465866eef';
+import { fmtAge, ageWords } from './ics.js?v=2465866eef';
+import { assetFor, hostedNote } from './assets.js?v=2465866eef';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -521,7 +521,7 @@ export function renderMetaweb(root, app, query) {
     body.replaceChildren(
       licBar,
       h('section', { class: 'block', 'aria-labelledby': 'mw-s' }, h('h2', { id: 'mw-s' }, 'Find a taxon'), h('div', { class: 'mw-search' }, input, hits), card, partnersEl),
-      h('section', { class: 'block', 'aria-labelledby': 'mw-q' }, h('h2', { id: 'mw-q' }, 'Queries'), h('p', { class: 'prose' }, 'The tables are taxa, links, sources and stage_taxa. Pick a query, edit the SQL and run it again (Ctrl+Enter). The links table follows the licence toggle above.'), h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Canned queries' }, cannedBtns), sqlNote, sqlBox, h('p', null, runBtn), sqlOut),
+      h('section', { class: 'block', 'aria-labelledby': 'mw-q' }, h('h2', { id: 'mw-q' }, 'Queries'), h('p', { class: 'prose' }, 'The tables are taxa, links, sources and stage_taxa. Pick a query, edit the SQL and run it again (Ctrl+Enter). Queries run in your browser on a downloaded copy of the tables, so nothing you run can change the published data.'), h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Canned queries' }, cannedBtns), sqlNote, sqlBox, h('p', null, runBtn), sqlOut),
       h(
         'section',
         { class: 'block', 'aria-labelledby': 'mw-r' },
