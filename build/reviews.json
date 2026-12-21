@@ -1428,7 +1428,7 @@
           "verdict": "minor",
           "claimed_verdict": "minor",
           "confirmed": true,
-          "state": "open",
+          "state": "closed",
           "date": "2026-12-20",
           "url": "https://github.com/gvdr/hyrax-data/issues/119",
           "links_checked": 7,

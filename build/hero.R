@@ -28,7 +28,8 @@ local({
   tips <- zcat("metatree/out/tips.csv.gz", select = c("tip", "clade", "age_ma", "family", "accepted_id"), colClasses = "character")
   tips[, age_ma := as.numeric(age_ma)]
   tx <- fread("metaweb/out/taxa.csv", select = c("mid", "family", "genus"), colClasses = "character", na.strings = "")
-  lk <- zcat("metaweb/out/links.csv.gz", select = c("a", "b", "interaction", "age_ma"), colClasses = list(character = c("a", "b", "interaction"), numeric = "age_ma"))
+  lk <- zcat("metaweb/out/links.csv.gz", select = c("a", "b", "interaction", "age_ma", "inferred"), colClasses = list(character = c("a", "b", "interaction"), numeric = "age_ma"))
+  lk <- lk[!(inferred %in% c(TRUE, "true", "TRUE"))][, inferred := NULL]   # model-predicted links are not part of counts.json links
   cl <- fread("metatree/out/clades.csv", select = c("clade", "label", "nested_in", "n_tips_in_metatree"), na.strings = "", colClasses = list(character = c("clade", "label", "nested_in")))
   mw_links <- fromJSON("metaweb/out/counts.json")$links
   stopifnot(nrow(lk) == mw_links, nrow(tips) == sum(cl$n_tips_in_metatree))

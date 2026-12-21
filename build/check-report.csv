@@ -6,7 +6,7 @@
 "(index)","reviews","pass",""
 "(index)","tree_resource_links","pass",""
 "(metatree)","metatree_product","pass",""
-"(metaweb)","metaweb_tables","warn","frozen as of data-20261221b (expected drift from this release's sets): metaweb links 1089834 differ from the sum of the stage link counts in index.json 1085685 | metaweb links per stage differ from counts.links: globi_birds_eat_birds (15254 vs 15105); globi_mammals_plants_eats (15861 vs 15859); globi_squamates_eat_squamates (13698 vs 13588); globi_tetrapods_foodweb (99418 vs 98397) | sources.n_links differs from index counts.links"
+"(metaweb)","metaweb_tables","pass",""
 "birds_plants","coverage","pass","all: 100% on a tip, 0% at nodes, 0% unplaced (n=2475) | a: 100% on a tip, 0% at nodes, 0% unplaced (n=2174) | b: 100% on a tip, 0% at nodes, 0% unplaced (n=301)"
 "birds_plants","evidence_vocab","pass",""
 "birds_plants","flags_stand_in","pass",""

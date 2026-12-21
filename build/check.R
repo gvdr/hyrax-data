@@ -621,10 +621,10 @@ for (s in psets) {
     any(vapply(STAND_IN_RE, grepl, NA, x = txt, perl = TRUE))
   }, NA)
   # the export's README rule (export.R readme_says_standin): the backticked tree id followed in the same clause by a stand-in word
-  rdl <- { rf <- file.path("store/staged", id, "README.md"); if (file.exists(rf)) readLines(rf, warn = FALSE, encoding = "UTF-8") else character() }
+  rdl <- { rf <- file.path(Sys.getenv("HYRAX_STAGED", "model/views"), id, "README.md"); if (file.exists(rf)) readLines(rf, warn = FALSE, encoding = "UTF-8") else character() }
   hit <- hit | vapply(tr, function(x) { i <- as.character(x$id); any(grepl(paste0("`", gsub("([.|()\\^{}+$*?\\[\\]\\\\])", "\\\\\\1", i), "`[^.;]{0,80}(?i:stand-in|re-?scaled|re-?dated|made ultrametric)"), rdl, perl = TRUE)) }, NA)
   # the export's taxa rule (export.R stand_in_trees): a tree with a taxon on the tip of a stand-in (non-exact `match`, or stand_in TRUE)
-  tx_ <- tryCatch(read.csv(file.path("store/staged", id, "taxa.csv"), colClasses = "character", na.strings = "", check.names = FALSE), error = function(e) NULL)
+  tx_ <- tryCatch(read.csv(file.path(Sys.getenv("HYRAX_STAGED", "model/views"), id, "taxa.csv"), colClasses = "character", na.strings = "", check.names = FALSE), error = function(e) NULL)
   si_tr <- if (is.null(tx_)) character() else unique(tx_$tree_id[!is.na(tx_$tree_id) & !is.na(tx_$tip) &
              ((if ("match" %in% names(tx_)) !is.na(tx_$match) & !tx_$match %in% c("exact", "synonym", "spelling") else FALSE) | (if ("stand_in" %in% names(tx_)) tx_$stand_in %in% "TRUE" else FALSE))])
   hit <- hit | vapply(tr, function(x) as.character(x$id) %in% si_tr, NA)
@@ -708,7 +708,7 @@ for (s in psets) {
 #       a taxon on a tip of another kingdom. warn: per-side drift (share of tip-placed taxa not matched by exact name), key conflicts and ambiguous matches in the review.
 suppressMessages({ library(data.table); source("builders/lib_reconcile.R") })
 for (s in psets) {
-  id <- s$id; dd <- file.path("store/staged", id); tf <- file.path(dd, "taxa.csv"); if (!file.exists(tf)) next
+  id <- s$id; dd <- file.path(Sys.getenv("HYRAX_STAGED", "model/views"), id); tf <- file.path(dd, "taxa.csv"); if (!file.exists(tf)) next
   tx <- as.data.table(read.csv(tf, colClasses = "character", na.strings = "", check.names = FALSE))
   if (!"name_key" %in% names(tx)) {
     bd <- tryCatch(read.csv(file.path(dd, "dataset.csv"), colClasses = "character", na.strings = "")$builder, error = function(e) NA_character_)
@@ -801,6 +801,7 @@ if (!dir.exists(MW)) { add("(metaweb)", "metaweb_tables", "warn", "no data/metaw
   if (!length(f) && file.exists(file.path(MW, "links.parquet")) && nzchar(Sys.which("duckdb"))) {
     q <- function(sql) read.csv(text = system2("duckdb", c("-no-agent", "-csv", "-c", shQuote(sql)), stdout = TRUE), stringsAsFactors = FALSE)
     src <- read.csv(file.path(MW, "sources.csv"), stringsAsFactors = FALSE, colClasses = "character")
+    src <- src[src$stage_id != "inferred_globi", , drop = FALSE]   # the model-predicted pseudo-stage is no set: it is checked by metaweb/check.R
     ix <- setNames(lapply(sets, function(s) s), vapply(sets, function(s) as.character(s$id), ""))
     # A metaweb frozen at an earlier release (index.json frozen_products, verified byte for byte by export.R against its manifest) is not
     # expected to match this release's sets: comparisons with index.json become warnings; its internal consistency still fails hard.
@@ -809,7 +810,7 @@ if (!dir.exists(MW)) { add("(metaweb)", "metaweb_tables", "warn", "no data/metaw
     if (!setequal(src$stage_id, names(ix))) f_ix <- c(f_ix, sprintf("sources and index differ in sets: %s", paste(head(c(setdiff(src$stage_id, names(ix)), setdiff(names(ix), src$stage_id)), 4), collapse = ", ")))
     ib <- vapply(src$stage_id, function(i) if (is.null(ix[[i]])) NA_character_ else as.character(ix[[i]]$basis), "")
     if (any(src$basis != ib, na.rm = TRUE)) f_ix <- c(f_ix, sprintf("sources.basis differs from index.json basis for %s", paste(head(src$stage_id[which(src$basis != ib)], 4), collapse = ", ")))
-    lk <- q(sprintf("select stage_id, count(*) n, min(licence_basis) lb_min, max(licence_basis) lb_max from '%s' group by 1", file.path(MW, "links.parquet")))
+    lk <- q(sprintf("select stage_id, count(*) n, min(licence_basis) lb_min, max(licence_basis) lb_max from '%s' where not inferred group by 1", file.path(MW, "links.parquet")))
     ic <- vapply(names(ix), function(i) as.numeric(ix[[i]]$counts$links), 0)
     if (length(setdiff(lk$stage_id, names(ix)))) f_ix <- c(f_ix, sprintf("link rows name stages that are not in index.json: %s", paste(head(setdiff(lk$stage_id, names(ix)), 4), collapse = ", ")))
     if (sum(lk$n) != sum(ic)) f_ix <- c(f_ix, sprintf("metaweb links %s differ from the sum of the stage link counts in index.json %s", sum(lk$n), sum(ic)))
@@ -903,13 +904,13 @@ if (!is.null(AS)) {
   for (s in psets) if (isTRUE(s$open) && file.exists(file.path(DATA, "sets", paste0(s$id, ".json")))) {      # per set: only the listed ones with --only
     d0 <- rd(file.path(DATA, "sets", paste0(s$id, ".json")))
     for (x in d0$trees) {
-      sp <- file.path("store/staged", s$id, "trees.csv"); coll <- grepl("_collapsed$", as.character(x$id))
+      sp <- file.path(Sys.getenv("HYRAX_STAGED", "model/views"), s$id, "trees.csv"); coll <- grepl("_collapsed$", as.character(x$id))
       if (is.null(x$posterior)) next
       want <- paste0(s$id, "--", as.character(x$variant), "--", as.character(x$id), ".posterior.tre.gz")
       if (!identical(as.character(x$posterior$host), "release") || !identical(as.character(x$posterior$url), paste0(as.character(AS$base_url), want)) || !want %in% an2)
         f <- c(f, sprintf("%s: posterior of %s has no manifest entry %s", s$id, x$id, want))
     }
-    sr <- if (file.exists(file.path("store/staged", s$id, "trees.csv"))) read.csv(file.path("store/staged", s$id, "trees.csv"), stringsAsFactors = FALSE, colClasses = "character") else NULL
+    sr <- if (file.exists(file.path(Sys.getenv("HYRAX_STAGED", "model/views"), s$id, "trees.csv"))) read.csv(file.path(Sys.getenv("HYRAX_STAGED", "model/views"), s$id, "trees.csv"), stringsAsFactors = FALSE, colClasses = "character") else NULL
     if (!is.null(sr)) for (k in which(!is.na(sr$posterior) & nzchar(sr$posterior))) {
       tx <- Filter(function(x) identical(as.character(x$id), sr$tree_id[k]), d0$trees)
       if (!length(tx) || is.null(tx[[1]]$posterior)) f <- c(f, sprintf("%s: stage posterior of %s is not in the set file", s$id, sr$tree_id[k]))

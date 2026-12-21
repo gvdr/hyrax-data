@@ -32,9 +32,9 @@ if ("--only" %in% ARGS) { ONLY <- unique(unlist(strsplit(ARGS[-seq_len(match("--
 stopifnot("usage: export.R [--full | --only <id>[,<id>...]]" = !(FULL && !is.null(ONLY)) && (!is.null(ONLY) || all(ARGS == "--full")))
 T0 <- proc.time()[["elapsed"]]; tick <- function(what) message(sprintf("[%6.1fs] %s", proc.time()[["elapsed"]] - T0, what))
 Sys.setenv(TZ = "UTC"); Sys.setlocale("LC_COLLATE", "C") -> .
-stopifnot(dir.exists("store/staged"), file.exists("catalogue/catalogue.csv"), dir.exists("site"))
+stopifnot(dir.exists(Sys.getenv("HYRAX_STAGED", "model/views")), file.exists("catalogue/catalogue.csv"), dir.exists("site"))
 
-STAGED <- "store/staged"
+STAGED <- Sys.getenv("HYRAX_STAGED", "model/views")
 source("R/stage.R")      # calendar_root() (one rule for the staged and the exported calendar root)
 OUT <- "site/data"
 SCHEMA_VERSION <- 2L          # 2: sets/<id>.json taxa.name and taxa.resolved are sparse objects {index: value} (entries that differ from taxa.taxon), schema_version in set files
@@ -472,6 +472,9 @@ STANDIN_REASONS <- list(
 # Grafted, scaffold and clade-grafted trees are listed too (reasons GRAFT_REASONS for the methods their grafted.csv rows use).
 # A README line calls tree `id` a stand-in only when the backticked id is followed, within the same clause (80 characters, no
 # sentence end), by a stand-in word: "`bacteria`: ... a stand-in time scale" counts, "PHYLACINE stand-in masses" does not.
+# A folder written by `hyrax build-view` (a view of the HYRAX model) carries its recipe: the structured fields of the recipe (trees.csv
+# stand_in_reason and monophyly_audit, refs.csv cite_<key> rows) replace what is read out of README.md for a store/staged folder.
+is_view <- function(st) file.exists(file.path(st$dir, "recipe.yaml"))
 readme_says_standin <- function(id, lines)
   any(grepl(paste0("`", gsub("([.|()\\^{}+$*?\\[\\]\\\\])", "\\\\\\1", id), "`[^.;]{0,80}(?i:stand-in|re-?scaled|re-?dated|made ultrametric)"), lines, perl = TRUE))
 stand_in_trees <- function(st) {
@@ -480,7 +483,7 @@ stand_in_trees <- function(st) {
                ifelse(is.na(tr$posterior_source), "", tr$posterior_source))
   out <- list()
   rf <- file.path(st$dir, "README.md")   # README lines that call a tree a stand-in, rescaled or re-dated
-  rdl <- if (file.exists(rf)) grep("(?i)stand-in|re-?scaled|re-?dated|made ultrametric", readLines(rf, warn = FALSE, encoding = "UTF-8"), value = TRUE, perl = TRUE) else character()
+  rdl <- if (!is_view(st) && file.exists(rf)) grep("(?i)stand-in|re-?scaled|re-?dated|made ultrametric", readLines(rf, warn = FALSE, encoding = "UTF-8"), value = TRUE, perl = TRUE) else character()
   tx <- st$taxa; on <- !is.na(tx$tree_id) & !is.na(tx$tip)   # taxa whose tip is a stand-in for them (the rule of quality.R: a non-exact name match or stand_in TRUE)
   sin <- on & ((if ("match" %in% names(tx)) !is.na(tx$match) & !tx$match %in% c("exact", "synonym", "spelling") else FALSE) | (if ("stand_in" %in% names(tx)) tx$stand_in %in% "TRUE" else FALSE))
   nsi <- vapply(tr$tree_id, function(t) sum(sin & tx$tree_id %in% t), 0L); non <- vapply(tr$tree_id, function(t) sum(on & tx$tree_id %in% t), 0L)
@@ -492,7 +495,9 @@ stand_in_trees <- function(st) {
     if (!is.null(gr) && tr$tree_id[i] %in% gr$tree_id)
       why <- c(unname(GRAFT_REASONS[GRAFT_METHODS[GRAFT_METHODS %in% gr$method[gr$tree_id == tr$tree_id[i]]]]), why)
     if (nsi[i] > 0) why <- c(why, sprintf("%d of %d taxa on this tree sit on the tip of a stand-in (a congener, related genus or genus representative: `match` in taxa.csv), not on a tip of their own", nsi[i], non[i]))
-    if (!length(why) && length(rdl) && readme_says_standin(tr$tree_id[i], rdl)) why <- "stand-in, rescaled or re-dated tree according to the stage README, not the authors' published phylogeny"
+    sir <- if ("stand_in_reason" %in% names(tr)) tr$stand_in_reason[i] else NA_character_
+    if (!length(why) && !is.na(sir) && nzchar(sir)) why <- sir
+    else if (!length(why) && length(rdl) && readme_says_standin(tr$tree_id[i], rdl)) why <- "stand-in, rescaled or re-dated tree according to the stage README, not the authors' published phylogeny"
     if (length(why)) out[[length(out) + 1]] <- list(tree_id = tr$tree_id[i], clade = tr$clade[i], reason = paste(why, collapse = "; "))
   }
   I(out)
@@ -770,7 +775,7 @@ which_tree_md <- function(st, meta, trees) {
   anyunpl <- any((is.na(st$taxa$tree_id) | is.na(st$taxa$tip)) & (is.na(st$taxa$placement) | st$taxa$placement == "unplaced"))   # a taxon with neither tip nor node placement
   tipsmissing <- any(is.na(st$taxa$tree_id) | is.na(st$taxa$tip))   # a taxon without a tip on a published tree: placed by node or not at all
   tags <- c(have, if (derived) "derived" else "nograft", if (derived && "published" %in% have) "derivedpub", if (derived && !"published" %in% have) "derivednopub", if (length(si)) "standin", if (bgp) "bgraft", if (cg) "cladegraft",
-            if (file.exists(rdm) && any(grepl("monophyl", readLines(rdm, warn = FALSE, encoding = "UTF-8"), ignore.case = TRUE)) &&
+            if ((if (is_view(st)) any(st$trees$monophyly_audit %in% "TRUE") else file.exists(rdm) && any(grepl("monophyl", readLines(rdm, warn = FALSE, encoding = "UTF-8"), ignore.case = TRUE))) &&
                 (derived || file.exists(file.path(st$dir, "graft_monophyly.csv")))) "monophyly",
             if (tipsmissing) "tipsmissing",
             if (any(!vapply(trees, function(t) isTRUE(t$ultrametric), TRUE))) "nonultra")
@@ -855,7 +860,7 @@ zip_set <- function(st, meta, trees) {
     stopifnot(file.copy(srcpath(f), file.path(tmp, dest[[f]]))) }
   lz <- st$links; lz$interaction_type <- if (nrow(lz)) interaction_type(st$id, lz$interaction) else character()     # links.csv with the normalized type as an extra last column
   write.csv(lz, file.path(tmp, dest[["links.csv"]]), row.names = FALSE, na = "", fileEncoding = "UTF-8")
-  tz <- st$trees; tz$src_file <- NULL; tz$src_posterior <- NULL
+  tz <- st$trees; tz$src_file <- NULL; tz$src_posterior <- NULL; tz$stand_in_reason <- NULL; tz$monophyly_audit <- NULL   # structured fields of a view: not columns of the archive's trees.csv
   for (col in c("file", "posterior")) { w <- !is.na(tz[[col]]) & tz[[col]] %in% names(dest); tz[[col]][w] <- unname(dest[tz[[col]][w]]) }
   purl <- setNames(vapply(trees, function(t) if (is.null(t$posterior)) NA_character_ else t$posterior$url, ""), vapply(trees, `[[`, "", "id"))
   tz$posterior <- ifelse(is.na(tz$posterior), NA_character_, unname(purl[tz$tree_id]))                 # the release URL of the posterior
@@ -927,10 +932,12 @@ zip_set <- function(st, meta, trees) {
   # README that asks to cite ("cite the three papers"); ids tree_<tree_id> and readme_cite_<n>, kept off the ids of the links.
   tsrc <- setdiff(unique(st$store_trees$source[!is.na(st$store_trees$source)]), NA)
   tsrc <- tsrc[!vapply(tsrc, grepl, NA, x = paste0(ds$citation), fixed = TRUE)]
-  rdl <- if (file.exists(file.path(st$dir, "README.md"))) readLines(file.path(st$dir, "README.md"), warn = FALSE, encoding = "UTF-8") else character()
+  rdl <- if (!is_view(st) && file.exists(file.path(st$dir, "README.md"))) readLines(file.path(st$dir, "README.md"), warn = FALSE, encoding = "UTF-8") else character()
   rdl <- unique(trimws(gsub("[`*]", "", sub("^[-*] +", "", grep("(?i)\\bcite\\b", rdl, value = TRUE, perl = TRUE)))))
   rdl <- rdl[grepl("10\\.[0-9]{4,9}/", rdl) & !vapply(rdl, function(l) any(vapply(tsrc, grepl, NA, x = l, fixed = TRUE)), TRUE)]
   rf0 <- read.csv(file.path(tmp, dest[["refs.csv"]]), colClasses = "character", na.strings = "", check.names = FALSE, comment.char = "")
+  cite_rows <- rf0[startsWith(rf0$ref_id, "cite_") & is_view(st), , drop = FALSE]   # the recipe's `citations:`
+  rf0 <- rf0[!(startsWith(rf0$ref_id, "cite_") & is_view(st)), , drop = FALSE]   # cite_ rows go last, after the tree_ rows, as the README lines did
   nlr <- nrow(rf0)
   doi_of <- function(x) { m <- regmatches(x, regexpr("10\\.[0-9]{4,9}/[^ ,;)]+", x)); ifelse(lengths(regmatches(x, gregexpr("10\\.[0-9]{4,9}/[^ ,;)]+", x))) > 0, sub("[.]$", "", m), NA_character_) }
   url_of <- function(x) { m <- regmatches(x, regexpr("https?://[^ ,;)]+", x)); ifelse(lengths(regmatches(x, gregexpr("https?://[^ ,;)]+", x))) > 0, sub("[.]$", "", m), NA_character_) }
@@ -939,12 +946,13 @@ zip_set <- function(st, meta, trees) {
   rnew <- rbind(radd(unname(tid1), tsrc), radd(if (length(rdl)) paste0("readme_cite_", seq_along(rdl)), rdl))
   if (!is.null(rnew)) { rnew <- rnew[!rnew$ref_id %in% rf0$ref_id, , drop = FALSE]
     if (nrow(rnew)) { for (cn in setdiff(names(rf0), names(rnew))) rnew[[cn]] <- NA_character_
-      write.csv(rbind(rf0, rnew[names(rf0)]), file.path(tmp, dest[["refs.csv"]]), row.names = FALSE, na = "", fileEncoding = "UTF-8") } }
+      write.csv(rbind(rf0, rnew[names(rf0)], cite_rows[names(rf0)]), file.path(tmp, dest[["refs.csv"]]), row.names = FALSE, na = "", fileEncoding = "UTF-8") } }
   write_text(file.path(tmp, "CITATION.txt"), paste(c(
     paste0("Please cite the original source of the data: "), "", ds$citation, "",
     paste0("Source: ", ds$source_url), paste0("Retrieved: ", ds$retrieved), "",
     if (length(tsrc)) c("Sources of the trees in this archive (trees.csv; also in refs.csv, ids `tree_<tree_id>`):", "", paste0("- ", tsrc), ""),
     if (length(rdl)) c("References the stage README asks to cite (also in refs.csv, ids `readme_cite_<n>`):", "", paste0("- ", rdl), ""),
+    if (nrow(cite_rows)) c("References the stage README asks to cite (also in refs.csv, ids `cite_<key>`):", "", paste0("- ", cite_rows$citation), ""),
     if (nrow(st$links) > 0 && nlr >= 1) "Individual interaction records carry their own references in refs.csv (ref ids in links.csv)." else "This dataset has no per-link references.",
     "Compiled and staged in the HYRAX dataset collection (https://github.com/gvdr/hyrax-data)."), collapse = "\n"))
   all <- sort(list.files(tmp, recursive = TRUE), method = "radix")
@@ -1078,15 +1086,16 @@ if (dir.exists("metatree/out")) {
     files = lapply(mt_files, function(f) { p <- if (f %in% names(mt_moved)) file.path(RELEASE_DIR, paste0("metatree-", gsub("/", "--", f))) else file.path(OUT, "metatree", f)
       c(list(path = f, bytes = file.size(p), md5 = unname(tools::md5sum(p))), if (f %in% names(mt_moved)) list(host = "release", url = mt_moved[[f]]) else list(host = "pages")) }))
 }
-# Frozen products: HYRAX_FROZEN_METAWEB=<release> publishes metaweb/out as built for that release (verified byte for byte against
-# metaweb/FROZEN-<release>.sha256) instead of requiring it to match the current stages; the metatree is then published as last built.
-# Both carry a notice in index.json (`frozen_products`), shown on their site pages, so nobody reads them as matching the sets of this release.
-FROZEN_MW <- Sys.getenv("HYRAX_FROZEN_METAWEB")
-frozen_products <- if (nzchar(FROZEN_MW)) {
-  mt_built <- tryCatch(jsonlite::fromJSON("metatree/out/provenance.json")$built, error = function(e) NA_character_)
-  list(metaweb = list(as_of = FROZEN_MW, note = paste0("Built from the sets of release ", FROZEN_MW, "; not rebuilt for this release. The set fixes of this release (evidence recoding, removed links, name fixes) are not reflected. Next rebuild: with the HYRAX data model.")),
-       metatree = list(as_of = substr(as.character(mt_built), 1, 10), note = paste0("Built on ", substr(as.character(mt_built), 1, 10), " from the clade trees of the sets as they were then; not rebuilt for this release. Fixes to its code (join-age model, dinosaur offsets, monophyly assertion, edge rounding) take effect at its next rebuild, with the HYRAX data model.")))
-} else list()
+# Frozen products, each switched on by its own variable:
+# - HYRAX_FROZEN_METAWEB=<release> publishes metaweb/out as built for that release (verified byte for byte against
+#   metaweb/FROZEN-<release>.sha256) instead of requiring it to match the current stages;
+# - HYRAX_FROZEN_METATREE=1 marks metatree/out (published as last built) as not rebuilt for this release.
+# Each carries a notice in index.json (`frozen_products`), shown on its site page, so nobody reads it as matching the sets of this release.
+FROZEN_MW <- Sys.getenv("HYRAX_FROZEN_METAWEB"); FROZEN_MT <- nzchar(Sys.getenv("HYRAX_FROZEN_METATREE"))
+mt_built <- tryCatch(jsonlite::fromJSON("metatree/out/provenance.json")$built, error = function(e) NA_character_)
+frozen_products <- Filter(Negate(is.null), list(
+  metaweb = if (nzchar(FROZEN_MW)) list(as_of = FROZEN_MW, note = paste0("Built from the sets of release ", FROZEN_MW, "; not rebuilt for this release. The set fixes of this release (evidence recoding, removed links, name fixes) are not reflected. Next rebuild: with the HYRAX data model.")),
+  metatree = if (FROZEN_MT) list(as_of = substr(as.character(mt_built), 1, 10), note = paste0("Built on ", substr(as.character(mt_built), 1, 10), " from the clade trees of the sets as they were then; not rebuilt for this release. Fixes to its code (join-age model, dinosaur offsets, monophyly assertion, edge rounding) take effect at its next rebuild, with the HYRAX data model."))))
 index <- list(schema_version = SCHEMA_VERSION, n_sets = length(entries),
               n_open = sum(vapply(entries, `[[`, TRUE, "open")),
               n_metadata_only = sum(!vapply(entries, `[[`, TRUE, "open")),
