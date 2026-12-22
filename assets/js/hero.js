@@ -5,9 +5,9 @@
 // axis, the clade arcs and labels with vectors, and reads the figure's counts and partners from assets/hero/meta.json.
 // Colour is time and nothing else (ics.js): present-day and Holocene links are drawn faint so the deep ones show.
 
-import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=d0ded1f472';
-import { periodOf, fmtAge } from './ics.js?v=d0ded1f472';
-import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=d0ded1f472';
+import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=0e0a863036';
+import { periodOf, fmtAge } from './ics.js?v=0e0a863036';
+import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=0e0a863036';
 
 /** Key of time colours: one entry per chart unit that holds links, with the number of links and its oldest age. */
 function timeKey(D) {
@@ -97,7 +97,7 @@ export function buildHero(app, opts) {
 
       if (narrow) {
         // a static picture (the same rasters as the desktop figure, one image); the data are read only for the counts and the order of the clades
-        stage.replaceChildren(h('img', { class: 'hero-poster', src: vurl('assets/img/hero.webp'), width: 900, height: 900, alt: '', decoding: 'async', fetchpriority: 'high' }));
+        stage.replaceChildren(h('img', { class: 'hero-poster', src: vurl('assets/img/hero.webp'), width: 900, height: 900, alt: '', decoding: 'sync', fetchpriority: 'high' }));
         if (full) keyEl.append(h('li', { class: 'note' }, `Around the circle, clockwise from the gap at the left: ${order.join(', ')}.`));
         status.remove();
         el.dataset.state = 'done';
