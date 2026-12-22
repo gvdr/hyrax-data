@@ -25,16 +25,20 @@ Rscript site/build/check.R --only a,b            # per-set checks for these sets
 
 ## Release script
 
-`site/build/release.sh` runs the whole release pipeline from `datasets/` (it works from any folder, sets `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`, stops at the first failure, and never pushes):
+`site/build/release.sh` runs the whole release pipeline from `datasets/` with the Rust engine (`engine/target/release/hyrax`, built in step 0). It stops at the first failure, never pushes, and needs `HYRAX_RELEASE_VERSION` set to the GitHub release that holds the assets (reuse the last one when no asset changed). Every output is keyed by the hash of its inputs and of the code that makes it, so unchanged sets, rows and verdicts are reused, not recomputed. R is not called.
 
-1. `Rscript metaweb/check.R`;
-2. `Rscript site/build/quality.R`;
-3. `Rscript site/build/reviews.R` (before the export, because `export.R` merges `reviews.json` into `index.json`; running it afterwards would leave the export stale);
-4. `Rscript site/build/export.R --full`, once, and the sha256 of `site/data` (all files, sorted by path);
-5. the identity check: `Rscript site/build/export.R` again, incrementally; it must report `incremental export: 0 of N sets to export` and the sha256 of `site/data` must equal the one after the full export, else the script fails (a set whose export depends on anything but its inputs, or an unstable file, shows up here);
-6. `node site/build/hero-raster.mjs`, only when the sha256 of `metaweb/out/counts.json` differs from the one stored in `site/build/.hero-state` (or `assets/hero/meta.json` is missing, or `--hero` is given); the hash is written after a successful run. The state file is committed with the rasters it describes, and `export.R` still runs `hero.R` (the geometry and `meta.json`) every time;
-7. the full `Rscript site/build/check.R`;
+0. `cargo build --release` of `engine/`;
+1. `hyrax metaweb-check` and `hyrax metatree-check`;
+1b. `hyrax graft-rollout --out methods`, copied to `site/methods/`;
+2. `hyrax quality --staged model/views --out site/build/quality.csv`;
+3. `hyrax reviews --out site/build` (before the export, which merges `reviews.json` into `index.json`);
+4. `hyrax export --out site/data`, and the sha256 of `site/data` (all files, sorted by path); per-set working files go to `engine/out/export-work/`, outside the published tree;
+5. the identity check: `hyrax export` again must report `(0 exported, N unchanged)` and leave the sha256 of `site/data` unchanged;
+6. `node site/build/hero-raster.mjs`, only when the sha256 of `metaweb/out/counts.json` differs from the one in `site/build/.hero-state` (or `assets/hero/meta.json` is missing, or `--hero` is given);
+7. `hyrax check --data site/data --site site --out site/build`;
 8. `site/build/stamp.sh`, then `node site/build/stamp.mjs --check`.
+
+The first release built this way is `data-20261222g`. The R pipeline it replaced (`release-r-legacy.sh` with `export.R`, `check.R`, `quality.R`, `reviews.R`, `methods/graft-rollout.R`) is kept for reference and no longer run; the Rust ports reproduce its outputs (data files byte for byte, JSON after parsing) except where `engine/out/m6/*/DIFFS.md` records an accepted fix.
 
 Chrome for step 6: `CHROME=/path/to/chrome` (else `hero-raster.mjs` looks in `~/.omp/puppeteer/chrome`); when `~/chromelibs/usr/lib/x86_64-linux-gnu` exists it is put on `LD_LIBRARY_PATH` (the same setup as `perf/*.mjs`). `site/build/release.sh --dry-run` prints the steps, and says whether the rasters would be rebuilt, without running anything.
 

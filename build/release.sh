@@ -1,82 +1,79 @@
 #!/usr/bin/env bash
-# One-command release pipeline of the site data (see site/build/README.md, "Release script"). Run from anywhere; it works in datasets/.
-#   site/build/release.sh             run every step; stops at the first failure
-#   site/build/release.sh --dry-run   print the steps (and whether the hero rasters would be rebuilt), run nothing
-#   site/build/release.sh --hero      rebuild the hero rasters even when metaweb/out/counts.json is unchanged
-# It does not push, tag or comment on issues.
+# The release, Rust only (M6). Same steps as release.sh, but every data step runs in the hyrax engine
+# (datasets/engine) and every output is keyed: an output whose inputs and code are unchanged is reused.
+# Node stays for the hero rasters and the stamp (site JS tooling). R is not called.
+#   site/build/release.sh            run every step from datasets/
+#   site/build/release.sh --dry-run  print the steps, run nothing
+#   site/build/release.sh --hero     rebuild the hero rasters even when metaweb/out/counts.json is unchanged
 set -euo pipefail
-cd "$(dirname "$0")/../.."          # datasets/
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 LC_ALL=C.UTF-8 LANG=C.UTF-8   # UTF-8 inputs; the locale every release so far was built in
+cd "$(dirname "$0")/../.."
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 LC_ALL=C.UTF-8 LANG=C.UTF-8
+: "${HYRAX_RELEASE_VERSION:?set HYRAX_RELEASE_VERSION to the GitHub release that holds the assets (reuse the last one when no asset changed)}"
+export HYRAX_RELEASE_VERSION
 
 dry=0; force_hero=0
 for a in "$@"; do
   case "$a" in
     --dry-run) dry=1 ;;
     --hero) force_hero=1 ;;
-    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
-    *) echo "unknown option: $a" >&2; exit 2 ;;
+    *) echo "unknown argument: $a" >&2; exit 2 ;;
   esac
 done
 
+H=engine/target/release/hyrax
 STATE=site/build/.hero-state
-step() { printf '\n== %s\n' "$*"; }
-run() { printf '+ %s\n' "$*"; if [ "$dry" = 0 ]; then "$@"; fi; }
-data_hash() { find site/data -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1; }
+step() { printf '\n== %s\n' "$1"; }
+run() { printf '+ %s\n' "$*"; [ "$dry" = 1 ] || "$@"; }
+data_hash() { (cd site/data && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) | sha256sum | cut -d' ' -f1; }
 
-# Chrome for hero-raster.mjs: CHROME if set (hero-raster.mjs itself also looks in ~/.omp/puppeteer/chrome); on a bare server the libraries of
-# the browser are in ~/chromelibs (the same setup as site/build/perf/*.mjs).
-if [ -d "$HOME/chromelibs/usr/lib/x86_64-linux-gnu" ]; then
+if [ -n "${CHROME_LIBS:-}" ] || [ -d "$HOME/chromelibs" ]; then
   export LD_LIBRARY_PATH="$HOME/chromelibs/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi
 
-step "1. metaweb check"
-if [ -n "${HYRAX_FROZEN_METAWEB:-}" ]; then
-  echo "metaweb frozen as of $HYRAX_FROZEN_METAWEB: verified by export.R against metaweb/FROZEN-$HYRAX_FROZEN_METAWEB.sha256, not checked against the current stages"
-else
-  run Rscript metaweb/check.R
-fi
+step "0. engine build"
+run env CARGO_BUILD_JOBS=2 nice cargo build --release --manifest-path engine/Cargo.toml -q
 
-step "1b. graft rollout table (methods/graft-rollout.csv from store/staged, copied to site/methods/)"
-run Rscript methods/graft-rollout.R
+step "1. product checks (metaweb, metatree)"
+run "$H" metaweb-check
+run "$H" metatree-check
+
+step "1b. graft rollout table (methods/graft-rollout.csv, copied to site/methods/)"
+run "$H" graft-rollout --out methods
 run cp methods/graft-rollout.csv methods/graft-rollout-notes.csv site/methods/
 
-step "2. quality (site/build/quality.csv)"
-run Rscript site/build/quality.R
+step "2. quality (site/build/quality.csv, from the model's views)"
+run "$H" quality --staged model/views --out site/build/quality.csv
 
-step "3. reviews (reviews.json; export.R merges it into index.json, so it runs before the export)"
-run Rscript site/build/reviews.R
+step "3. reviews (site/build/reviews.json; the export merges it into index.json)"
+run "$H" reviews --out site/build
 
-step "4. full export"
-run Rscript site/build/export.R --full
-if [ "$dry" = 0 ]; then h1=$(data_hash); echo "sha256 of site/data after the full export: $h1"; fi
+step "4. export"
+run "$H" export --out site/data
+if [ "$dry" = 0 ]; then h1=$(data_hash); echo "sha256 of site/data: $h1"; fi
 
-step "5. identity check: an incremental export right after must change no set and no byte"
+step "5. identity check: a second export must reuse every set and change no byte"
 if [ "$dry" = 0 ]; then
   log=$(mktemp); trap 'rm -f "$log"' EXIT
-  printf '+ Rscript site/build/export.R\n'
-  Rscript site/build/export.R 2>&1 | tee "$log"
-  grep -Eq 'incremental export: 0 of [0-9]+ sets to export' "$log" \
-    || { echo "FAIL: the incremental export did not report 0 sets to export" >&2; exit 1; }
-  h2=$(data_hash); echo "sha256 of site/data after the incremental export: $h2"
-  [ "$h1" = "$h2" ] || { echo "FAIL: site/data changed between the full and the incremental export ($h1 vs $h2)" >&2; exit 1; }
+  "$H" export --out site/data 2>&1 | tee "$log"
+  grep -Eq '\(0 exported, [0-9]+ unchanged\)' "$log" \
+    || { echo "FAIL: the second export rebuilt sets" >&2; exit 1; }
+  h2=$(data_hash)
+  [ "$h1" = "$h2" ] || { echo "FAIL: site/data changed between the two exports ($h1 vs $h2)" >&2; exit 1; }
   echo "identity check passed"
-else
-  printf '+ Rscript site/build/export.R   (asserts "incremental export: 0 of N sets to export" and an unchanged sha256 of site/data)\n'
 fi
 
 step "6. hero rasters (only when metaweb/out/counts.json changed since the last hero build)"
 now=$(sha256sum metaweb/out/counts.json | cut -d' ' -f1)
 last=$(cat "$STATE" 2>/dev/null || true)
 if [ "$force_hero" = 1 ] || [ "$now" != "$last" ] || [ ! -f site/assets/hero/meta.json ]; then
-  echo "counts.json hash ${now:0:12} (at the last hero build: ${last:0:12}${last:-none}): rebuilding the rasters"
   run node site/build/hero-raster.mjs
   if [ "$dry" = 0 ]; then printf '%s\n' "$now" > "$STATE"; fi
 else
-  echo "counts.json unchanged since the last hero build (${now:0:12}): rasters kept"
+  echo "counts.json unchanged (${now:0:12}): rasters kept"
 fi
 
 step "7. full check"
-run Rscript site/build/check.R
+run "$H" check --data site/data --site site --out site/build
 
 step "8. release stamp"
 run site/build/stamp.sh
