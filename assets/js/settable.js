@@ -1,10 +1,10 @@
-import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=05399dd33c';
-import { ageColour, fmtAgeFull } from './ics.js?v=05399dd33c';
-import { register, bindHot, setVisible } from './linked.js?v=05399dd33c';
-import { treeCell, treeChip } from './treemark.js?v=05399dd33c';
-import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=05399dd33c';
-import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, typeWords, timeWords } from './facets.js?v=05399dd33c';
-import { downloadOf } from './assets.js?v=05399dd33c';
+import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=62c4bd95cf';
+import { ageColour, fmtAgeFull } from './ics.js?v=62c4bd95cf';
+import { register, bindHot, setVisible } from './linked.js?v=62c4bd95cf';
+import { treeCell, treeChip } from './treemark.js?v=62c4bd95cf';
+import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=62c4bd95cf';
+import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, typeWords, timeWords } from './facets.js?v=62c4bd95cf';
+import { downloadOf } from './assets.js?v=62c4bd95cf';
 
 const DEFAULTS = { kind: '', type: '', trees: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null, sort: 'trees', dir: -1, more: false, view: 'list' };
 export const FILTER = { ...DEFAULTS };
@@ -56,7 +56,7 @@ const COLS = {
     label: 'Dataset',
     get: (s) => s.title || s.id,
     cell: (s) =>
-      h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.title || s.id), h('span', { class: 'ttl' }, s.id), h('span', { class: 'sub-sm' }, treeChip(s), ` ${[typeWords(s), `${fmtInt(s.counts.taxa)} taxa`].filter(Boolean).join(' · ')}`)),
+      h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.title || s.id), h('span', { class: 'ttl' }, s.id), h('span', { class: 'sub-sm' }, treeChip(s, true), ` ${[typeWords(s), `${fmtInt(s.counts.taxa)} taxa`].filter(Boolean).join(' · ')}`)),
   },
   type: { label: 'Interaction', get: (s) => typeWords(s), cell: (s) => h('td', { class: 'wrap' }, typeWords(s) || '–') },
   trees: { label: 'Trees', get: (s) => s.coverRank, cell: (s) => treeCell(s) },

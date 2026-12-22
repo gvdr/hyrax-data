@@ -1,8 +1,8 @@
 // What a reader filters datasets by: interaction type, which sides have a tree, and time. One definition for the counts on the home page
 // and for the filters of the Datasets page, so a count there is always the number of rows its link opens.
 
-import { h, vurl, fmtAge } from './util.js?v=05399dd33c';
-import { treeCover, coverRank, standInByDefault } from './treemark.js?v=05399dd33c';
+import { h, vurl, fmtAge } from './util.js?v=62c4bd95cf';
+import { treeCover, coverRank, standInByDefault } from './treemark.js?v=62c4bd95cf';
 
 /** Interaction types of the links, in the wording of the metaweb's vocabulary; three small ones are read together as symbiosis. */
 export const TYPES = [

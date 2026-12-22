@@ -1,7 +1,7 @@
-import { h, fmtInt } from './util.js?v=05399dd33c';
-import { resetLinked } from './linked.js?v=05399dd33c';
-import { isNetwork, segmented } from './facets.js?v=05399dd33c';
-import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=05399dd33c';
+import { h, fmtInt } from './util.js?v=62c4bd95cf';
+import { resetLinked } from './linked.js?v=62c4bd95cf';
+import { isNetwork, segmented } from './facets.js?v=62c4bd95cf';
+import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=62c4bd95cf';
 
 const VIEWS = [
   ['list', 'List'],
@@ -29,8 +29,8 @@ export function renderSets(root, app, query) {
     parts.set(view, null);
     const part =
       view === 'timeline'
-        ? (await import('./ruler.js?v=05399dd33c')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
-        : (await import('./plot.js?v=05399dd33c')).buildPlot(sets, { navigate });
+        ? (await import('./ruler.js?v=62c4bd95cf')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
+        : (await import('./plot.js?v=62c4bd95cf')).buildPlot(sets, { navigate });
     if (!alive) return part.destroy();
     parts.set(view, part);
     (view === 'timeline' ? rulerSlot : plotSlot).append(part.el);
@@ -49,7 +49,7 @@ export function renderSets(root, app, query) {
     'section',
     { class: 'page-head' },
     h('h1', null, 'Datasets'),
-    h('p', null, `${fmtInt(nets)} interaction networks, listed with the best tree coverage first. Open one to see its trees and matrix, sources and licence, or download it from here. `, h('a', { href: '#/guide' }, 'How to use the data'), '.'),
+    h('p', null, `${fmtInt(nets)} interaction networks, listed with the best tree coverage first: the percentage is the share of taxa with a tip of their own, on the less covered side. Open one to see its trees and matrix, sources and licence, or download it from here. `, h('a', { href: '#/guide' }, 'How to use the data'), '.'),
   );
   const views = segmented('View', VIEWS, FILTER.view, (v) => {
     show(v);

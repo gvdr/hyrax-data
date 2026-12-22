@@ -1,11 +1,11 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code is R and was run on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=05399dd33c';
-import { setsHref } from './facets.js?v=05399dd33c';
-import { loaderCode, codeBlock } from './code.js?v=05399dd33c';
-import { downloadOf } from './assets.js?v=05399dd33c';
-import { renderProse, DOI } from './prose.js?v=05399dd33c';
+import { h, fmtInt } from './util.js?v=62c4bd95cf';
+import { setsHref } from './facets.js?v=62c4bd95cf';
+import { loaderCode, codeBlock } from './code.js?v=62c4bd95cf';
+import { downloadOf } from './assets.js?v=62c4bd95cf';
+import { renderProse, DOI } from './prose.js?v=62c4bd95cf';
 
 const EXAMPLE = 'birds_plants';
 

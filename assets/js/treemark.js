@@ -2,7 +2,7 @@
 // fill says whether the rows (side a), the columns (side b), both or neither are on a tree. The colours are muted, tested
 // for deuteranopia and protanopia (see DESIGN.md), and every use carries a text label, so colour is never the only channel.
 
-import { h } from './util.js?v=05399dd33c';
+import { h } from './util.js?v=62c4bd95cf';
 
 /** A side counts as "on a tree" when at least this share of its taxa can be drawn on one. */
 export const TREE_MIN = 0.25;
@@ -21,16 +21,29 @@ export const STATE_WORD = { both: 'Tree on both sides', rows: 'Tree on rows only
 /** Sort rank of a state, most trees first. */
 export const STATE_RANK = { both: 3, rows: 2, cols: 1, none: 0, ref: -1 };
 
-/** Sort value of a set's trees: the state first, then the band of the side with the smaller share of taxa on tips. */
+/** Share of the taxa of a side with a tip of their own; null when the data do not say. */
+function ownShare(s, side) {
+  const row = s.tree_provenance?.[side];
+  if (!row) return null;
+  const total = Object.values(row).reduce((n, v) => n + (Number(v) || 0), 0);
+  return total ? OWN_TIP.reduce((n, k) => n + (Number(row[k]) || 0), 0) / total : 0;
+}
+
+/** That share on the side that has a tree, the less covered one when both have; null without a tree. */
+export function treeShare(s) {
+  const { sides, state } = treeCover(s);
+  if (state === 'ref' || state === 'none') return null;
+  const shares = Object.keys(sides)
+    .filter((k) => sides[k].has)
+    .map((k) => ownShare(s, k))
+    .filter((v) => v != null);
+  return shares.length ? Math.min(...shares) : null;
+}
+
+/** Sort value of a set's trees: the state first, then the band of its share. */
 export function coverRank(s) {
-  const { state } = treeCover(s);
-  const rows = Object.values(s.tree_provenance || {});
-  const share = (row) => {
-    const total = Object.values(row).reduce((n, v) => n + (Number(v) || 0), 0);
-    return total ? OWN_TIP.reduce((n, k) => n + (Number(row[k]) || 0), 0) / total : 0;
-  };
-  const least = rows.length ? Math.min(...rows.map(share)) : 0;
-  return STATE_RANK[state] * 10 + BANDS.filter((b) => least >= b).length;
+  const share = treeShare(s) ?? 0;
+  return STATE_RANK[treeCover(s).state] * 10 + BANDS.filter((b) => share >= b).length;
 }
 
 /** Whether a tree of the set's default view is a stand-in. */
@@ -78,7 +91,9 @@ export function coverText(s) {
   const c = treeCover(s);
   const part = (k) => {
     const x = c.sides[k];
-    return `${SIDE_WORD[k] || k}: ${pc(x.share)} of ${x.total} taxa on a tree${x.has ? '' : ` (under ${Math.round(TREE_MIN * 100)}%)`}`;
+    const own = ownShare(s, k);
+    const tips = own != null && pc(own) !== pc(x.share) ? `, ${pc(own)} with a tip of their own` : '';
+    return `${SIDE_WORD[k] || k}: ${pc(x.share)} of ${x.total} taxa on a tree${tips}${x.has ? '' : ` (under ${Math.round(TREE_MIN * 100)}%)`}`;
   };
   const keys = c.split ? ['a', 'b'] : Object.keys(c.sides);
   if (c.state === 'ref') return `${STATE_WORD.ref}: a dated tree with no interaction data`;
@@ -88,18 +103,25 @@ export function coverText(s) {
 /** Inline style of a state's fill. */
 export const fillStyle = (state) => ({ background: TREE_COLOURS[state], color: TREE_TEXT[state] });
 
-/** A table cell: the state's fill with its short label. */
+/** The short label with the share of treeShare, rounded down so that it never reads as a higher band: "both 95%". */
+function shareLabel(s, state) {
+  const v = treeShare(s);
+  if (v == null) return STATE_SHORT[state];
+  return `${STATE_SHORT[state]} ${v > 0 && v < 0.01 ? '<1' : Math.floor(v * 100 + 1e-9)}%`;
+}
+
+/** A table cell: the state's fill with its short label and share. */
 export function treeCell(s, extraClass = '') {
   const c = treeCover(s);
-  const td = h('td', { class: 'tcover ' + extraClass, title: coverText(s), style: fillStyle(c.state) }, STATE_SHORT[c.state]);
+  const td = h('td', { class: 'tcover ' + extraClass, title: coverText(s), style: fillStyle(c.state) }, shareLabel(s, c.state));
   if (c.state === 'ref') td.classList.add('ref');
   return td;
 }
 
-/** A small inline chip (header fact, sub-lines): the fill and its label. */
-export function treeChip(s) {
+/** A small inline chip (header fact, sub-lines): the fill and its label, with the share where no text beside it gives it. */
+export function treeChip(s, withShare = false) {
   const c = treeCover(s);
-  return h('span', { class: 'tchip' + (c.state === 'ref' ? ' ref' : ''), style: fillStyle(c.state) }, STATE_SHORT[c.state]);
+  return h('span', { class: 'tchip' + (c.state === 'ref' ? ' ref' : ''), style: fillStyle(c.state) }, withShare ? shareLabel(s, c.state) : STATE_SHORT[c.state]);
 }
 
 /** A round swatch for the plot key. */
