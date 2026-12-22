@@ -34,7 +34,7 @@ Rscript site/build/check.R --only a,b            # per-set checks for these sets
 3. `hyrax reviews --out site/build` (before the export, which merges `reviews.json` into `index.json`);
 4. `hyrax export --out site/data`, and the sha256 of `site/data` (all files, sorted by path); per-set working files go to `engine/out/export-work/`, outside the published tree;
 5. the identity check: `hyrax export` again must report `(0 exported, N unchanged)` and leave the sha256 of `site/data` unchanged;
-6. `node site/build/hero-raster.mjs`, only when the sha256 of `metaweb/out/counts.json` differs from the one in `site/build/.hero-state` (or `assets/hero/meta.json` is missing, or `--hero` is given);
+6. the figure's `meta.json` and `hero-geom.bin` are copied from `engine/out/export-work/site/hero/` into place, then `node site/build/hero-raster.mjs`, only when the sha256 of `metaweb/out/counts.json` differs from the one in `site/build/.hero-state` (or `assets/hero/meta.json` is missing, or `--hero` is given);
 7. `hyrax check --data site/data --site site --out site/build`;
 8. `site/build/stamp.sh`, then `node site/build/stamp.mjs --check`.
 

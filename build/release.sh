@@ -66,6 +66,9 @@ step "6. hero rasters (only when metaweb/out/counts.json changed since the last 
 now=$(sha256sum metaweb/out/counts.json | cut -d' ' -f1)
 last=$(cat "$STATE" 2>/dev/null || true)
 if [ "$force_hero" = 1 ] || [ "$now" != "$last" ] || [ ! -f site/assets/hero/meta.json ]; then
+  # the export writes the figure's data next to its other working files; the page reads meta.json, the renderer hero-geom.bin
+  run cp engine/out/export-work/site/hero/meta.json site/assets/hero/meta.json
+  run cp engine/out/export-work/site/hero/hero-geom.bin site/build/hero-geom.bin
   run node site/build/hero-raster.mjs
   if [ "$dry" = 0 ]; then printf '%s\n' "$now" > "$STATE"; fi
 else
@@ -74,6 +77,10 @@ fi
 
 step "7. full check"
 run "$H" check --data site/data --site site --out site/build
+
+if [ "$dry" = 0 ] && grep -q '"hero_rasters","warn"' site/build/check-report.csv; then
+  echo "FAIL: the home figure does not match data/hero.json (rerun with --hero)" >&2; exit 1
+fi
 
 step "8. release stamp"
 run site/build/stamp.sh
