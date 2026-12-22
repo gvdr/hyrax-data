@@ -45,6 +45,17 @@
 .hero.full h2 {
   font-size: 22px;
 }
+.hero-name {
+  margin-top: 12px;
+  max-width: 46ch;
+  color: #b9c4d0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.hero-name b {
+  color: #fff;
+  font-weight: 600;
+}
 .hero-frame {
   margin-top: 16px;
   max-width: 46ch;

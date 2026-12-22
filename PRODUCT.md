@@ -22,7 +22,7 @@ Secondary: peers and reviewers evaluating the curation, methodology, and underly
 
 ## Product Purpose
 
-HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of
+DAT HYRAX (DATed pHYlogenies and Records of Ancient and eXtant interactions), HYRAX for short, is a curated collection of
 species-interaction datasets paired with dated phylogenies for the interacting clades, including historical, Holocene,
 Pleistocene, and fossil time layers where available.
 

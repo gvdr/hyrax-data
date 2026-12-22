@@ -1,6 +1,6 @@
 # HYRAX data
 
-**HYRAX** (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of
+**DAT HYRAX** (DATed pHYlogenies and Records of Ancient and eXtant interactions), HYRAX for short, is a curated collection of
 species-interaction datasets. Each set pairs links with dated trees for both interacting clades. Some sets also carry
 fossil, Pleistocene, Holocene and historical layers.
 

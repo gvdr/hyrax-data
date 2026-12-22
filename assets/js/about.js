@@ -1,6 +1,6 @@
-import { h, fmtInt } from './util.js?v=62c4bd95cf';
-import { renderProse, DOI } from './prose.js?v=62c4bd95cf';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=62c4bd95cf';
+import { h, fmtInt } from './util.js?v=d0ded1f472';
+import { renderProse, DOI } from './prose.js?v=d0ded1f472';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=d0ded1f472';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const REPO_URL = 'https://github.com/gvdr/hyrax-data';
@@ -19,7 +19,7 @@ export function renderAbout(root, app, query) {
   section(
     'question',
     'About HYRAX',
-    h('p', null, 'HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of species-interaction datasets paired with dated phylogenies, built to explore how much present-day interaction networks and dated trees can tell us about past interactions. Many sets include historical, Holocene, Pleistocene, or deeper fossil layers.'),
+    h('p', null, 'DAT HYRAX (DATed pHYlogenies and Records of Ancient and eXtant interactions), HYRAX for short, is a curated collection of species-interaction datasets paired with dated phylogenies, built to explore how much present-day interaction networks and dated trees can tell us about past interactions. Many sets include historical, Holocene, Pleistocene, or deeper fossil layers.'),
     h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference, not established ancient interactions. '), 'Nothing on this site proves that a past interaction took place; the quality scores summarise how well supported and sampled each dataset is as input.'),
     h('p', null, 'To start working with the collection, see ', h('a', { href: '#/guide' }, 'Use the data'), '.'),
   );

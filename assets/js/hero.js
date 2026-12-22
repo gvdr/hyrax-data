@@ -5,9 +5,9 @@
 // axis, the clade arcs and labels with vectors, and reads the figure's counts and partners from assets/hero/meta.json.
 // Colour is time and nothing else (ics.js): present-day and Holocene links are drawn faint so the deep ones show.
 
-import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=62c4bd95cf';
-import { periodOf, fmtAge } from './ics.js?v=62c4bd95cf';
-import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=62c4bd95cf';
+import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=d0ded1f472';
+import { periodOf, fmtAge } from './ics.js?v=d0ded1f472';
+import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=d0ded1f472';
 
 /** Key of time colours: one entry per chart unit that holds links, with the number of links and its oldest age. */
 function timeKey(D) {
@@ -27,7 +27,7 @@ const MOBILE = () => window.matchMedia('(max-width: 700px)').matches;
 const RES = () => ((window.devicePixelRatio || 1) > 1 ? 2 : 1);
 
 /**
- * opts.title, opts.framing, opts.actions: the text beside the figure (an h1, or an h2 with opts.controls).
+ * opts.name, opts.title, opts.framing, opts.actions: the text beside the figure (an h1, or an h2 with opts.controls); name is optional.
  * opts.controls: the type filter, the deep-time toggle, the reading line and the link counts (the Metaweb page). Without them the figure
  * is a picture with its time key; hovering a clade still highlights it and a click still opens it.
  * opts.onClade(name): what a click on a clade does; by default it opens the Metaweb page on that clade.
@@ -46,7 +46,7 @@ export function buildHero(app, opts) {
   const stage = h('div', { class: 'hero-stage' });
   const alt = h('p', { class: 'sr', id: 'hero-alt' });
   const fig = h('figure', { class: 'hero-fig', 'aria-labelledby': 'hero-alt' }, stage, alt, proxies);
-  const top = h('div', { class: 'hero-top' }, h(full ? 'h2' : 'h1', { id: 'hero-h' }, opts.title), h('p', { class: 'hero-frame' }, opts.framing), opts.actions || null);
+  const top = h('div', { class: 'hero-top' }, h(full ? 'h2' : 'h1', { id: 'hero-h' }, opts.title), opts.name ? h('p', { class: 'hero-name' }, opts.name) : null, h('p', { class: 'hero-frame' }, opts.framing), opts.actions || null);
   const spotRow = h('div', { class: 'hero-spot' });
   const side = full ? h('div', { class: 'hero-side' }, narrow ? null : [typeBar, spotRow, reading], keyEl) : null;
   const foot = h('div', { class: 'hero-foot' }, full ? null : keyEl, capEl);

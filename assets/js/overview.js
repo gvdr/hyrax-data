@@ -1,9 +1,9 @@
 // The home page: what the collection is, the ways into it, and what a download holds. The tools (table, timeline, quality plot) are on the
 // Datasets page and the interactive figure is on the Metaweb page.
 
-import { h, fmtInt } from './util.js?v=62c4bd95cf';
-import { buildHero } from './hero.js?v=62c4bd95cf';
-import { TYPES, TREES, TIMES, isNetwork, setsHref } from './facets.js?v=62c4bd95cf';
+import { h, fmtInt } from './util.js?v=d0ded1f472';
+import { buildHero } from './hero.js?v=d0ded1f472';
+import { TYPES, TREES, TIMES, isNetwork, setsHref } from './facets.js?v=d0ded1f472';
 
 const testOf = (list, key) => list.find((x) => x[0] === key)[2];
 
@@ -15,7 +15,8 @@ export function renderOverview(root, app) {
 
   const hero = buildHero(app, {
     title: 'Species interaction networks linked to dated phylogenies',
-    framing: `HYRAX brings ${fmtInt(nets.length)} interaction datasets from published sources into one format and matches their taxa to dated trees. ${fmtInt(nBoth)} have a tree on both sides of the network, and ${fmtInt(nPast)} hold past links beside present-day ones. Pick a dataset, download it, and run your own analysis.`,
+    name: [h('b', null, 'DAT HYRAX'), ': ', h('b', null, 'DAT'), 'ed p', h('b', null, 'HY'), 'logenies and ', h('b', null, 'R'), 'ecords of ', h('b', null, 'A'), 'ncient and e', h('b', null, 'X'), 'tant interactions'],
+    framing: `The collection brings ${fmtInt(nets.length)} interaction datasets from published sources into one format and matches their taxa to dated trees. ${fmtInt(nBoth)} have a tree on both sides of the network, and ${fmtInt(nPast)} hold past links beside present-day ones. Pick a dataset, download it, and run your own analysis.`,
     actions: h('p', { class: 'hero-actions' }, h('a', { class: 'btn', href: setsHref() }, 'Find a dataset'), h('a', { class: 'btn ghost', href: '#/guide' }, 'Use the data')),
   });
 
