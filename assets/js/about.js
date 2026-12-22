@@ -1,4 +1,4 @@
-import { h, fmtInt } from './util.js?v=581a7a815b';
+import { h, fmtInt } from './util.js?v=fdb2e8eb7b';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const REPO_URL = 'https://github.com/gvdr/hyrax-data';

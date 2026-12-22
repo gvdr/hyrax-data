@@ -1,11 +1,11 @@
-import { joinReasons, h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=581a7a815b';
-import { treeVariants, validationWords, VARIANT_LABEL, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=581a7a815b';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=581a7a815b';
-import { buildModel, buildFigure } from './figure.js?v=581a7a815b';
-import { treeChip, coverText } from './treemark.js?v=581a7a815b';
-import { assetFor, hostedNote } from './assets.js?v=581a7a815b';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl } from './review.js?v=581a7a815b';
-import { resetLinked } from './linked.js?v=581a7a815b';
+import { joinReasons, h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=fdb2e8eb7b';
+import { treeVariants, validationWords, VARIANT_LABEL, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=fdb2e8eb7b';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=fdb2e8eb7b';
+import { buildModel, buildFigure } from './figure.js?v=fdb2e8eb7b';
+import { treeChip, coverText } from './treemark.js?v=fdb2e8eb7b';
+import { assetFor, hostedNote } from './assets.js?v=fdb2e8eb7b';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl } from './review.js?v=fdb2e8eb7b';
+import { resetLinked } from './linked.js?v=fdb2e8eb7b';
 
 const setCache = new Map();
 

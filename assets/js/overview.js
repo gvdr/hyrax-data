@@ -1,9 +1,9 @@
-import { h, fmtInt, yieldNow } from './util.js?v=581a7a815b';
-import { resetLinked } from './linked.js?v=581a7a815b';
-import { buildHero } from './hero.js?v=581a7a815b';
-import { buildExample } from './example.js?v=581a7a815b';
-import { pendingCounts, pendingText } from './waiting.js?v=581a7a815b';
-import { helpReview, reviewOf } from './review.js?v=581a7a815b';
+import { h, fmtInt, yieldNow } from './util.js?v=fdb2e8eb7b';
+import { resetLinked } from './linked.js?v=fdb2e8eb7b';
+import { buildHero } from './hero.js?v=fdb2e8eb7b';
+import { buildExample } from './example.js?v=fdb2e8eb7b';
+import { pendingCounts, pendingText } from './waiting.js?v=fdb2e8eb7b';
+import { helpReview, reviewOf } from './review.js?v=fdb2e8eb7b';
 
 /** Run fn when el is within `margin` px of the viewport (at once without IntersectionObserver). Returns a cancel function. */
 function whenNear(el, margin, fn) {
@@ -71,7 +71,7 @@ export function renderOverview(root, app) {
   const mountBelow = async () => {
     if (mounting) return;
     mounting = true;
-    const m = await import('./overview-below.js?v=581a7a815b');
+    const m = await import('./overview-below.js?v=fdb2e8eb7b');
     if (!alive) return;
     below = await m.buildBelow(app, rulerSlot, work, () => alive);
   };
