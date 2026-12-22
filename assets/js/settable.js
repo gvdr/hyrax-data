@@ -1,10 +1,10 @@
-import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=2f7fe79383';
-import { ageColour, fmtAgeFull } from './ics.js?v=2f7fe79383';
-import { register, bindHot, setVisible } from './linked.js?v=2f7fe79383';
-import { treeCell, treeChip, STATE_RANK } from './treemark.js?v=2f7fe79383';
-import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=2f7fe79383';
-import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, typeWords, timeWords } from './facets.js?v=2f7fe79383';
-import { downloadOf } from './assets.js?v=2f7fe79383';
+import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=05399dd33c';
+import { ageColour, fmtAgeFull } from './ics.js?v=05399dd33c';
+import { register, bindHot, setVisible } from './linked.js?v=05399dd33c';
+import { treeCell, treeChip } from './treemark.js?v=05399dd33c';
+import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=05399dd33c';
+import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, typeWords, timeWords } from './facets.js?v=05399dd33c';
+import { downloadOf } from './assets.js?v=05399dd33c';
 
 const DEFAULTS = { kind: '', type: '', trees: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null, sort: 'trees', dir: -1, more: false, view: 'list' };
 export const FILTER = { ...DEFAULTS };
@@ -59,7 +59,7 @@ const COLS = {
       h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.title || s.id), h('span', { class: 'ttl' }, s.id), h('span', { class: 'sub-sm' }, treeChip(s), ` ${[typeWords(s), `${fmtInt(s.counts.taxa)} taxa`].filter(Boolean).join(' · ')}`)),
   },
   type: { label: 'Interaction', get: (s) => typeWords(s), cell: (s) => h('td', { class: 'wrap' }, typeWords(s) || '–') },
-  trees: { label: 'Trees', get: (s) => STATE_RANK[s.cover], cell: (s) => treeCell(s) },
+  trees: { label: 'Trees', get: (s) => s.coverRank, cell: (s) => treeCell(s) },
   taxa: { label: 'Taxa', num: true, get: (s) => s.counts.taxa, cell: (s) => h('td', { class: 'n' }, fmtInt(s.counts.taxa)) },
   links: { label: 'Links', num: true, get: (s) => s.counts.links, cell: (s) => h('td', { class: 'n' }, fmtInt(s.counts.links)) },
   oldest: { label: 'Time', get: (s) => s.oldest, cell: (s) => h('td', { class: 'lay', title: s.oldest == null ? '' : 'Oldest links: ' + fmtAgeFull(s.oldest) }, s.layers.length ? band(s) : null, timeWords(s) || '–') },
@@ -82,7 +82,7 @@ const ASCENDING_FIRST = new Set(['id', 'type', 'kind', 'region', 'get']);
 const NUMERIC = new Set(['taxa', 'links', 'phylo', 'samp', 'get']);
 
 function sortWords() {
-  if (FILTER.sort === 'trees') return FILTER.dir < 0 ? 'most trees first' : 'fewest trees first';
+  if (FILTER.sort === 'trees') return FILTER.dir < 0 ? 'best tree coverage first' : 'least tree coverage first';
   if (FILTER.sort === 'oldest') return FILTER.dir < 0 ? 'oldest links first' : 'youngest links first';
   const by = COLS[FILTER.sort].label.toLowerCase();
   if (NUMERIC.has(FILTER.sort)) return `by ${FILTER.sort === 'get' ? 'download size' : by}, ${FILTER.dir < 0 ? 'largest' : 'smallest'} first`;
@@ -203,8 +203,8 @@ export function buildSetsTable(app, { onQuery }) {
     const nb = vb == null || vb === '';
     if (na || nb) return na === nb ? (a.id < b.id ? -1 : 1) : na ? 1 : -1;
     const r = (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * FILTER.dir;
-    // most datasets share a tree state: within one, the richest network comes first
-    return r || (FILTER.sort === 'trees' ? b.counts.links - a.counts.links : 0) || (a.id < b.id ? -1 : 1);
+    // within a band of tree coverage: sets shown on their own trees before stand-ins, then the richest network
+    return r || (FILTER.sort === 'trees' ? a.standInShown - b.standInShown || b.counts.links - a.counts.links : 0) || (a.id < b.id ? -1 : 1);
   }
 
   // Rows are made and shown a screenful at a time (CHUNK, then more after each paint): a table of a hundred rows made at once is one long task.

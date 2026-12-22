@@ -2,12 +2,16 @@
 // fill says whether the rows (side a), the columns (side b), both or neither are on a tree. The colours are muted, tested
 // for deuteranopia and protanopia (see DESIGN.md), and every use carries a text label, so colour is never the only channel.
 
-import { h } from './util.js?v=2f7fe79383';
+import { h } from './util.js?v=05399dd33c';
 
 /** A side counts as "on a tree" when at least this share of its taxa can be drawn on one. */
 export const TREE_MIN = 0.25;
 /** tip_source values drawable in the default variant: a tip of the published tree, a collapsed genus tip, or a fan at a node. */
 const DRAWABLE = ['published', 'collapsed_genus', 'node_placed'];
+/** Those with a tip of their own; a taxon at a node only shares its clade's position. */
+const OWN_TIP = ['published', 'collapsed_genus'];
+/** Shares of the less covered side that part one band of the default order from the next. */
+const BANDS = [0.9, 0.75, 0.5, 0.25];
 
 export const TREE_COLOURS = { none: '#b8bec6', both: '#3d4651', rows: '#62803a', cols: '#3a64a8', ref: '#ffffff' };
 /** Text on each fill: white where the fill is dark enough (4.5:1 or more), ink on the light grey and on white. */
@@ -16,6 +20,24 @@ export const STATE_SHORT = { both: 'both', rows: 'rows', cols: 'columns', none: 
 export const STATE_WORD = { both: 'Tree on both sides', rows: 'Tree on rows only', cols: 'Tree on columns only', none: 'No tree', ref: 'Reference tree' };
 /** Sort rank of a state, most trees first. */
 export const STATE_RANK = { both: 3, rows: 2, cols: 1, none: 0, ref: -1 };
+
+/** Sort value of a set's trees: the state first, then the band of the side with the smaller share of taxa on tips. */
+export function coverRank(s) {
+  const { state } = treeCover(s);
+  const rows = Object.values(s.tree_provenance || {});
+  const share = (row) => {
+    const total = Object.values(row).reduce((n, v) => n + (Number(v) || 0), 0);
+    return total ? OWN_TIP.reduce((n, k) => n + (Number(row[k]) || 0), 0) / total : 0;
+  };
+  const least = rows.length ? Math.min(...rows.map(share)) : 0;
+  return STATE_RANK[state] * 10 + BANDS.filter((b) => least >= b).length;
+}
+
+/** Whether a tree of the set's default view is a stand-in. */
+export function standInByDefault(s) {
+  const shown = (s.tree_variants || []).find((v) => v.variant === s.default_variant);
+  return !!shown && (s.stand_in || []).some((t) => shown.tree_ids.includes(t.tree_id));
+}
 
 const SIDE_WORD = { a: 'Rows (side a)', b: 'Columns (side b)', web: 'All taxa' };
 

@@ -4,7 +4,7 @@
 // it as a short, marked stub hanging from the node (or from the middle of the stem branch) where it was placed, so that
 // no position inside the clade is implied. This module finds that node and builds the tree with the fan leaves added.
 
-import { assemble } from './newick.js?v=2f7fe79383';
+import { assemble } from './newick.js?v=05399dd33c';
 
 /** Pixel length of a fan stub, and so of the margin kept for it at the young end of a tree. */
 export const FAN_PX = 10;

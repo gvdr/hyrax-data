@@ -1,8 +1,8 @@
 // What a reader filters datasets by: interaction type, which sides have a tree, and time. One definition for the counts on the home page
 // and for the filters of the Datasets page, so a count there is always the number of rows its link opens.
 
-import { h, vurl, fmtAge } from './util.js?v=2f7fe79383';
-import { treeCover } from './treemark.js?v=2f7fe79383';
+import { h, vurl, fmtAge } from './util.js?v=05399dd33c';
+import { treeCover, coverRank, standInByDefault } from './treemark.js?v=05399dd33c';
 
 /** Interaction types of the links, in the wording of the metaweb's vocabulary; three small ones are read together as symbiosis. */
 export const TYPES = [
@@ -63,6 +63,8 @@ export async function loadTypes() {
 export function deriveFacets(s, types) {
   s.types = types.get(s.id) || [];
   s.cover = treeCover(s).state;
+  s.coverRank = coverRank(s);
+  s.standInShown = standInByDefault(s);
   // layers with fossil taxa but no links do not date any interaction
   s.linkAges = [...new Set(s.layers.filter((l) => l.n_links > 0).map((l) => l.age_ma))];
   s.oldest = s.linkAges.length ? Math.max(...s.linkAges) : null;
