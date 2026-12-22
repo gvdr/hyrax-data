@@ -2218,5 +2218,20 @@
     "state_reason": "completed",
     "title": "Methods review: Taxon trees (assembled product)",
     "url": "https://github.com/gvdr/hyrax-data/issues/138"
+  },
+  {
+    "body": "For most networks, the source is what sets them apart: 83 of the 112 have a single type of evidence, so ranking links inside them (as `support_rank` does in the four GloBI food webs) would say little. \"Literature\" is the main evidence in 51 networks, and it covers field studies, museum databases and large compilations alike.\n\n**Idea:** describe the source of each dataset with three facts, and offer them as filters on the Datasets page.\n\n1. **How the links were established:** seen directly, physical evidence (gut contents, pollen loads, traces, ancient DNA, isotopes), compiled from papers, expert judgement, or predicted.\n2. **How they were gathered:** one study with a set protocol, a compilation, or open contributions.\n3. **Whether links can be checked:** each link cites its own reference, or only the dataset as a whole.\n\n**Notes**\n\n- 1 and 3 can mostly be derived from `links.csv` (`evidence`, `refs`, `n_refs`). At a first count, 79 networks have `n_refs` on over 90% of their links, and 27 have neither `n_refs` nor `n_records`.\n- 2 needs someone to read each source description. Keep the sentence each entry is based on, so it can be corrected.\n- Avoid a single \"source quality\" score: quality depends on the question. A compilation gives breadth, but says little about whether a missing link is a real absence.\n- The sampling score does not cover this: it measures how completely links were sampled, not how far to trust each one.\n\nPossibly related: extend `support_rank` to the GloBI plant sets.\n",
+    "closed_at": null,
+    "created_at": "2026-12-22T07:42:28Z",
+    "labels": [
+      "enhancement"
+    ],
+    "login": "gvdr",
+    "number": 139,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "Feature: describe and filter datasets by the kind of source behind their links",
+    "url": "https://github.com/gvdr/hyrax-data/issues/139"
   }
 ]

@@ -2,7 +2,7 @@
 // fill says whether the rows (side a), the columns (side b), both or neither are on a tree. The colours are muted, tested
 // for deuteranopia and protanopia (see DESIGN.md), and every use carries a text label, so colour is never the only channel.
 
-import { h } from './util.js?v=a1c0d16132';
+import { h } from './util.js?v=d84ab1f93d';
 
 /** A side counts as "on a tree" when at least this share of its taxa can be drawn on one. */
 export const TREE_MIN = 0.25;
@@ -10,7 +10,7 @@ export const TREE_MIN = 0.25;
 const DRAWABLE = ['published', 'collapsed_genus', 'node_placed'];
 /** Those with a tip of their own; a taxon at a node only shares its clade's position. */
 const OWN_TIP = ['published', 'collapsed_genus'];
-/** Shares of the less covered side that part one band of the default order from the next. */
+/** Shares of the links on trees that part one band of the default order from the next. */
 const BANDS = [0.9, 0.75, 0.5, 0.25];
 
 export const TREE_COLOURS = { none: '#b8bec6', both: '#3d4651', rows: '#62803a', cols: '#3a64a8', ref: '#ffffff' };
@@ -29,20 +29,25 @@ function ownShare(s, side) {
   return total ? OWN_TIP.reduce((n, k) => n + (Number(row[k]) || 0), 0) / total : 0;
 }
 
-/** That share on the side that has a tree, the less covered one when both have; null without a tree. */
-export function treeShare(s) {
-  const { sides, state } = treeCover(s);
-  if (state === 'ref' || state === 'none') return null;
-  const shares = Object.keys(sides)
-    .filter((k) => sides[k].has)
-    .map((k) => ownShare(s, k))
-    .filter((v) => v != null);
-  return shares.length ? Math.min(...shares) : null;
+/**
+ * Share of the links a method can use with the set's own trees: those whose taxa are tips on every side that has a tree (both ends when both
+ * sides have one, one end otherwise). Null without a tree.
+ */
+export function linkShare(s) {
+  const state = treeCover(s).state;
+  const n = { both: s.links_on_trees?.both, rows: s.links_on_trees?.a, cols: s.links_on_trees?.b }[state];
+  return n == null || !s.counts.links ? null : n / s.counts.links;
 }
 
-/** Sort value of a set's trees: the state first, then the band of its share. */
+/** Share of the links that an extra view (`family`, `opentree`) puts on trees; null when the set has no such view. */
+export function viewShare(s, key) {
+  const v = s.views?.[key];
+  return v ? v.on_trees / s.counts.links : null;
+}
+
+/** Sort value of a set's trees: the state first, then the band of its share of links. */
 export function coverRank(s) {
-  const share = treeShare(s) ?? 0;
+  const share = linkShare(s) ?? 0;
   return STATE_RANK[treeCover(s).state] * 10 + BANDS.filter((b) => share >= b).length;
 }
 
@@ -103,17 +108,33 @@ export function coverText(s) {
 /** Inline style of a state's fill. */
 export const fillStyle = (state) => ({ background: TREE_COLOURS[state], color: TREE_TEXT[state] });
 
-/** The short label with the share of treeShare, rounded down so that it never reads as a higher band: "both 95%". */
+/** A share rounded down, so that it never reads as a higher band. */
+const floorPc = (v) => `${v > 0 && v < 0.01 ? '<1' : Math.floor(v * 100 + 1e-9)}%`;
+
+/** The short label with the share of linkShare: "both 95%". */
 function shareLabel(s, state) {
-  const v = treeShare(s);
-  if (v == null) return STATE_SHORT[state];
-  return `${STATE_SHORT[state]} ${v > 0 && v < 0.01 ? '<1' : Math.floor(v * 100 + 1e-9)}%`;
+  const v = linkShare(s);
+  return v == null ? STATE_SHORT[state] : `${STATE_SHORT[state]} ${floorPc(v)}`;
+}
+
+/** "95% of its links join two taxa that are tips; 97% join two families on a tree", for the header fact and tooltips. */
+export function linkCoverText(s) {
+  const v = linkShare(s);
+  if (v == null) return '';
+  const own = `${floorPc(v)} of the links ${treeCover(s).state === 'both' ? 'join two taxa that are both tips' : 'have a tip on the side with a tree'}`;
+  const more = [
+    [viewShare(s, 'opentree'), 'with the dated Open Tree'],
+    [viewShare(s, 'family'), 'as a network of families'],
+  ].filter(([x]) => x != null);
+  return own + more.map(([x, w]) => `; ${floorPc(x)} ${w}`).join('') + '.';
 }
 
 /** A table cell: the state's fill with its short label and share. */
 export function treeCell(s, extraClass = '') {
   const c = treeCover(s);
-  const td = h('td', { class: 'tcover ' + extraClass, title: coverText(s), style: fillStyle(c.state) }, shareLabel(s, c.state));
+  const fam = viewShare(s, 'family');
+  const title = [linkCoverText(s), coverText(s)].filter(Boolean).join(' ');
+  const td = h('td', { class: 'tcover ' + extraClass, title, style: fillStyle(c.state) }, shareLabel(s, c.state), fam == null ? null : h('span', { class: 'fam' }, `families ${floorPc(fam)}`));
   if (c.state === 'ref') td.classList.add('ref');
   return td;
 }

@@ -1,14 +1,14 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=a1c0d16132';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=a1c0d16132';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=a1c0d16132';
-import { buildModel, buildFigure } from './figure.js?v=a1c0d16132';
-import { treeChip, coverText } from './treemark.js?v=a1c0d16132';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=a1c0d16132';
-import { typeWords, timeWords } from './facets.js?v=a1c0d16132';
-import { filterToQuery } from './settable.js?v=a1c0d16132';
-import { loaderCode, codeBlock } from './code.js?v=a1c0d16132';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=a1c0d16132';
-import { resetLinked } from './linked.js?v=a1c0d16132';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=d84ab1f93d';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=d84ab1f93d';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=d84ab1f93d';
+import { buildModel, buildFigure } from './figure.js?v=d84ab1f93d';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=d84ab1f93d';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=d84ab1f93d';
+import { typeWords, timeWords, segmented } from './facets.js?v=d84ab1f93d';
+import { filterToQuery } from './settable.js?v=d84ab1f93d';
+import { loaderCode, codeBlock } from './code.js?v=d84ab1f93d';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=d84ab1f93d';
+import { resetLinked } from './linked.js?v=d84ab1f93d';
 
 const setCache = new Map();
 
@@ -544,6 +544,29 @@ function treeCards(set, s, app) {
   );
 }
 
+/** The extra views of a set (index `views`): the same links with other tips. Each is a set file and a download of its own. */
+const VIEWS = {
+  family: {
+    label: 'Families',
+    folder: '_family',
+    text: (s, v) => [
+      `The links pooled by family: ${fmtInt(v.links)} pairs of families, placed on a dated family tree`,
+      v.nematode_tree ? ' and, for nematodes, a tree of their own' : '',
+      `. ${Math.round(100 * viewShare(s, 'family'))}% of the dataset\u2019s links join two families on a tree, against ${Math.round((100 * s.links_on_trees.both) / s.counts.links)}% of species pairs. It suits questions about deep history and says nothing about species within a family. `,
+      h('a', { href: '#/guide?families' }, 'When to use it'),
+      '.',
+    ],
+  },
+  opentree: {
+    label: 'Open Tree',
+    folder: '_opentree',
+    text: (s, v) => [
+      `The same links, with ${v.sides.map((x) => (x === 'web' ? 'all taxa' : `side ${x}`)).join(' and ')} on the dated Open Tree of Life, which holds more of these species than the dataset\u2019s own trees. `,
+      `${Math.round(100 * viewShare(s, 'opentree'))}% of the links join two species on a tree, against ${Math.round((100 * s.links_on_trees.both) / s.counts.links)}%. Only species close to a published date are used; other ages are interpolated, so trust the branching more than the branch lengths.`,
+    ],
+  },
+};
+
 function figureCaption(model) {
   const T = model.T;
   const n = T.taxon.length;
@@ -691,6 +714,7 @@ export function renderSet(root, app, id) {
         fact(s.kind === 'foodweb' || isRef ? 'Taxa' : 'Between', sidesText(s)),
         fact('Size', `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
         fact('Trees', h('span', { class: 'tree-cover' }, treeChip(s), ' ', coverText(s))),
+        fact('Links on trees', isRef ? null : linkCoverText(s)),
         fact('Time', timeWords(s)),
         fact('Region', s.region),
         fact('Licence', s.licence),
@@ -886,6 +910,47 @@ export function renderSet(root, app, id) {
       const introHolder = h('div');
       const intro = [];
       let picker = null;
+      // The extra views have a figure of their own, drawn in place of the species figure.
+      const speciesOnly = h('div');
+      const viewNote = h('div', { 'aria-live': 'polite' });
+      const viewKeys = Object.keys(VIEWS).filter((k) => s.views?.[k]);
+      const showView = async (key) => {
+        speciesOnly.hidden = key !== 'species';
+        if (key === 'species') {
+          viewNote.replaceChildren();
+          return build();
+        }
+        const mine = ++buildId;
+        const view = VIEWS[key];
+        const v = s.views[key];
+        if (figure) figure.destroy();
+        figure = null;
+        introHolder.replaceChildren();
+        summaryHolder.replaceChildren();
+        holder.replaceChildren(h('p', { class: 'loading' }, 'Loading…'));
+        viewNote.replaceChildren(
+          h('p', { class: 'prose' }, view.text(s, v)),
+          h('p', null, h('a', { class: 'btn', href: v.download, download: '' }, icon('down'), `Download this version (${fmtBytes(v.download_bytes)})`)),
+          h('details', { class: 'summary' }, h('summary', null, 'Load it in R'), codeBlock(loaderCode(s.id + view.folder, v.download), `R: download and read ${s.id}${view.folder}`)),
+        );
+        try {
+          const file = setCache.get(v.set) || (await fetchJSON(v.set, null, v.set_bytes));
+          setCache.set(v.set, file);
+          if (cancelled || mine !== buildId) return;
+          model = buildModel(file, treeVariants(file, null)[0], 0);
+          figure = buildFigure(model);
+          holder.replaceChildren(figure.el);
+          summaryHolder.replaceChildren(figureSummary(model, s));
+          introHolder.replaceChildren(h('p', { class: 'prose' }, figureCaption(model)));
+        } catch (e) {
+          if (cancelled || mine !== buildId) return;
+          holder.replaceChildren(h('p', { class: 'err' }, `Could not load this version: ${e.message}.`), h('button', { type: 'button', class: 'btn', onclick: () => showView(key) }, 'Try again'));
+        }
+      };
+      if (viewKeys.length) {
+        const seg = segmented('Network shown', [['species', 'As recorded'], ...viewKeys.map((k) => [k, VIEWS[k].label])], 'species', showView);
+        intro.push(h('div', { class: 'tree-toggle' }, h('span', { class: 'tt-label' }, 'Network shown'), seg), viewNote, speciesOnly);
+      }
       if (variants.length > 1) {
         picker = treePicker(variants, set, (v) => {
           if (v === current) return;
@@ -894,7 +959,9 @@ export function renderSet(root, app, id) {
           picker.setCurrent(v);
           build();
         }, current, app);
-        intro.push(h('div', { class: 'tree-toggle' }, h('span', { class: 'tt-label' }, 'Tree shown'), picker.seg), picker.table);
+        const row = [h('div', { class: 'tree-toggle' }, h('span', { class: 'tt-label' }, 'Tree shown'), picker.seg), picker.table];
+        if (viewKeys.length) speciesOnly.append(...row);
+        else intro.push(...row);
       }
       intro.push(introHolder);
       if (!s.counts.links) {

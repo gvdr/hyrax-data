@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The release, Rust only (M6). Same steps as release.sh, but every data step runs in the hyrax engine
 # (datasets/engine) and every output is keyed: an output whose inputs and code are unchanged is reused.
-# Node stays for the hero rasters and the stamp (site JS tooling). R is not called.
+# Node stays for the hero rasters and the stamp (site JS tooling). R is called only for the recount of the views (coverage/check.R).
 #   site/build/release.sh            run every step from datasets/
 #   site/build/release.sh --dry-run  print the steps, run nothing
 #   site/build/release.sh --hero     rebuild the hero rasters even when metaweb/out/counts.json is unchanged
@@ -77,6 +77,7 @@ fi
 
 step "7. full check"
 run "$H" check --data site/data --site site --out site/build
+run Rscript coverage/check.R
 
 if [ "$dry" = 0 ] && grep -q '"hero_rasters","warn"' site/build/check-report.csv; then
   echo "FAIL: the home figure does not match data/hero.json (rerun with --hero)" >&2; exit 1

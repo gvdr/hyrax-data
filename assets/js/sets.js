@@ -1,7 +1,7 @@
-import { h, fmtInt } from './util.js?v=a1c0d16132';
-import { resetLinked } from './linked.js?v=a1c0d16132';
-import { isNetwork, segmented } from './facets.js?v=a1c0d16132';
-import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=a1c0d16132';
+import { h, fmtInt } from './util.js?v=d84ab1f93d';
+import { resetLinked } from './linked.js?v=d84ab1f93d';
+import { isNetwork, segmented } from './facets.js?v=d84ab1f93d';
+import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=d84ab1f93d';
 
 const VIEWS = [
   ['list', 'List'],
@@ -29,8 +29,8 @@ export function renderSets(root, app, query) {
     parts.set(view, null);
     const part =
       view === 'timeline'
-        ? (await import('./ruler.js?v=a1c0d16132')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
-        : (await import('./plot.js?v=a1c0d16132')).buildPlot(sets, { navigate });
+        ? (await import('./ruler.js?v=d84ab1f93d')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
+        : (await import('./plot.js?v=d84ab1f93d')).buildPlot(sets, { navigate });
     if (!alive) return part.destroy();
     parts.set(view, part);
     (view === 'timeline' ? rulerSlot : plotSlot).append(part.el);
@@ -49,7 +49,7 @@ export function renderSets(root, app, query) {
     'section',
     { class: 'page-head' },
     h('h1', null, 'Datasets'),
-    h('p', null, `${fmtInt(nets)} interaction networks, listed with the best tree coverage first: the percentage is the share of taxa with a tip of their own, on the less covered side. Open one to see its trees and matrix, sources and licence, or download it from here. `, h('a', { href: '#/guide' }, 'How to use the data'), '.'),
+    h('p', null, `${fmtInt(nets)} interaction networks, listed with the best tree coverage first: the percentage is the share of links whose taxa are tips of a dated tree. Where few are, many datasets also come as a network of families. Open one to see its trees and matrix, sources and licence, or download it from here. `, h('a', { href: '#/guide' }, 'How to use the data'), '.'),
   );
   const views = segmented('View', VIEWS, FILTER.view, (v) => {
     show(v);

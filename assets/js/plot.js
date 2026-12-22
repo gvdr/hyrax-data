@@ -1,7 +1,7 @@
-import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=a1c0d16132';
-import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=a1c0d16132';
-import { register, unregister, bindHot } from './linked.js?v=a1c0d16132';
-import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=a1c0d16132';
+import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=d84ab1f93d';
+import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=d84ab1f93d';
+import { register, unregister, bindHot } from './linked.js?v=d84ab1f93d';
+import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=d84ab1f93d';
 
 const INK = '#1d2733';
 const NO_AGE = '#cfd6de';

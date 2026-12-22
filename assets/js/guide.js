@@ -1,11 +1,11 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code is R and was run on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=a1c0d16132';
-import { setsHref } from './facets.js?v=a1c0d16132';
-import { loaderCode, codeBlock } from './code.js?v=a1c0d16132';
-import { downloadOf } from './assets.js?v=a1c0d16132';
-import { renderProse, DOI } from './prose.js?v=a1c0d16132';
+import { h, fmtInt } from './util.js?v=d84ab1f93d';
+import { setsHref } from './facets.js?v=d84ab1f93d';
+import { loaderCode, codeBlock } from './code.js?v=d84ab1f93d';
+import { downloadOf } from './assets.js?v=d84ab1f93d';
+import { renderProse, DOI } from './prose.js?v=d84ab1f93d';
 
 const EXAMPLE = 'birds_plants';
 
@@ -115,6 +115,13 @@ export function renderGuide(root, app, query) {
             ),
             h('p', null, 'The limits come from a ', h('a', { href: 'methods/samemask-README.md' }, 'simulation of 800 worlds'), ' in which tips were removed, grafted back, and compared with the full tree. Signal and reconstruction stayed within tolerance up to 60% grafted tips when species were added inside a sampled genus (the most that was tested), but only up to 10% when whole genera were added inside a family. Trait rates and K were biased at every fraction. The models are simplified, so take the limits as guidance; WHICH_TREE.md in each download gives the shares for that dataset. ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' explains why rates suffer most.'),
             h('p', null, h('a', { href: '#/about?trees' }, 'How each kind of tree is assembled'), '.'),
+          ],
+          [
+            'families',
+            'When few species are on a tree',
+            h('p', null, 'For many groups, most of all moths and parasitic worms, no published dated tree holds most of the species. The Datasets page shows the share of links whose taxa are tips of a tree. Where families do clearly better, the dataset page offers a second version, Families, with its own download.'),
+            h('p', null, 'There the links are pooled by family and each tip is a family. A link says that at least one member of one family interacts with at least one member of the other; n_species_links says how many links of the dataset it stands for, and members.csv gives the family of every taxon. Use it for questions about deep history, such as whether old lineages keep their partners. It cannot answer questions about species within a family, and large, well-studied families have more links for that reason alone.'),
+            h('p', null, 'The family tree is that of ', DOI('10.1111/jse.13053', 'Del Risco et al. 2024'), '. Its ages agree well with a dated tree of insect families built from sequences (rank correlation 0.98 over 784 families), but about two thirds of the splits differ, so check any result that rests on which families are sisters. Nematode families use the tree of ', DOI('10.1038/s41559-026-03128-9', 'Lu et al. 2026'), '. We found no dated tree files for tapeworms, flukes and monogeneans, so links with them stay off the tree.'),
           ],
           [
             'evidence',

@@ -1,10 +1,10 @@
 // Tree-and-matrix figure on canvas: dated trees drawn to scale on the margins, the interaction matrix between
 // them, cells coloured by the time layer of the link. Built for ~10,000 tips and ~120,000 links.
 
-import { parseNewick } from './newick.js?v=a1c0d16132';
-import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=a1c0d16132';
-import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=a1c0d16132';
-import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=a1c0d16132';
+import { parseNewick } from './newick.js?v=d84ab1f93d';
+import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=d84ab1f93d';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=d84ab1f93d';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=d84ab1f93d';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
@@ -1107,6 +1107,7 @@ export function buildFigure(model) {
       if (L.n_records && L.n_records[k]) extra.push(L.n_records[k] + (L.n_records[k] === 1 ? ' record' : ' records'));
       if (L.n_refs && L.n_refs[k]) extra.push(L.n_refs[k] + (L.n_refs[k] === 1 ? ' reference' : ' references'));
       if (L.weight && L.weight[k] != null) extra.push('weight ' + L.weight[k]);
+      if (L.n_species_links) extra.push(`${fmtInt(L.n_species_links[k])} link${L.n_species_links[k] === 1 ? '' : 's'} of the dataset pooled here`);
       if (L.site && L.site[k] >= 0 && dict.site) extra.push('site ' + dict.site[L.site[k]]);
       if (extra.length) out.push(h('div', { class: 'tm' }, extra.join(' · ')));
       if (supportOf) out.push(h('div', { class: 'tm' }, `Support ${supportOf[k]} of 5: ${SUPPORT_LABEL[supportOf[k]].toLowerCase()}`));

@@ -30,7 +30,7 @@ const walk = (dir) => {
   return out;
 };
 // what the browser loads and that is not stamped text: data, rasters, pictures, fonts (the duckdb engine and the downloads are left out: large and fixed)
-const OTHER = [...list('data', '.json'), ...(fs.existsSync(path.join(site, 'data/sets')) ? list('data/sets', '.json') : []), ...walk('assets/hero'), ...walk('assets/img'), ...walk('assets/fonts'), 'assets/favicon.svg'].filter((f) => fs.existsSync(path.join(site, f)));
+const OTHER = [...list('data', '.json'), ...(fs.existsSync(path.join(site, 'data/sets')) ? list('data/sets', '.json') : []), ...list('data/views', '.json'), ...walk('assets/hero'), ...walk('assets/img'), ...walk('assets/fonts'), 'assets/favicon.svg'].filter((f) => fs.existsSync(path.join(site, f)));
 
 const V = /\?v=[0-9a-f]+/g;
 const HV = /(window\.HYRAX_V = ')[0-9a-f]*(')/;
