@@ -23,8 +23,8 @@ globi_tetrapods_nearctic_desert,predation,predation,direct,1909
 herb_agromyzidae_2023,leafmining,herbivory,direct,190
 herb_chazot2019_genera_hosts,larval_herbivory,herbivory,direct,1854
 herb_colias_wang2025,larval_herbivory,herbivory,direct,259
-herb_gaytan2026_europe,larval_herbivory,herbivory,direct,19254
-herb_hosts_lepidoptera,larval_herbivory,herbivory,direct,100598
+herb_gaytan2026_europe,larval_herbivory,herbivory,direct,19230
+herb_hosts_lepidoptera,larval_herbivory,herbivory,direct,100071
 herb_nepticulidae_mines,herbivory,herbivory,direct,344
 herb_permafrost_faeces_polling2021,herbivory,herbivory,direct,774
 herb_strutzenberger_fiedler2021,larval_herbivory,herbivory,direct,8508
@@ -51,7 +51,7 @@ mut_poll_euppollnet_syrphids_lepidoptera_papilionoidea,pollination,pollination,d
 mut_poll_euppollnet_syrphids_lepidoptera_syrphidae,pollination,pollination,direct,4571
 mut_poll_frug_neobat,frugivory,frugivory_seed_dispersal,direct,1253
 mut_poll_frug_neobat,pollination,pollination,direct,478
-mut_poll_global_compilations_wol_families,pollination,pollination,direct,7486
+mut_poll_global_compilations_wol_families,pollination,pollination,direct,7202
 mut_poll_hummingbirds_maruyama2024,pollination,pollination,direct,1163
 mut_poll_hummingbirds_sonne2020,pollination,pollination,direct,1235
 mut_poll_messel_bees_wappler2015,pollination,pollination,direct,27
