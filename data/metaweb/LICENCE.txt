@@ -6,7 +6,7 @@ licence text and basis of every stage: cite the stages, whose data you use, when
 
 The licence_basis of a link row is the basis of its stage in index.json:
 
-- licence (788,890 links of 60 stages): the licence of the stage allows redistribution; the licence text is in sources.csv.
+- licence (788,889 links of 60 stages): the licence of the stage allows redistribution; the licence text is in sources.csv.
 
 - facts_no_licence (293,228 links of 50 stages): the source, or a component of it, states no licence. These are factual data on species interactions and phylogenies, re-derived and redistributed for research with full attribution. Cite the original source. Rights-holders who wish to have a dataset removed can open an issue: https://github.com/gvdr/hyrax-data/issues
 

@@ -1,10 +1,10 @@
 // Tree-and-matrix figure on canvas: dated trees drawn to scale on the margins, the interaction matrix between
 // them, cells coloured by the time layer of the link. Built for ~10,000 tips and ~120,000 links.
 
-import { parseNewick } from './newick.js?v=30739d94b2';
-import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=30739d94b2';
-import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=30739d94b2';
-import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=30739d94b2';
+import { parseNewick } from './newick.js?v=a1c0d16132';
+import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=a1c0d16132';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=a1c0d16132';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=a1c0d16132';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
@@ -425,12 +425,18 @@ function nameAt(model, axis, pos) {
   return '';
 }
 
+const SUPPORT_LABEL = [null, 'Two independent sources', 'One study or database', 'Expert list only', 'Repeated iNaturalist observations', 'Single iNaturalist observation'];
+
 export function buildFigure(model) {
   const { rows, cols } = model;
   const treeOnly = model.treeOnly;
   const t = tip();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const visible = new Array(model.layers.length).fill(true);
+  // Support rank of each link (1 strongest to 5 weakest), only in the sets that have it
+  const supportOf = treeOnly ? null : model.set.links.support_rank || null;
+  const shownRank = new Array(6).fill(true);
+  const shown = (k) => visible[model.set.links.layer[k]] && (!supportOf || shownRank[supportOf[k]]);
   let full = false; // show the whole depth even when a tree is older than CLIP_MA
 
   const base = h('canvas', { 'aria-hidden': 'true' });
@@ -653,8 +659,8 @@ export function buildFigure(model) {
       const r = lr[k];
       const c = lc[k];
       if (r < r0 - 1 || r >= r1 || c < c0 - 1 || c >= c1) continue;
+      if (!shown(k)) continue;
       const li = L.layer[k];
-      if (!visible[li]) continue;
       let x = (c - c0) * sx;
       let y = (r - r0) * sy;
       let w = sx;
@@ -1026,7 +1032,7 @@ export function buildFigure(model) {
         for (let q = rowStart[r]; q < rowStart[r + 1]; q++) {
           const k = rowLinks[q];
           const c = lc[k];
-          if (c + 1 > cLo && c < cHi && visible[L.layer[k]]) {
+          if (c + 1 > cLo && c < cHi && shown(k)) {
             out.links.push(k);
             n++;
           }
@@ -1103,6 +1109,7 @@ export function buildFigure(model) {
       if (L.weight && L.weight[k] != null) extra.push('weight ' + L.weight[k]);
       if (L.site && L.site[k] >= 0 && dict.site) extra.push('site ' + dict.site[L.site[k]]);
       if (extra.length) out.push(h('div', { class: 'tm' }, extra.join(' · ')));
+      if (supportOf) out.push(h('div', { class: 'tm' }, `Support ${supportOf[k]} of 5: ${SUPPORT_LABEL[supportOf[k]].toLowerCase()}`));
       if (res.links.length > 1) out.push(h('div', { class: 'tm more' }, `${res.links.length - 1} more link${res.links.length > 2 ? 's' : ''} under this pixel (oldest shown). Zoom in.`));
     } else if (res.row != null && res.col != null && res.cell) {
       const pitch = G.mh / view.rn;
@@ -1365,6 +1372,24 @@ export function buildFigure(model) {
     }
   }
 
+  // Support legend: hides or shows the links of each rank
+  let support = null;
+  if (supportOf) {
+    const n = new Array(6).fill(0);
+    for (let q = 0; q < model.order.length; q++) n[supportOf[model.order[q]]]++;
+    support = h('div', { class: 'legend support', role: 'group', 'aria-label': 'Support for the links, strongest first' }, h('span', { class: 'lg-name' }, 'Support'));
+    for (let r = 1; r <= 5; r++) {
+      if (!n[r]) continue;
+      const b = h('button', { type: 'button', class: 'lay-chip', 'aria-pressed': 'true', title: `${SUPPORT_LABEL[r]}. Click to hide or show these links.` }, h('span', { class: 'ln' }, `${r} ${SUPPORT_LABEL[r]}`), h('span', { class: 'lc' }, fmtInt(n[r])));
+      b.addEventListener('click', () => {
+        shownRank[r] = !shownRank[r];
+        b.setAttribute('aria-pressed', String(shownRank[r]));
+        schedule();
+      });
+      support.append(b);
+    }
+  }
+
   // Key to the marks of the tree: taxa placed at a node, and tips grafted by each method.
   const key = h('div', { class: 'tree-key', role: 'group', 'aria-label': 'Marks on the tree' });
   const nFan = (rows.nFan || 0) + (cols && cols !== rows ? cols.nFan : 0);
@@ -1383,7 +1408,7 @@ export function buildFigure(model) {
   for (let m = 1; m < 4; m++) {
     if (gTips[m]) key.append(h('span', { class: 'key-chip' }, glyph(METHOD_DASH[m], false), h('span', null, METHOD_LABEL[GRAFT_METHODS[m - 1]]), h('span', { class: 'lc' }, fmtInt(gTips[m]))));
   }
-  const el = h('div', { class: 'fig' }, h('div', { class: 'fig-bar' }, legend, tools), key.childElementCount ? key : null, plate, status);
+  const el = h('div', { class: 'fig' }, h('div', { class: 'fig-bar' }, legend, tools), support, key.childElementCount ? key : null, plate, status);
   const stopObserving = observeWidth(plate, () => resize());
 
   return {

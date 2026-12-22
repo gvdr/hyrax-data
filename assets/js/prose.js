@@ -1,6 +1,6 @@
 // The long-text pages (Use the data, About): a sticky list of contents beside a column of sections.
 
-import { h } from './util.js?v=30739d94b2';
+import { h } from './util.js?v=a1c0d16132';
 
 export const DOI = (doi, text) => h('a', { href: 'https://doi.org/' + doi, rel: 'noopener', target: '_blank' }, text);
 

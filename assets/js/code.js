@@ -1,6 +1,6 @@
 // R code shown on the site: the loader every download answers to, and a block with a copy button.
 
-import { h } from './util.js?v=30739d94b2';
+import { h } from './util.js?v=a1c0d16132';
 
 const SITE = 'https://gvdr.github.io/hyrax-data/';
 

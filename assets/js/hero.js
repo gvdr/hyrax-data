@@ -5,9 +5,9 @@
 // axis, the clade arcs and labels with vectors, and reads the figure's counts and partners from assets/hero/meta.json.
 // Colour is time and nothing else (ics.js): present-day and Holocene links are drawn faint so the deep ones show.
 
-import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=30739d94b2';
-import { periodOf, fmtAge } from './ics.js?v=30739d94b2';
-import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=30739d94b2';
+import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=a1c0d16132';
+import { periodOf, fmtAge } from './ics.js?v=a1c0d16132';
+import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=a1c0d16132';
 
 /** Key of time colours: one entry per chart unit that holds links, with the number of links and its oldest age. */
 function timeKey(D) {

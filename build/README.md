@@ -118,7 +118,7 @@ After writing, the script re-reads every `dataset.csv` from the store and stops 
              grafted_tips[], grafted_method[], validation[] } ],                // grafted and scaffold trees only
   taxa:   { taxon[], name{} or [], resolved{} or [], side[], rank[], status[], age_ma[], tree[], tip[], placement[],
             graft_tree[], graft_tip[], tip_source[], collapsed_tree[], collapsed_tip[], layers[]? },
-  links:  { a[], b[], layer[], evidence[], interaction[], certainty[]?, n_records[]?, n_refs[]?, weight[]?, site[]? },
+  links:  { a[], b[], layer[], evidence[], interaction[], certainty[]?, n_records[]?, n_refs[]?, support_rank[]?, weight[]?, site[]? },
   dict:   { layer[], evidence[], interaction[], interaction_type[], certainty[]?, site[]? },
   quality_text: null | {support_basis, completeness_basis, notes, basis},
   placement_feasibility?: {taxa[], n_instances[], resolved[], non_monophyletic[], ambiguous[], missing_anchor[], share[], note[], on_reference[]},   // M5, node-placed taxa only

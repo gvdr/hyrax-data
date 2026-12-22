@@ -1,11 +1,11 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code is R and was run on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=30739d94b2';
-import { setsHref } from './facets.js?v=30739d94b2';
-import { loaderCode, codeBlock } from './code.js?v=30739d94b2';
-import { downloadOf } from './assets.js?v=30739d94b2';
-import { renderProse, DOI } from './prose.js?v=30739d94b2';
+import { h, fmtInt } from './util.js?v=a1c0d16132';
+import { setsHref } from './facets.js?v=a1c0d16132';
+import { loaderCode, codeBlock } from './code.js?v=a1c0d16132';
+import { downloadOf } from './assets.js?v=a1c0d16132';
+import { renderProse, DOI } from './prose.js?v=a1c0d16132';
 
 const EXAMPLE = 'birds_plants';
 
@@ -120,6 +120,7 @@ export function renderGuide(root, app, query) {
             'evidence',
             'Evidence and quality',
             h('p', null, 'Filter links.csv on evidence and certainty when your question needs stronger records. In a compiled dataset a missing link usually means that nobody recorded it, not that it was looked for and absent.'),
+            h('p', null, 'The four GloBI food webs also have a support_rank for each link, strongest first: 1 two independent sources, 2 one study or database, 3 an expert list only, 4 repeated iNaturalist observations, 5 a single one. It is an order we chose, not a probability, so filter or sort by it rather than averaging it. For example, links[links$support_rank <= 2, ] keeps the links with a published study or two independent sources.'),
             h('p', null, 'Two scores from 0 to 1 help with screening: how robust the trees are, and how completely the links were sampled. A score is withheld when a main ingredient is missing, so a dash is not a zero. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
             h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference. '), 'Nothing here establishes that a particular ancient interaction took place.'),
           ],

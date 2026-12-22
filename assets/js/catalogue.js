@@ -1,5 +1,5 @@
-import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=30739d94b2';
-import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=30739d94b2';
+import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=a1c0d16132';
+import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=a1c0d16132';
 
 const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', sort: 'id', dir: 1 };
 
