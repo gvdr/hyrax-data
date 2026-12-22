@@ -19,10 +19,10 @@ If you are an author of a source, or curated or used a set, say so in the form (
 
 ## The flow
 
-1. **Pick a set.** On the site, the overview's *Help review* strip lists sets with no review, the most important first (sets with several time layers, then sets with grafted or stand-in trees, then the rest). The *Sets* table can be filtered by review status.
+1. **Pick a set.** On the site, the *Datasets* page can be filtered by review status (under *More options*). Sets with no review need one most, first of all those with several time layers and those with grafted or stand-in trees; a second review of a reviewed set is welcome too.
 2. **Download it.** The *Download* button on the set page, or `https://gvdr.github.io/hyrax-data/data/download/<set id>.zip`.
 3. **Go through the checklist below**, file by file, and note what you find as you go.
-4. **Submit one review issue per set.** The *Review this set* button on the set page opens the form with the set id filled in, or open [a review form](https://github.com/gvdr/hyrax-data/issues/new?template=set-review.yml) yourself. A single error with no full review: use [Report an error](https://github.com/gvdr/hyrax-data/issues/new?template=data-error.yml).
+4. **Submit one review issue per set.** The *Review this dataset* button on the set page (under *Review*) opens the form with the set id filled in, or open [a review form](https://github.com/gvdr/hyrax-data/issues/new?template=set-review.yml) yourself. A single error with no full review: use [Report an error](https://github.com/gvdr/hyrax-data/issues/new?template=data-error.yml).
 5. **The maintainer confirms** your review by labelling it with a verdict (see *How verdicts are recorded*). It then shows on the set page, with your name and ORCID iD, at the next release.
 
 ## What is in the download
@@ -127,7 +127,7 @@ Use the [methods review form](https://github.com/gvdr/hyrax-data/issues/new?temp
 | Quality scores | [`methods/quality-definitions.md`](methods/quality-definitions.md), [`build/quality.R`](build/quality.R), the scores of a set page | Recompute a set's `link_completeness` or `row_surrogate_share` from its files; does the definition say what the code does? Are the scores sensible for the cases they are shown for? |
 | Automated checks | [`methods/checks.md`](methods/checks.md), [`build/check.R`](build/check.R) | Does each rule test what it says? Which errors would pass all the checks? |
 | Export contract | [`build/README.md`](build/README.md) | Is the licence rule defensible? Is the description of the files exact? |
-| Grafted trees, taxon trees | In each set; the sets listed by the *Sets* table filter | As in item 8 above, across sets: sample five sets and compare their `graft_validation.csv` with the rollout table and the review's rules |
+| Grafted trees, taxon trees | In each set; the sets listed by the *Datasets* page filter | As in item 8 above, across sets: sample five sets and compare their `graft_validation.csv` with the rollout table and the review's rules |
 | Metaweb, metatree | The product's own page, when published | Metaweb: draw 10 links across sets, trace each to its set and source; check that names merge only on accepted ids, that interaction types and time layers are kept apart and that non-commercial links stay marked. Metatree: draw 10 clades, compare their crown ages with the source tree; check that joins between clades are labelled as secondary-dated and that its tips equal the union of the clade trees' tips and fossils |
 
 ## How verdicts are recorded

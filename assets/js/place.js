@@ -4,7 +4,7 @@
 // it as a short, marked stub hanging from the node (or from the middle of the stem branch) where it was placed, so that
 // no position inside the clade is implied. This module finds that node and builds the tree with the fan leaves added.
 
-import { assemble } from './newick.js?v=fdb2e8eb7b';
+import { assemble } from './newick.js?v=2f7fe79383';
 
 /** Pixel length of a fan stub, and so of the margin kept for it at the young end of a tree. */
 export const FAN_PX = 10;
@@ -254,8 +254,12 @@ export function markGrafted(P, codes) {
 
 // ---- tree variants ----
 
-/** Share of grafted tips above which a grafted tree is outside the range tested in the same-mask simulation. */
-export const GRAFT_TESTED_MAX = 0.3;
+/**
+ * Limits of the same-mask simulation (methods/samemask-README.md, Threshold) on the share of grafted tips: tips anchored at family rank stay
+ * within tolerance up to 10%, tips anchored at genus rank up to 60%, the most that was tested.
+ */
+export const GRAFT_FAMILY_MAX = 0.1;
+export const GRAFT_TESTED_MAX = 0.6;
 
 export const VARIANT_LABEL = { published: 'Published tree', collapsed: 'Genus-collapsed (published tree cut at genus)', grafted: 'With grafted tips', scaffold: 'Taxon tree (scaffold)' };
 
@@ -277,7 +281,7 @@ export const VARIANT_INFO = {
   },
   grafted: {
     what: 'Published tree augmented by taxonomic addition (TACT) across at least 100 posterior draws; grafted branches are dashed.',
-    suits: 'Sensitivity runs for interaction signal (Mantel-type) and ancestral reconstruction up to ~30% grafted tips. Avoid for trait rates (σ²), Blomberg\u2019s K, or other branch-length statistics.',
+    suits: 'Sensitivity runs for interaction signal (Mantel-type) and ancestral reconstruction, up to 10% grafted tips when anchored at a family and 60% at a genus. Avoid for trait rates (σ²), Blomberg\u2019s K, or other branch-length statistics.',
   },
   scaffold: {
     what: 'Classification-based taxon tree from the Paleobiology Database, with node ages as first-appearance bounds rather than divergence times.',

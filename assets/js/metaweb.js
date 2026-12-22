@@ -2,10 +2,11 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=fdb2e8eb7b';
-import { h, fmtInt, fetchJSON } from './util.js?v=fdb2e8eb7b';
-import { fmtAge, ageWords } from './ics.js?v=fdb2e8eb7b';
-import { assetFor, hostedNote } from './assets.js?v=fdb2e8eb7b';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=2f7fe79383';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=2f7fe79383';
+import { buildHero } from './hero.js?v=2f7fe79383';
+import { fmtAge, ageWords } from './ics.js?v=2f7fe79383';
+import { assetFor, hostedNote } from './assets.js?v=2f7fe79383';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -126,10 +127,14 @@ export function renderMetaweb(root, app, query) {
   let hasIx = false; // the build has the de-duplicated interactions table (counts.json: interactions)
   const status = h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading DuckDB query engine…'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, 'About 35 MB, downloaded once from this site and cached by your browser.'));
   const body = h('div', { class: 'mw-body', hidden: true });
+  // The interactive figure of all links, under the search and the tables; built when the reader gets near it.
+  const figSlot = h('div', { class: 'mw-fig' });
+  let hero = null;
+  let showClade = null; // lists the links of a clade in the query box, once the engine runs
   const page = h(
     'article',
     { class: 'page metaweb' },
-    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All recorded links across HYRAX in a single table, linking taxa across datasets on exact or synonym GBIF matches. Search for a taxon to inspect its recorded partners, or query the tables directly with SQL.')),
+    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All recorded links across HYRAX in a single table, linking taxa across datasets on exact or synonym GBIF matches. Search for a taxon to inspect its recorded partners, query the tables with SQL, or ', h('button', { type: 'button', class: 'linkbtn', onclick: () => figSlot.scrollIntoView({ block: 'start' }) }, 'explore the figure of all links'), '.')),
     app?.index?.frozen_products?.metaweb ? h('div', { class: 'banner', role: 'note' }, h('p', null, h('strong', null, `Frozen as of ${app.index.frozen_products.metaweb.as_of}. `), app.index.frozen_products.metaweb.note)) : null,
     h(
       'div',
@@ -138,8 +143,18 @@ export function renderMetaweb(root, app, query) {
     ),
     status,
     body,
+    figSlot,
   );
   root.replaceChildren(page);
+  const stopNear = whenNear(figSlot, 300, () => {
+    hero = buildHero(app, {
+      controls: true,
+      title: 'All links on one tree',
+      framing: 'Links between families, drawn along the metatree. Filter by interaction, or bring out the few links from deep time.',
+      onClade: (name) => showClade && showClade(name),
+    });
+    figSlot.append(hero.el);
+  });
   const factsEl = page.querySelector('.mw-facts');
   const bar = status.querySelector('.prog i');
 
@@ -565,14 +580,7 @@ export function renderMetaweb(root, app, query) {
     sqlBox.value = CANNED[0].sql;
     sqlNote.textContent = 'Pick a query above, or write your own.';
     // `?clade=<Name>`: the links of a family, order, class or phylum, grouped by the partner's family.
-    const mc = /(?:^|&)clade=([^&]+)/.exec(query || '');
-    if (mc) {
-      let name = mc[1];
-      try {
-        name = decodeURIComponent(name);
-      } catch {
-        /* the router already decoded it */
-      }
+    showClade = async (name) => {
       const lit = name.replace(/'/g, "''");
       sqlBox.value = `WITH ends AS (
   SELECT l.b AS partner, l.interaction, l.age_ma FROM links l JOIN taxa t ON t.mid = l.a
@@ -589,9 +597,12 @@ ORDER BY n_links DESC
 LIMIT 200`;
       sqlNote.textContent = `Links of ${name} in the metaweb, grouped by partner family.`;
       cannedBtns.forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      history.replaceState(null, '', '#/metaweb?clade=' + encodeURIComponent(name));
       await runSql();
       sqlBox.scrollIntoView({ block: 'start' });
-    }
+    };
+    const mc = /(?:^|&)clade=([^&]+)/.exec(query || '');
+    if (mc) await showClade(mc[1]); // the router has decoded the address
     const m = /(?:^|&)taxon=([^&]+)/.exec(query || '');
     if (m) await pick(decodeURIComponent(m[1]));
     const qs = /(?:^|&)q=([^&]+)/.exec(query || '');
@@ -609,6 +620,8 @@ LIMIT 200`;
 
   return () => {
     cancelled = true;
+    stopNear();
+    if (hero) hero.destroy();
     try {
       if (conn) conn.close();
       if (db) db.terminate();

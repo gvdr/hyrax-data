@@ -3,22 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HYRAX: interaction sets with dated trees</title>
-<meta name="description" content="HYRAX is a curated collection of species-interaction datasets paired with dated phylogenies, including fossil, Pleistocene, Holocene, and historical layers, assembled as inputs for evolutionary inference.">
+<title>HYRAX: interaction networks linked to dated phylogenies</title>
+<meta name="description" content="HYRAX is a curated collection of species interaction networks linked to dated phylogenies, in one format, ready to download for your own analysis. Some include fossil, Pleistocene, Holocene, and historical layers.">
 <meta name="theme-color" content="#1d2733">
 <!-- The release id (build/stamp.mjs writes it here and as ?v= on every file this page loads), so the browser never mixes files of two releases. -->
-<script>window.HYRAX_V = 'fdb2e8eb7b';</script>
-<link rel="icon" href="assets/favicon.svg?v=fdb2e8eb7b" type="image/svg+xml">
+<script>window.HYRAX_V = '2f7fe79383';</script>
+<link rel="icon" href="assets/favicon.svg?v=2f7fe79383" type="image/svg+xml">
 <!-- no preload for the font: with font-display: swap the text shows at once, and a preloaded 29 kB file ahead of the stylesheet's own bandwidth delayed the first paint -->
-<link rel="stylesheet" href="assets/css/site.css?v=fdb2e8eb7b">
-<link rel="stylesheet" href="assets/css/hero.css?v=fdb2e8eb7b">
+<link rel="stylesheet" href="assets/css/site.css?v=2f7fe79383">
+<link rel="stylesheet" href="assets/css/hero.css?v=2f7fe79383">
 <!-- The site is one page with hash routes, and the module graph is a chain of imports: each file is only found when its importer has arrived.
      Name the whole graph, and the data each route opens with, here, so they are fetched side by side and not one import behind the other. -->
-<link rel="modulepreload" href="assets/js/main.js?v=fdb2e8eb7b">
-<link rel="modulepreload" href="assets/js/util.js?v=fdb2e8eb7b">
-<link rel="modulepreload" href="assets/js/assets.js?v=fdb2e8eb7b">
-<link rel="preload" href="data/index.json?v=fdb2e8eb7b" as="fetch" crossorigin fetchpriority="high">
-<link rel="preload" href="data/assets.json?v=fdb2e8eb7b" as="fetch" crossorigin>
+<link rel="modulepreload" href="assets/js/main.js?v=2f7fe79383">
+<link rel="modulepreload" href="assets/js/util.js?v=2f7fe79383">
+<link rel="modulepreload" href="assets/js/assets.js?v=2f7fe79383">
+<link rel="modulepreload" href="assets/js/facets.js?v=2f7fe79383">
+<link rel="modulepreload" href="assets/js/treemark.js?v=2f7fe79383">
+<link rel="preload" href="data/index.json?v=2f7fe79383" as="fetch" crossorigin fetchpriority="high">
+<link rel="preload" href="data/assets.json?v=2f7fe79383" as="fetch" crossorigin>
+<link rel="preload" href="data/metaweb/interaction_map_used.csv?v=2f7fe79383" as="fetch" crossorigin>
 <!-- Run after the stylesheets: the script waits for them, which is the point. Started at once, the route's modules and data (a hundred kB and more) share the
      line with the 10 kB of CSS and the first paint comes at 1.0 s instead of 0.7 s on a 1.6 Mbit/s link; the header and the hero are not earlier for it. -->
 <script>
@@ -38,27 +41,27 @@
     names.forEach(function (n) { add('modulepreload', 'assets/js/' + n + '.js'); });
   };
   if (route === 'overview') {
-    mods(['overview', 'linked', 'hero', 'hero-paint', 'ics', 'waiting', 'review']);
+    mods(['overview', 'hero', 'hero-paint', 'ics']);
     add('preload', 'assets/hero/meta.json', { as: 'fetch', crossorigin: '' });
     if (matchMedia('(max-width: 700px)').matches) add('preload', 'assets/img/hero.webp', { as: 'image', fetchpriority: 'high' });
     else add('preload', 'assets/hero/1x/all.webp', { as: 'image', imagesrcset: q('assets/hero/1x/all.webp') + ' 1x, ' + q('assets/hero/2x/all.webp') + ' 2x', fetchpriority: 'high' });
-  } else if (route === 'sets') mods(['sets', 'linked', 'settable', 'ruler', 'treemark', 'ics', 'review']);
+  } else if (route === 'sets') mods(['sets', 'linked', 'settable', 'ics', 'review']);
   else if (route === 'set') {
-    mods(['setpage', 'figure', 'place', 'newick', 'treemark', 'review', 'ics', 'linked']);
+    mods(['setpage', 'figure', 'place', 'newick', 'review', 'ics', 'linked', 'settable', 'code']);
     if (/^[\w.-]+$/.test(seg[1] || '')) add('preload', 'data/sets/' + seg[1] + '.json', { as: 'fetch', crossorigin: '', fetchpriority: 'low' }); // 1 to 2 MB: not ahead of the page's own files
   } else if (route === 'metaweb') { mods(['metaweb', 'ics']); add('modulepreload', 'assets/duckdb/duckdb-browser.mjs'); }
-  else if (/^(catalogue|metatree|about)$/.test(route)) mods([route].concat(route === 'catalogue' ? ['waiting'] : []));
+  else if (route === 'guide') mods(['guide', 'prose', 'code']);
+  else if (/^(catalogue|metatree|about)$/.test(route)) mods([route].concat({ catalogue: ['waiting'], about: ['prose'] }[route] || []));
 })();
 </script>
 </head>
 <body>
 <a class="skip" href="#view">Skip to content</a>
 <header class="top">
-  <a class="brand" href="#/" aria-label="HYRAX, overview">HYRAX</a>
+  <a class="brand" href="#/" aria-label="HYRAX, home">HYRAX</a>
   <nav aria-label="Main">
-    <a href="#/" data-nav="overview">Overview</a>
-    <a href="#/sets" data-nav="sets">Sets</a>
-    <a href="#/catalogue" data-nav="catalogue">Catalogue</a>
+    <a href="#/sets" data-nav="sets">Datasets</a>
+    <a href="#/guide" data-nav="guide">Use the data</a>
     <a href="#/metaweb" data-nav="metaweb">Metaweb</a>
     <a href="#/metatree" data-nav="metatree">Metatree</a>
     <a href="#/about" data-nav="about">About</a>
@@ -67,11 +70,11 @@
 </header>
 <main id="view" tabindex="-1">
   <p class="boot">Loading the collection</p>
-  <noscript><p class="boot">HYRAX needs JavaScript to read its data files. The data are plain JSON under <a href="data/index.json?v=fdb2e8eb7b">data/</a>.</p></noscript>
+  <noscript><p class="boot">HYRAX needs JavaScript to read its data files. The data are plain JSON under <a href="data/index.json?v=2f7fe79383">data/</a>.</p></noscript>
 </main>
 <footer class="foot">
-  <p>HYRAX · curated by <a href="https://gvdallariva.net" rel="noopener">Giulio Valentino Dalla Riva</a> · site code <a href="https://github.com/gvdr/hyrax-data/blob/main/LICENSE" rel="noopener">MIT licence</a> · data: see each set's licence</p>
+  <p>HYRAX · curated by <a href="https://gvdallariva.net" rel="noopener">Giulio Valentino Dalla Riva</a> · site code <a href="https://github.com/gvdr/hyrax-data/blob/main/LICENSE" rel="noopener">MIT licence</a> · data: see each dataset's licence · <a href="#/catalogue">candidate datasets</a> · <a href="#/about?review">review a dataset</a></p>
 </footer>
-<script type="module" src="assets/js/main.js?v=fdb2e8eb7b"></script>
+<script type="module" src="assets/js/main.js?v=2f7fe79383"></script>
 </body>
 </html>

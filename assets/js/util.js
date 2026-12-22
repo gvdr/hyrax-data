@@ -1,4 +1,4 @@
-export { fmtAge } from './ics.js?v=fdb2e8eb7b';
+export { fmtAge } from './ics.js?v=2f7fe79383';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -127,6 +127,20 @@ export function observeWidth(el, fn) {
     ro.disconnect();
     cancelAnimationFrame(raf);
   };
+}
+
+/** Run fn once, when el comes within `margin` px of the viewport. Returns a cancel function. */
+export function whenNear(el, margin, fn) {
+  const io = new IntersectionObserver(
+    (ents) => {
+      if (!ents.some((x) => x.isIntersecting)) return;
+      io.disconnect();
+      fn();
+    },
+    { rootMargin: `${margin}px 0px` },
+  );
+  io.observe(el);
+  return () => io.disconnect();
 }
 
 export function debounce(fn, ms) {

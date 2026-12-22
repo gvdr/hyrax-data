@@ -1,7 +1,7 @@
-import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=fdb2e8eb7b';
-import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=fdb2e8eb7b';
-import { register, unregister, bindHot } from './linked.js?v=fdb2e8eb7b';
-import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=fdb2e8eb7b';
+import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=2f7fe79383';
+import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=2f7fe79383';
+import { register, unregister, bindHot } from './linked.js?v=2f7fe79383';
+import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=2f7fe79383';
 
 const INK = '#1d2733';
 const NO_AGE = '#cfd6de';
@@ -120,11 +120,10 @@ export function buildPlot(sets, { navigate }) {
   }
   roving(sqBox, () => squares);
   const ns = h(
-    'div',
+    'details',
     { class: 'ns' },
-    h('b', null, 'Sets with withheld scores'),
-    ' ',
-    h('span', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'set' : 'sets'} missing a primary component${ranged.length ? ` (${ranged.length} shown as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} grouped below by reason)` : ''}. Square colour shows oldest period.${treeRes.length ? ` ${treeRes.length} standalone reference trees have no links and are omitted.` : ''}`),
+    h('summary', null, `${listed.length} sets that cannot be drawn, by reason`),
+    h('p', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'set' : 'sets'} missing a primary component${ranged.length ? ` (${ranged.length} shown as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} grouped here)` : ''}. Square colour shows oldest period.${treeRes.length ? ` ${treeRes.length} standalone reference trees have no links and are omitted.` : ''}`),
     sqBox,
   );
 

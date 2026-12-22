@@ -1,5 +1,6 @@
-import { loadAssets } from './assets.js?v=fdb2e8eb7b';
-import { h, $, $$, fmtInt, fetchJSON } from './util.js?v=fdb2e8eb7b';
+import { loadAssets } from './assets.js?v=2f7fe79383';
+import { h, $, $$, fmtInt, fetchJSON } from './util.js?v=2f7fe79383';
+import { deriveFacets, isNetwork, loadTypes } from './facets.js?v=2f7fe79383';
 
 const view = $('#view');
 const app = { index: null, sets: [], byId: new Map(), catalogue: null, navigate };
@@ -8,14 +9,11 @@ function navigate(path) {
   location.hash = '#' + path;
 }
 
-function prepare(index) {
+function prepare(index, types) {
   for (const s of index.sets) {
-    // The oldest layer that holds links: layers with fossil taxa but no links do not date the interactions.
-    const linked = s.layers.filter((l) => l.n_links > 0);
-    s.oldest = linked.length ? Math.max(...linked.map((l) => l.age_ma)) : null;
+    deriveFacets(s, types);
     const q = s.quality;
     s.scored = !!(q && q.phylo_score != null && q.sampling_score != null);
-    s.haystack = [s.id, s.title, s.kind, s.interaction, s.region, s.time_frame, s.licence].filter(Boolean).join(' ').toLowerCase();
   }
   app.index = index;
   app.sets = index.sets;
@@ -54,49 +52,54 @@ async function route() {
   const seg = path.split('/').filter(Boolean);
   const name = seg[0] || 'overview';
   for (const a of $$('nav a')) {
-    if (a.dataset.nav === (name === 'set' ? 'sets' : name)) a.setAttribute('aria-current', 'page');
+    if (a.dataset.nav === (name === 'set' || name === 'catalogue' ? 'sets' : name)) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   document.body.dataset.route = name;
   let result;
   try {
     if (name === 'overview') {
-      document.title = 'HYRAX: interaction sets with dated trees';
-      const { renderOverview } = await import('./overview.js?v=fdb2e8eb7b');
+      document.title = 'HYRAX: interaction networks linked to dated phylogenies';
+      const { renderOverview } = await import('./overview.js?v=2f7fe79383');
       if (token !== routeToken) return;
       result = renderOverview(view, app);
     } else if (name === 'sets') {
-      document.title = 'Sets · HYRAX';
-      const { renderSets } = await import('./sets.js?v=fdb2e8eb7b');
+      document.title = 'Datasets · HYRAX';
+      const { renderSets } = await import('./sets.js?v=2f7fe79383');
       if (token !== routeToken) return;
       result = renderSets(view, app, query);
     } else if (name === 'set') {
-      const { renderSet } = await import('./setpage.js?v=fdb2e8eb7b');
+      const { renderSet } = await import('./setpage.js?v=2f7fe79383');
       if (token !== routeToken) return;
       result = renderSet(view, app, seg.slice(1).join('/'));
-    } else if (name === 'catalogue') {
-      const { renderCatalogue } = await import('./catalogue.js?v=fdb2e8eb7b');
+    } else if (name === 'guide') {
+      const { renderGuide } = await import('./guide.js?v=2f7fe79383');
       if (token !== routeToken) return;
-      document.title = 'Catalogue · HYRAX';
+      document.title = 'Use the data · HYRAX';
+      result = renderGuide(view, app, query);
+    } else if (name === 'catalogue') {
+      const { renderCatalogue } = await import('./catalogue.js?v=2f7fe79383');
+      if (token !== routeToken) return;
+      document.title = 'Candidate datasets · HYRAX';
       result = await renderCatalogue(view, app, query);
     } else if (name === 'metatree') {
-      const { renderMetatree } = await import('./metatree.js?v=fdb2e8eb7b');
+      const { renderMetatree } = await import('./metatree.js?v=2f7fe79383');
       if (token !== routeToken) return;
       document.title = 'Metatree · HYRAX';
       result = await renderMetatree(view, app);
     } else if (name === 'metaweb') {
-      const { renderMetaweb } = await import('./metaweb.js?v=fdb2e8eb7b');
+      const { renderMetaweb } = await import('./metaweb.js?v=2f7fe79383');
       if (token !== routeToken) return;
       result = renderMetaweb(view, app, query);
     } else if (name === 'about') {
-      const { renderAbout } = await import('./about.js?v=fdb2e8eb7b');
+      const { renderAbout } = await import('./about.js?v=2f7fe79383');
       if (token !== routeToken) return;
       document.title = 'About · HYRAX';
       result = renderAbout(view, app, query);
     } else {
       document.title = 'Not found · HYRAX';
       errorView('Page not found', `No page matches "#${path}".`, null);
-      view.querySelector('.state').append(h('p', null, h('a', { href: '#/' }, 'Back to the overview')));
+      view.querySelector('.state').append(h('p', null, h('a', { href: '#/' }, 'Go to the home page'), ' · ', h('a', { href: '#/sets' }, 'Browse the datasets')));
     }
   } catch (e) {
     console.error(e);
@@ -114,16 +117,16 @@ async function route() {
 async function boot() {
   try {
     // side by side: index.html has asked for both already
-    const [index, assets] = await Promise.all([fetchJSON('data/index.json'), loadAssets()]);
-    prepare(index);
+    const [index, assets, types] = await Promise.all([fetchJSON('data/index.json'), loadAssets(), loadTypes()]);
+    prepare(index, types);
     app.assets = assets;
   } catch (e) {
     console.error(e);
-    errorView('Could not load the collection', `Could not read data/index.json (${e.message}). Check your connection and try again.`, () => location.reload());
+    errorView('Could not load the collection', `${e.message}. Check your connection and try again.`, () => location.reload());
     return;
   }
-  const nRef = app.sets.filter((x) => x.kind === 'tree_resource').length;
-  $('#totals').textContent = `${fmtInt(app.index.n_sets - nRef)} interaction sets · ${fmtInt(nRef)} reference trees · ${fmtInt(app.index.n_open)} sets with data${app.index.n_metadata_only ? ` · ${fmtInt(app.index.n_metadata_only)} metadata-only` : ''}`;
+  const nNet = app.sets.filter(isNetwork).length;
+  $('#totals').textContent = `${fmtInt(nNet)} networks · ${fmtInt(app.index.n_sets - nNet)} reference trees${app.index.n_metadata_only ? ` · ${fmtInt(app.index.n_metadata_only)} metadata-only` : ''}`;
   window.addEventListener('hashchange', route);
   route();
 }

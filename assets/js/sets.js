@@ -1,40 +1,73 @@
-import { h, fmtInt } from './util.js?v=fdb2e8eb7b';
-import { resetLinked } from './linked.js?v=fdb2e8eb7b';
-import { buildRuler } from './ruler.js?v=fdb2e8eb7b';
-import { buildSetsTable, filterToQuery, filterFromQuery } from './settable.js?v=fdb2e8eb7b';
+import { h, fmtInt } from './util.js?v=2f7fe79383';
+import { resetLinked } from './linked.js?v=2f7fe79383';
+import { isNetwork, segmented } from './facets.js?v=2f7fe79383';
+import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=2f7fe79383';
+
+const VIEWS = [
+  ['list', 'List'],
+  ['timeline', 'Timeline'],
+  ['quality', 'Quality plot'],
+];
 
 export function renderSets(root, app, query) {
   resetLinked();
   const { sets, navigate } = app;
   filterFromQuery(query);
-  const table = buildSetsTable(sets, {
-    mode: 'full',
-    navigate,
-    onQuery: () => {
-      const qs = filterToQuery();
-      history.replaceState(null, '', '#/sets' + (qs ? '?' + qs : ''));
-    },
-  });
-  const rulerSlot = h('div', { class: 'ruler lazy-ruler' }); // the ruler is built a frame later: the table is what the page is for
+  const saveUrl = () => {
+    const qs = filterToQuery();
+    history.replaceState(null, '', '#/sets' + (qs ? '?' + qs : ''));
+  };
+  const table = buildSetsTable(app, { onQuery: saveUrl });
+  const rulerSlot = h('div', { hidden: true });
+  const plotSlot = h('div', { hidden: true });
+  const parts = new Map();
+  let alive = true;
+
+  // The timeline and the plot are built the first time they are opened. Both follow the filters: marks of filtered-out datasets are dimmed.
+  const mount = async (view) => {
+    if (view === 'list' || parts.has(view)) return;
+    parts.set(view, null);
+    const part =
+      view === 'timeline'
+        ? (await import('./ruler.js?v=2f7fe79383')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
+        : (await import('./plot.js?v=2f7fe79383')).buildPlot(sets, { navigate });
+    if (!alive) return part.destroy();
+    parts.set(view, part);
+    (view === 'timeline' ? rulerSlot : plotSlot).append(part.el);
+    table.update();
+  };
+  const show = (view) => {
+    FILTER.view = view;
+    rulerSlot.hidden = view !== 'timeline';
+    plotSlot.hidden = view !== 'quality';
+    table.wrap.hidden = view === 'quality';
+    mount(view);
+  };
+
+  const nets = sets.filter(isNetwork).length;
   const head = h(
     'section',
     { class: 'page-head' },
-    h('h1', null, 'Sets'),
-    h('p', null, `${fmtInt(app.index.n_sets)} entries in total (interaction datasets and reference trees), ${app.index.n_open === app.index.n_sets ? 'all with downloadable data' : `${fmtInt(app.index.n_open)} with data and ${fmtInt(app.index.n_metadata_only)} metadata-only`}. By default the table lists interaction sets; use the kind filter to include standalone reference trees. Open any row to view its phylogeny, matrix, time layers, licence, and download.`),
+    h('h1', null, 'Datasets'),
+    h('p', null, `${fmtInt(nets)} interaction networks, listed with the best tree coverage first. Open one to see its trees and matrix, sources and licence, or download it from here. `, h('a', { href: '#/guide' }, 'How to use the data'), '.'),
   );
-  root.replaceChildren(h('div', { class: 'page sets-page' }, rulerSlot, head, h('section', { class: 'sets-panel full', 'aria-label': 'Sets table' }, table.bar, table.wrap)));
+  const views = segmented('View', VIEWS, FILTER.view, (v) => {
+    show(v);
+    table.update();
+  });
+  root.replaceChildren(
+    h(
+      'div',
+      { class: 'page sets-page' },
+      head,
+      h('section', { class: 'sets-panel full', 'aria-label': 'Datasets' }, table.bar, h('div', { class: 'view-row' }, views, table.count), rulerSlot, plotSlot, table.wrap),
+      h('p', { class: 'after-table' }, 'Looking for something that is not here? The ', h('a', { href: '#/catalogue' }, 'candidate list'), ' shows what is planned and what is waiting for its source files.'),
+    ),
+  );
+  show(FILTER.view);
   table.update();
-  let ruler = null;
-  let alive = true;
-  requestAnimationFrame(() =>
-    setTimeout(() => {
-      if (!alive) return;
-      ruler = buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) });
-      rulerSlot.replaceWith(ruler.el);
-    }),
-  );
   return () => {
     alive = false;
-    if (ruler) ruler.destroy();
+    for (const p of parts.values()) if (p) p.destroy();
   };
 }

@@ -1,59 +1,45 @@
-import { h, icon, fmtInt, fmtScore, fmtAge } from './util.js?v=fdb2e8eb7b';
-import { ageColour, fmtAgeFull } from './ics.js?v=fdb2e8eb7b';
-import { register, bindHot, setVisible } from './linked.js?v=fdb2e8eb7b';
-import { treeCell, treeChip, treeCover, STATE_RANK } from './treemark.js?v=fdb2e8eb7b';
-import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=fdb2e8eb7b';
+import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=2f7fe79383';
+import { ageColour, fmtAgeFull } from './ics.js?v=2f7fe79383';
+import { register, bindHot, setVisible } from './linked.js?v=2f7fe79383';
+import { treeCell, treeChip, STATE_RANK } from './treemark.js?v=2f7fe79383';
+import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=2f7fe79383';
+import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, typeWords, timeWords } from './facets.js?v=2f7fe79383';
+import { downloadOf } from './assets.js?v=2f7fe79383';
 
-export const FILTER = { kind: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null, sort: 'oldest', dir: -1 };
+const DEFAULTS = { kind: '', type: '', trees: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null, sort: 'trees', dir: -1, more: false, view: 'list' };
+export const FILTER = { ...DEFAULTS };
 
-const KINDS = ['bipartite', 'foodweb', 'multitime'];
-const AGE_OPTS = [
-  ['', 'Any age'],
-  ['present', 'Present only'],
-  ['recent', 'Reaches Holocene or historical'],
-  ['pleistocene', 'Reaches Pleistocene'],
-  ['deep', 'Older than 2.58 Ma'],
-  ['mesozoic', 'Older than 66 Ma'],
-  ['none', 'No layers (reference trees)'],
+const KINDS = [
+  ['', 'All networks'],
+  ['bipartite', 'Bipartite'],
+  ['foodweb', 'Food webs'],
+  ['multitime', 'Multi-time'],
+  ['tree_resource', 'Reference trees'],
+  ['all', 'Everything'],
 ];
+const VIEW_KEYS = ['list', 'timeline', 'quality'];
 
-function ageOk(key, a) {
-  switch (key) {
-    case 'present': return a === 0;
-    case 'recent': return a != null && a > 0 && a <= 0.0117;
-    case 'pleistocene': return a != null && a > 0.0117 && a <= 2.58;
-    case 'deep': return a != null && a > 2.58;
-    case 'mesozoic': return a != null && a > 66;
-    case 'none': return a == null;
-    default: return true;
-  }
-}
-
-/** The default table lists interaction sets; "Reference trees" lists the dated trees with no interaction data; "Everything" lists both. */
+/** The default table lists interaction networks; "Reference trees" lists the dated trees with no interaction data; "Everything" lists both. */
 function inKind(s) {
   const k = FILTER.kind;
   if (k === 'all') return true;
-  if (!k) return s.kind !== 'tree_resource';
-  return s.kind === k;
+  return k ? s.kind === k : isNetwork(s);
 }
 
-export function matches(s) {
+function matches(s) {
   const f = FILTER;
   if (!inKind(s)) return false;
-  if (f.age && !ageOk(f.age, s.oldest)) return false;
+  if (f.type && !s.types.includes(f.type)) return false;
+  if (f.trees && !treesOk(f.trees, s)) return false;
+  if (f.age && !timeOk(f.age, s)) return false;
   if (f.review && reviewOf(s).status !== f.review) return false;
   if (f.ageEq != null && s.oldest !== f.ageEq) return false;
   if (f.open && !s.open) return false;
   if (f.scored && !s.scored) return false;
-  if (f.q) {
-    const q = f.q.toLowerCase();
-    if (!s.haystack.includes(q)) return false;
-  }
-  return true;
+  return !f.q || s.haystack.includes(f.q.toLowerCase());
 }
 
 function band(s) {
-  if (!s.layers.length) return h('span', { class: 'none' }, '–');
   const sorted = [...s.layers].sort((a, b) => b.age_ma - a.age_ma);
   const names = sorted.map((l) => `${l.layer} (${fmtAge(l.age_ma)})`).join(', ');
   return h(
@@ -63,77 +49,101 @@ function band(s) {
   );
 }
 
-function access(s, mode) {
-  return h('span', { class: s.open ? 'acc open' : 'acc meta', title: s.open ? 'Open' : 'Metadata-only' }, h('span', { class: 'mk', 'aria-hidden': 'true' }), s.open ? h('span', { class: 'acc-t' }, 'Open') : mode === 'full' ? [h('span', { class: 'acc-t acc-long' }, 'Metadata-only'), h('span', { class: 'acc-t acc-short' }, 'Metadata')] : h('span', { class: 'acc-t' }, 'Metadata'));
-}
-
 const CHUNK = 30;
 
 const COLS = {
   id: {
-    label: 'Set',
-    get: (s) => s.id,
-    cell: (s, mode) =>
-      h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.id), mode === 'full' ? h('span', { class: 'ttl' }, s.title) : null, h('span', { class: 'sub-sm' }, treeChip(s), ` ${s.kind} · ${fmtInt(s.counts.taxa)} taxa`)),
+    label: 'Dataset',
+    get: (s) => s.title || s.id,
+    cell: (s) =>
+      h('td', { class: 'id' }, h('a', { href: '#/set/' + s.id, title: s.title || s.id }, s.title || s.id), h('span', { class: 'ttl' }, s.id), h('span', { class: 'sub-sm' }, treeChip(s), ` ${[typeWords(s), `${fmtInt(s.counts.taxa)} taxa`].filter(Boolean).join(' · ')}`)),
   },
-  kind: { label: 'Kind', get: (s) => s.kind, cell: (s) => h('td', { class: 'kind' }, s.kind) },
-  review: { label: 'Review', get: (s) => STATUS_RANK[reviewOf(s).status], cell: (s) => h('td', { class: 'rvcell' }, STATUS_WORD[reviewOf(s).status]) },
-  trees: { label: 'Trees', get: (s) => STATE_RANK[treeCover(s).state], cell: (s) => treeCell(s) },
-  interaction: { label: 'Interaction', get: (s) => s.interaction || '', cell: (s) => h('td', { class: 'txt' }, s.interaction || '–') },
-  region: { label: 'Region', get: (s) => s.region || '', cell: (s) => h('td', { class: 'txt' }, s.region || '–') },
+  type: { label: 'Interaction', get: (s) => typeWords(s), cell: (s) => h('td', { class: 'wrap' }, typeWords(s) || '–') },
+  trees: { label: 'Trees', get: (s) => STATE_RANK[s.cover], cell: (s) => treeCell(s) },
   taxa: { label: 'Taxa', num: true, get: (s) => s.counts.taxa, cell: (s) => h('td', { class: 'n' }, fmtInt(s.counts.taxa)) },
   links: { label: 'Links', num: true, get: (s) => s.counts.links, cell: (s) => h('td', { class: 'n' }, fmtInt(s.counts.links)) },
-  layers: { label: 'Layers', get: (s) => s.layers.length, cell: (s) => h('td', { class: 'lay' }, band(s), h('span', { class: 'n' }, s.layers.length || '')) },
-  oldest: { label: 'Oldest layer', num: true, get: (s) => s.oldest, cell: (s) => h('td', { class: 'n oldest', title: s.oldest == null ? '' : fmtAgeFull(s.oldest) }, s.oldest == null ? '–' : fmtAge(s.oldest)) },
-  phylo: { label: 'Phylogeny', num: true, get: (s) => s.quality?.phylo_score ?? null, cell: (s) => h('td', { class: 'n' }, fmtScore(s.quality?.phylo_score)) },
-  samp: { label: 'Sampling', num: true, get: (s) => s.quality?.sampling_score ?? null, cell: (s) => h('td', { class: 'n' }, fmtScore(s.quality?.sampling_score)) },
-  access: { label: 'Access', get: (s) => (s.open ? 0 : 1), cell: (s, mode) => h('td', { class: 'accc' }, access(s, mode)) },
+  oldest: { label: 'Time', get: (s) => s.oldest, cell: (s) => h('td', { class: 'lay', title: s.oldest == null ? '' : 'Oldest links: ' + fmtAgeFull(s.oldest) }, s.layers.length ? band(s) : null, timeWords(s) || '–') },
+  kind: { label: 'Kind', more: true, get: (s) => s.kind, cell: (s) => h('td', { class: 'wrap' }, s.kind.replace('_', ' ')) },
+  region: { label: 'Region', more: true, get: (s) => s.region || '', cell: (s) => h('td', { class: 'txt', title: s.region || '' }, s.region || '–') },
+  phylo: { label: 'Phylogeny score', more: true, num: true, get: (s) => s.quality?.phylo_score ?? null, cell: (s) => h('td', { class: 'n' }, fmtScore(s.quality?.phylo_score)) },
+  samp: { label: 'Sampling score', more: true, num: true, get: (s) => s.quality?.sampling_score ?? null, cell: (s) => h('td', { class: 'n' }, fmtScore(s.quality?.sampling_score)) },
+  review: { label: 'Review', more: true, get: (s) => STATUS_RANK[reviewOf(s).status], cell: (s) => h('td', { class: 'wrap' }, STATUS_WORD[reviewOf(s).status]) },
+  get: {
+    label: 'Download',
+    get: (s) => s.download_bytes ?? null,
+    cell: (s, app) => {
+      if (!s.open) return h('td', { class: 'getc' }, 'Metadata only');
+      const dl = downloadOf(app, s);
+      return h('td', { class: 'getc' }, h('a', { href: dl.href, download: dl.asset ? null : '', 'aria-label': `Download ${s.id}, zip, ${fmtBytes(dl.size)}` }, icon('down'), fmtBytes(dl.size)));
+    },
+  },
 };
+const ASCENDING_FIRST = new Set(['id', 'type', 'kind', 'region', 'get']);
+const NUMERIC = new Set(['taxa', 'links', 'phylo', 'samp', 'get']);
 
-const SORT_WORDS = { review: 'by review status', trees: 'trees first', oldest: 'oldest first', id: 'by name', kind: 'by kind', taxa: 'by taxa', links: 'by links', layers: 'by layers', phylo: 'by phylogeny score', samp: 'by sampling score', access: 'open first', interaction: 'by interaction', region: 'by region' };
+function sortWords() {
+  if (FILTER.sort === 'trees') return FILTER.dir < 0 ? 'most trees first' : 'fewest trees first';
+  if (FILTER.sort === 'oldest') return FILTER.dir < 0 ? 'oldest links first' : 'youngest links first';
+  const by = COLS[FILTER.sort].label.toLowerCase();
+  if (NUMERIC.has(FILTER.sort)) return `by ${FILTER.sort === 'get' ? 'download size' : by}, ${FILTER.dir < 0 ? 'largest' : 'smallest'} first`;
+  return `by ${by}, ${FILTER.dir > 0 ? 'ascending' : 'descending'}`;
+}
 
-export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
-  const cols = mode === 'full' ? ['id', 'kind', 'trees', 'interaction', 'region', 'taxa', 'links', 'layers', 'oldest', 'phylo', 'samp', 'access', 'review'] : ['id', 'kind', 'trees', 'taxa', 'links', 'layers', 'oldest', 'access'];
+export function buildSetsTable(app, { onQuery }) {
+  const { sets, navigate } = app;
+  const restricted = sets.some((s) => !s.open);
 
-  // Toolbar
-  const q = h('input', { type: 'search', placeholder: 'Find by name, region, interaction', 'aria-label': 'Find a set', value: FILTER.q, class: 'find', autocomplete: 'off', spellcheck: 'false' });
-  const kind = h('select', { 'aria-label': 'Kind' }, h('option', { value: '' }, 'Interaction sets'), KINDS.map((k) => h('option', { value: k }, k)), h('option', { value: 'tree_resource' }, 'Reference trees'), h('option', { value: 'all' }, 'Everything'));
-  const age = h('select', { 'aria-label': 'Age reached by the oldest layer' }, AGE_OPTS.map(([v, l]) => h('option', { value: v }, l)));
-  const review = h('select', { 'aria-label': 'Review status' }, h('option', { value: '' }, 'Any review status'), Object.entries(STATUS_WORD).map(([k, w]) => h('option', { value: k }, w)));
-  const open = h('input', { type: 'checkbox' });
-  const scored = h('input', { type: 'checkbox' });
+  // Toolbar: the filters that decide whether a dataset fits are always there; the rest open on request.
+  const option = ([v, l]) => h('option', { value: v }, l);
+  const select = (key, label, opts) => {
+    const el = h('select', { 'aria-label': label }, opts.map(option));
+    el.addEventListener('change', () => {
+      FILTER[key] = el.value;
+      if (key === 'age') FILTER.ageEq = null;
+      update();
+    });
+    return el;
+  };
+  const check = (key, label) => {
+    const el = h('input', { type: 'checkbox' });
+    el.addEventListener('change', () => {
+      FILTER[key] = el.checked;
+      if (key === 'more') layoutColumns();
+      update();
+    });
+    return [el, h('label', { class: 'chk' }, el, label)];
+  };
+  const q = h('input', { type: 'search', placeholder: 'Search by name, taxon group or region', 'aria-label': 'Search datasets', class: 'find', autocomplete: 'off', spellcheck: 'false' });
+  const inputs = {
+    type: select('type', 'Interaction', [['', 'Any interaction'], ...TYPES]),
+    trees: select('trees', 'Trees', [['', 'Any trees'], ...TREES]),
+    age: select('age', 'Time', [['', 'Any time'], ...TIMES]),
+    kind: select('kind', 'Kind', KINDS),
+    review: select('review', 'Review status', [['', 'Any review status'], ...Object.entries(STATUS_WORD)]),
+  };
+  const [scored, scoredLabel] = check('scored', 'Both quality scores');
+  const [open, openLabel] = check('open', 'With data only');
+  const [more, moreLabel] = check('more', 'Show more columns');
   const chip = h('button', { type: 'button', class: 'chip', hidden: true }, '');
   const clear = h('button', { type: 'button', class: 'linkbtn', hidden: true }, 'Clear filters');
   const count = h('p', { class: 'count', 'aria-live': 'polite' });
-  const bar = h(
-    'div',
-    { class: 'filters', role: 'search' },
-    q,
-    kind,
-    age,
-    review,
-    h('label', { class: 'chk' }, open, 'Open only'),
-    h('label', { class: 'chk' }, scored, 'Scored only'),
-    chip,
-    clear,
-    count,
-  );
+  const extra = h('details', { class: 'more-filters' }, h('summary', null, 'More options'), h('div', { class: 'filters' }, inputs.kind, inputs.review, scoredLabel, restricted ? openLabel : null, moreLabel));
+  const bar = h('div', { role: 'search' }, h('div', { class: 'filters' }, q, inputs.type, inputs.trees, inputs.age, chip, clear), extra);
 
   // Table
   const head = h('tr');
   const ths = {};
-  for (const key of cols) {
-    const c = COLS[key];
+  for (const [key, c] of Object.entries(COLS)) {
     const btn = h('button', { type: 'button', class: 'sortbtn' }, c.label, h('span', { class: 'arr' }));
     btn.addEventListener('click', () => {
       if (FILTER.sort === key) FILTER.dir = -FILTER.dir;
       else {
         FILTER.sort = key;
-        FILTER.dir = key === 'id' || key === 'kind' || key === 'interaction' || key === 'region' || key === 'access' ? 1 : -1;
+        FILTER.dir = ASCENDING_FIRST.has(key) ? 1 : -1;
       }
       update();
     });
-    const th = h('th', { scope: 'col', class: (c.num ? 'n ' : '') + 'col-' + key }, btn);
+    const th = h('th', { scope: 'col', class: (c.num ? 'n ' : '') + (c.more ? 'opt ' : '') + 'col-' + key }, btn);
     ths[key] = th;
     head.append(th);
   }
@@ -141,9 +151,10 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
   const rows = new Map();
   const makeRow = (s) => {
     const tr = h('tr', { class: 'row' });
-    for (const key of cols) {
-      const td = COLS[key].cell(s, mode);
+    for (const [key, c] of Object.entries(COLS)) {
+      const td = c.cell(s, app);
       td.classList.add('col-' + key);
+      if (c.more) td.classList.add('opt');
       tr.append(td);
     }
     tr.addEventListener('click', (e) => {
@@ -158,38 +169,42 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
   const emptyRow = h(
     'tr',
     { class: 'empty', hidden: true },
-    h('td', { colspan: cols.length }, h('p', null, 'No set matches these filters.'), h('button', { type: 'button', class: 'linkbtn', onclick: resetFilters }, 'Clear filters')),
+    h('td', { colspan: Object.keys(COLS).length }, h('p', null, 'No dataset matches these filters.'), h('button', { type: 'button', class: 'linkbtn', onclick: resetFilters }, 'Clear filters')),
   );
   body.append(emptyRow);
-  const table = h('table', { class: 'sets ' + mode }, h('caption', { class: 'sr' }, 'Sets in the collection. Column headers sort the table.'), h('thead', null, head), body);
+  const table = h('table', { class: 'sets full' }, h('caption', { class: 'sr' }, 'Datasets in the collection. Column headers sort the table.'), h('thead', null, head), body);
   const wrap = h('div', { class: 'tbl-wrap', tabindex: '-1' }, table);
+  const layoutColumns = () => wrap.classList.toggle('more', FILTER.more);
 
   function resetFilters() {
-    Object.assign(FILTER, { kind: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null });
+    const { sort, dir, more: cols, view } = FILTER;
+    Object.assign(FILTER, DEFAULTS, { sort, dir, more: cols, view });
     syncInputs();
     update();
   }
 
   function syncInputs() {
     q.value = FILTER.q;
-    kind.value = FILTER.kind;
-    age.value = FILTER.age;
-    review.value = FILTER.review;
+    for (const [key, el] of Object.entries(inputs)) el.value = FILTER[key];
     open.checked = FILTER.open;
     scored.checked = FILTER.scored;
+    more.checked = FILTER.more;
+    layoutColumns();
+    // an option set from the address must be seen
+    if (FILTER.kind || FILTER.review || FILTER.scored || FILTER.open || FILTER.more) extra.open = true;
   }
 
   function cmp(a, b) {
     const col = COLS[FILTER.sort];
-    let va = col.get(a);
-    let vb = col.get(b);
+    const va = col.get(a);
+    const vb = col.get(b);
     // Missing values always sort last.
     const na = va == null || va === '';
     const nb = vb == null || vb === '';
     if (na || nb) return na === nb ? (a.id < b.id ? -1 : 1) : na ? 1 : -1;
-    let r = typeof va === 'string' ? va.localeCompare(vb) : va - vb;
-    if (r === 0) return a.id < b.id ? -1 : 1;
-    return r * FILTER.dir;
+    const r = (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * FILTER.dir;
+    // most datasets share a tree state: within one, the richest network comes first
+    return r || (FILTER.sort === 'trees' ? b.counts.links - a.counts.links : 0) || (a.id < b.id ? -1 : 1);
   }
 
   // Rows are made and shown a screenful at a time (CHUNK, then more after each paint): a table of a hundred rows made at once is one long task.
@@ -223,55 +238,31 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
 
   function update() {
     const list = sets.filter(matches).sort(cmp);
-    const visible = new Set(list.map((s) => s.id));
     current = list;
     place();
     if (cap < list.length) grow();
     emptyRow.hidden = list.length > 0;
-    const active = FILTER.kind || FILTER.age || FILTER.review || FILTER.open || FILTER.scored || FILTER.q || FILTER.ageEq != null;
+    const f = FILTER;
+    const active = !!(f.kind || f.type || f.trees || f.age || f.review || f.open || f.scored || f.q || f.ageEq != null);
     clear.hidden = !active;
-    chip.hidden = FILTER.ageEq == null;
-    if (FILTER.ageEq != null) {
-      chip.replaceChildren(`Oldest layer ${fmtAge(FILTER.ageEq)}`, icon('x'));
-      chip.setAttribute('aria-label', `Oldest layer ${fmtAge(FILTER.ageEq)}. Remove this filter`);
+    chip.hidden = f.ageEq == null;
+    if (f.ageEq != null) {
+      chip.replaceChildren(`Oldest links ${fmtAge(f.ageEq)}`, icon('x'));
+      chip.setAttribute('aria-label', `Oldest links ${fmtAge(f.ageEq)}. Remove this filter`);
     }
-    const words = FILTER.sort === 'oldest' ? (FILTER.dir < 0 ? 'oldest first' : 'youngest first') : `${SORT_WORDS[FILTER.sort] || ''}, ${FILTER.dir > 0 ? 'ascending' : 'descending'}`;
-    count.textContent = `Showing ${list.length} of ${sets.filter(inKind).length}, ${words}`;
+    count.textContent = `${fmtInt(list.length)} of ${fmtInt(sets.filter(inKind).length)}${f.view === 'quality' ? '' : ', ' + sortWords()}`;
     for (const [key, th] of Object.entries(ths)) {
-      const on = key === FILTER.sort;
+      const on = key === f.sort;
       th.classList.toggle('sorted', on);
-      th.setAttribute('aria-sort', on ? (FILTER.dir > 0 ? 'ascending' : 'descending') : 'none');
-      const arr = th.querySelector('.arr');
-      arr.replaceChildren(on ? icon(FILTER.dir > 0 ? 'sortup' : 'sortdown') : '');
+      th.setAttribute('aria-sort', on ? (f.dir > 0 ? 'ascending' : 'descending') : 'none');
+      th.querySelector('.arr').replaceChildren(on ? icon(f.dir > 0 ? 'sortup' : 'sortdown') : '');
     }
-    setVisible(active ? visible : null);
-    if (onChange) onChange(list);
-    if (onQuery) onQuery();
+    setVisible(active ? new Set(list.map((s) => s.id)) : null);
+    onQuery();
   }
 
   q.addEventListener('input', () => {
     FILTER.q = q.value.trim();
-    update();
-  });
-  kind.addEventListener('change', () => {
-    FILTER.kind = kind.value;
-    update();
-  });
-  age.addEventListener('change', () => {
-    FILTER.age = age.value;
-    FILTER.ageEq = null;
-    update();
-  });
-  review.addEventListener('change', () => {
-    FILTER.review = review.value;
-    update();
-  });
-  open.addEventListener('change', () => {
-    FILTER.open = open.checked;
-    update();
-  });
-  scored.addEventListener('change', () => {
-    FILTER.scored = scored.checked;
     update();
   });
   chip.addEventListener('click', () => {
@@ -281,30 +272,55 @@ export function buildSetsTable(sets, { mode, navigate, onChange, onQuery }) {
   clear.addEventListener('click', resetFilters);
 
   syncInputs();
-  return { bar, wrap, update, setAgeEq(a) { FILTER.ageEq = a; FILTER.age = ''; syncInputs(); update(); }, reset: resetFilters };
+  return {
+    bar,
+    count,
+    wrap,
+    update,
+    setAgeEq(a) {
+      FILTER.ageEq = a;
+      FILTER.age = '';
+      syncInputs();
+      update();
+    },
+  };
 }
 
+/** The filters as the query of the page's address; empty for the default view. */
 export function filterToQuery() {
   const p = new URLSearchParams();
-  if (FILTER.kind) p.set('kind', FILTER.kind);
-  if (FILTER.age) p.set('age', FILTER.age);
-  if (FILTER.review) p.set('review', FILTER.review);
+  for (const k of ['kind', 'type', 'trees', 'age', 'review', 'q']) if (FILTER[k]) p.set(k, FILTER[k]);
   if (FILTER.open) p.set('open', '1');
   if (FILTER.scored) p.set('scored', '1');
-  if (FILTER.q) p.set('q', FILTER.q);
   if (FILTER.ageEq != null) p.set('at', String(FILTER.ageEq));
-  if (FILTER.sort !== 'oldest' || FILTER.dir !== -1) {
+  if (FILTER.sort !== DEFAULTS.sort || FILTER.dir !== DEFAULTS.dir) {
     p.set('sort', FILTER.sort);
     p.set('dir', FILTER.dir > 0 ? 'asc' : 'desc');
   }
+  if (FILTER.more) p.set('cols', 'all');
+  if (FILTER.view !== 'list') p.set('view', FILTER.view);
   return p.toString();
 }
 
+/** The address is the whole state: a link without a query opens the default view. A value it does not know is ignored. */
 export function filterFromQuery(qs) {
   const p = new URLSearchParams(qs || '');
-  if (![...p.keys()].length) return;
-  Object.assign(FILTER, { kind: p.get('kind') || '', age: p.get('age') || '', review: STATUS_WORD[p.get('review')] ? p.get('review') : '', open: p.get('open') === '1', scored: p.get('scored') === '1', q: p.get('q') || '', ageEq: p.has('at') ? Number(p.get('at')) : null });
-  if (p.get('sort') && COLS[p.get('sort')]) {
+  const known = (key, options) => (options.some(([k]) => k === p.get(key)) ? p.get(key) : '');
+  const at = Number(p.get('at'));
+  Object.assign(FILTER, DEFAULTS, {
+    kind: known('kind', KINDS),
+    type: known('type', TYPES),
+    trees: known('trees', TREES),
+    age: known('age', TIMES),
+    review: known('review', Object.entries(STATUS_WORD)),
+    open: p.get('open') === '1',
+    scored: p.get('scored') === '1',
+    q: p.get('q') || '',
+    ageEq: p.has('at') && Number.isFinite(at) ? at : null,
+    more: p.get('cols') === 'all',
+    view: VIEW_KEYS.includes(p.get('view')) ? p.get('view') : 'list',
+  });
+  if (Object.hasOwn(COLS, p.get('sort') || '')) {
     FILTER.sort = p.get('sort');
     FILTER.dir = p.get('dir') === 'asc' ? 1 : -1;
   }

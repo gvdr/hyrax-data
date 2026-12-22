@@ -1,7 +1,7 @@
 // Bulky downloads (large zips, the metatree posterior, the metaweb tables) are GitHub release assets, listed in
 // data/assets.json with name, size, sha256 and url. A download button uses that url when its file is listed.
 
-import { fetchJSON, isHttp, fmtBytes } from './util.js?v=fdb2e8eb7b';
+import { fetchJSON, isHttp, fmtBytes } from './util.js?v=2f7fe79383';
 
 export const HOSTED = 'hosted as a GitHub release asset';
 
@@ -28,6 +28,12 @@ export function assetFor(app, path) {
   const p = String(path).replace(/^\.?\//, '');
   const bare = p.replace(/^data\//, '');
   return m.get(p) || m.get(bare) || m.get(bare.split('/').pop()) || null;
+}
+
+/** Where a set's zip is downloaded from: the release asset when it is listed in assets.json, else the file beside the site. */
+export function downloadOf(app, s) {
+  const asset = assetFor(app, s.download);
+  return { asset, href: asset ? asset.url : s.download, size: asset ? asset.size : s.download_bytes };
 }
 
 /** "46 MB, hosted as a GitHub release asset" */

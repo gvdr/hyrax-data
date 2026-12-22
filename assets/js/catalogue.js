@@ -1,5 +1,5 @@
-import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=fdb2e8eb7b';
-import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=fdb2e8eb7b';
+import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=2f7fe79383';
+import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=2f7fe79383';
 
 const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', sort: 'id', dir: 1 };
 
@@ -34,11 +34,11 @@ export async function renderCatalogue(root, app, query) {
   const qw = /(?:^|&)waiting=([a-z_]+)/.exec(query || '');
   if (qw) state.waiting = qw[1] === 'any' || WAIT_ORDER.includes(qw[1]) ? qw[1] : '';
   if (!app.catalogue) {
-    root.replaceChildren(h('div', { class: 'page state' }, h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading catalogue…'), h('div', { class: 'prog' }, h('i')))));
+    root.replaceChildren(h('div', { class: 'page state' }, h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading candidates…'), h('div', { class: 'prog' }, h('i')))));
     try {
       app.catalogue = await fetchJSON('data/catalogue.json');
     } catch (e) {
-      root.replaceChildren(h('div', { class: 'page state' }, h('h1', null, 'Could not load the catalogue'), h('p', null, e.message), h('button', { class: 'btn', type: 'button', onclick: () => renderCatalogue(root, app).then(() => {}) }, 'Try again')));
+      root.replaceChildren(h('div', { class: 'page state' }, h('h1', null, 'Could not load the candidate list'), h('p', null, e.message), h('button', { class: 'btn', type: 'button', onclick: () => renderCatalogue(root, app).then(() => {}) }, 'Try again')));
       return null;
     }
   }
@@ -248,7 +248,7 @@ export async function renderCatalogue(root, app, query) {
     h(
       'div',
       { class: 'page catalogue-page' },
-      h('section', { class: 'page-head' }, h('h1', null, 'Catalogue'), h('p', null, `${fmtInt(app.catalogue.n)} candidate datasets identified during the planning survey for HYRAX. Sizes, licences, and access notes come from that survey, and entries checked only via literature search still need verification. Built candidates link to their published sets; pending entries note what is needed to recover the source files.`)),
+      h('section', { class: 'page-head' }, h('p', { class: 'crumb' }, h('a', { href: '#/sets' }, 'Datasets'), ' / candidates'), h('h1', null, 'Candidate datasets'), h('p', null, `The planning list behind HYRAX: ${fmtInt(app.catalogue.n)} studies considered for the collection. For data you can use now, go to `, h('a', { href: '#/sets' }, 'Datasets'), '. Sizes, licences, and access notes come from the planning survey, and entries checked only via literature search still need verification. Built candidates link to their dataset; the others say what is missing.')),
       h('section', { class: 'sets-panel full', 'aria-label': 'Candidates' }, bar, waitBar, wrap),
     ),
   );

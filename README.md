@@ -4,7 +4,8 @@
 species-interaction datasets. Each set pairs links with dated trees for both interacting clades. Some sets also carry
 fossil, Pleistocene, Holocene and historical layers.
 
-Browse it at **https://gvdr.github.io/hyrax-data/**.
+Browse it at **https://gvdr.github.io/hyrax-data/**. [Use the data](https://gvdr.github.io/hyrax-data/#/guide) goes from
+choosing a dataset to a network and two trees in matching order, in R.
 
 Curated by [Giulio Valentino Dalla Riva](https://gvdallariva.net). Site and build code: MIT licence.
 

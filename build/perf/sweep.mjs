@@ -23,7 +23,7 @@ const ev = async (expr) => (await S('Runtime.evaluate', { expression: expr, awai
 await S('Page.navigate', { url: base + '/#/' });
 await sleep(3000);
 const ids = JSON.parse(await ev(`fetch('data/index.json').then(r=>r.json()).then(j=>JSON.stringify(j.sets.map(s=>s.id)))`));
-const routes = ['/', '/sets', '/sets?kind=all', '/catalogue', '/metatree', '/about', '/metaweb', ...ids.map((i) => '/set/' + i), '/nope'].slice(0, +limit);
+const routes = ['/', '/sets', '/sets?kind=all', '/sets?view=timeline', '/sets?view=quality', '/guide', '/catalogue', '/metatree', '/about', '/metaweb', ...ids.map((i) => '/set/' + i), '/nope'].slice(0, +limit);
 const results = [];
 for (const r of routes) {
   cur = r; const e0 = errs.length; const t0 = Date.now();

@@ -1,7 +1,7 @@
 // Review of the sets: status, who reviewed, and the links to review or report an error. Everything from the data is
 // treated as untrusted text (set with textContent through h(), never as HTML), and links are checked before they are used.
 
-import { h } from './util.js?v=fdb2e8eb7b';
+import { h } from './util.js?v=2f7fe79383';
 
 export const REPO = 'https://github.com/gvdr/hyrax-data';
 export const REVIEWING_URL = REPO + '/blob/main/REVIEWING.md';
@@ -60,11 +60,3 @@ export function reviewerBlock(s) {
   );
 }
 
-/** Unreviewed sets in the order a reviewer is most useful: multi-time sets, then sets with grafted or stand-in trees, then the rest; ties by id. */
-export function helpReview(sets, n = 6) {
-  const tier = (s) => (s.layers.length > 1 ? 0 : s.has_grafted || (Array.isArray(s.stand_in) && s.stand_in.length) ? 1 : 2);
-  return sets
-    .filter((s) => reviewOf(s).status === 'unreviewed')
-    .sort((a, b) => tier(a) - tier(b) || (a.id < b.id ? -1 : 1))
-    .slice(0, n);
-}

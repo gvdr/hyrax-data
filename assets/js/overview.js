@@ -1,96 +1,71 @@
-import { h, fmtInt, yieldNow } from './util.js?v=fdb2e8eb7b';
-import { resetLinked } from './linked.js?v=fdb2e8eb7b';
-import { buildHero } from './hero.js?v=fdb2e8eb7b';
-import { buildExample } from './example.js?v=fdb2e8eb7b';
-import { pendingCounts, pendingText } from './waiting.js?v=fdb2e8eb7b';
-import { helpReview, reviewOf } from './review.js?v=fdb2e8eb7b';
+// The home page: what the collection is, the ways into it, and what a download holds. The tools (table, timeline, quality plot) are on the
+// Datasets page and the interactive figure is on the Metaweb page.
 
-/** Run fn when el is within `margin` px of the viewport (at once without IntersectionObserver). Returns a cancel function. */
-function whenNear(el, margin, fn) {
-  if (!('IntersectionObserver' in window)) {
-    fn();
-    return () => {};
-  }
-  const io = new IntersectionObserver(
-    (ents) => {
-      if (ents.some((x) => x.isIntersecting)) {
-        io.disconnect();
-        fn();
-      }
-    },
-    { rootMargin: `${margin}px 0px` },
-  );
-  io.observe(el);
-  return () => io.disconnect();
-}
+import { h, fmtInt } from './util.js?v=2f7fe79383';
+import { buildHero } from './hero.js?v=2f7fe79383';
+import { TYPES, TREES, TIMES, isNetwork, setsHref } from './facets.js?v=2f7fe79383';
+
+const testOf = (list, key) => list.find((x) => x[0] === key)[2];
 
 export function renderOverview(root, app) {
-  resetLinked();
-  const { sets } = app;
-  const idx = app.index;
+  const nets = app.sets.filter(isNetwork);
+  const count = (test) => nets.filter(test).length;
+  const nBoth = count(testOf(TREES, 'both'));
+  const nPast = count(testOf(TIMES, 'past'));
 
-  const heroLinks = h(
-    'p',
-    { class: 'hero-links' },
-    h('a', { href: '#/sets' }, 'Browse sets'),
-    ' · ',
-    h('a', { href: '#/metaweb' }, 'Metaweb'),
-    ' · ',
-    h('a', { href: '#/metatree' }, 'Metatree'),
-    app.byId.has('birds_plants') ? [' · ', h('a', { href: '#/set/birds_plants' }, 'Example: birds & plants')] : null,
-  );
-  const hero = buildHero(
-    app,
-    'Species interaction networks paired with dated phylogenies',
-    'Curated modern, historical, and fossil datasets with dated trees, assembled as inputs for phylogenetic inference.',
-    heroLinks,
-  );
-
-  // Below the hero: slots of their final size (css: .lazy-*), filled once the hero is on screen and the slot is near the viewport.
-  const rulerSlot = h('div', { class: 'ruler lazy lazy-ruler' });
-  const work = h('div', { class: 'work lazy lazy-work' });
-
-  const pend = pendingCounts(idx.pending);
-  const rc = idx.review_counts && typeof idx.review_counts === 'object' ? idx.review_counts : null;
-  const nTotal = sets.length;
-  const nReviewed = rc && Number.isFinite(Number(rc.reviewed)) ? Number(rc.reviewed) : sets.filter((x) => reviewOf(x).status === 'reviewed').length;
-  const nUnreviewed = Math.max(0, nTotal - nReviewed);
-  const statusBits = [];
-  if (nUnreviewed > 0) statusBits.push([`${fmtInt(nUnreviewed)} of ${fmtInt(nTotal)} sets unreviewed (`, h('a', { href: '#/sets?review=unreviewed' }, 'help review'), ')']);
-  if (pend) statusBits.push([`${fmtInt(pend.total)} candidates awaiting data (`, h('a', { href: '#/catalogue?waiting=any' }, 'catalogue'), ')']);
-  statusBits.push([h('a', { href: '#/about' }, 'About & methods')]);
-  const statusLine = h('p', { class: 'pending overview-foot' }, statusBits.map((b, i) => [i ? ' · ' : null, b]));
-
-  root.replaceChildren(h('div', { class: 'page overview' }, hero.el, rulerSlot, work, statusLine));
-
-  // ---- the parts below the hero, one task each ----
-  let alive = true;
-  const stops = [];
-  let below = null;
-  let mounting = false;
-  const mountBelow = async () => {
-    if (mounting) return;
-    mounting = true;
-    const m = await import('./overview-below.js?v=fdb2e8eb7b');
-    if (!alive) return;
-    below = await m.buildBelow(app, rulerSlot, work, () => alive);
-  };
-  hero.ready.then(() => {
-    if (!alive) return;
-    // only when the reader gets near (or starts tabbing down the page): nothing below the hero is built while the page is only looked at
-    stops.push(whenNear(rulerSlot, 400, () => mountBelow()));
-    const onKey = (e) => {
-      if (e.key !== 'Tab') return;
-      document.removeEventListener('keydown', onKey);
-      mountBelow();
-    };
-    document.addEventListener('keydown', onKey);
-    stops.push(() => document.removeEventListener('keydown', onKey));
+  const hero = buildHero(app, {
+    title: 'Species interaction networks linked to dated phylogenies',
+    framing: `HYRAX brings ${fmtInt(nets.length)} interaction datasets from published sources into one format and matches their taxa to dated trees. ${fmtInt(nBoth)} have a tree on both sides of the network, and ${fmtInt(nPast)} hold past links beside present-day ones. Pick a dataset, download it, and run your own analysis.`,
+    actions: h('p', { class: 'hero-actions' }, h('a', { class: 'btn', href: setsHref() }, 'Find a dataset'), h('a', { class: 'btn ghost', href: '#/guide' }, 'Use the data')),
   });
-  return () => {
-    alive = false;
-    stops.forEach((f) => f());
-    hero.destroy();
-    if (below) below.destroy();
-  };
+
+  const entry = (href, label, note, n) => h('li', null, h('a', { href }, label), n == null ? null : h('span', { class: 'n' }, fmtInt(n)), note ? h('p', null, note) : null);
+  const column = (title, items) => h('div', null, h('h3', null, title), h('ul', { class: 'ways' }, items));
+  const ways = h(
+    'section',
+    { class: 'home-sec', 'aria-labelledby': 'ways-h' },
+    h('h2', { id: 'ways-h' }, 'Start from what you need'),
+    h(
+      'div',
+      { class: 'ways-grid' },
+      column('By the data in them', [
+        entry(setsHref({ trees: 'both' }), 'Networks with a dated tree on both sides', 'For cophylogeny, phylogenetic signal and ancestral reconstruction.', nBoth),
+        entry(setsHref({ age: 'past' }), 'Networks with present and past links', 'Fit on the present, then compare with what was recorded in the past.', nPast),
+        entry(setsHref({ age: 'deep' }), 'Links older than 2.58 million years', 'Fossil assemblages, from the Cambrian to the Neogene.', count(testOf(TIMES, 'deep'))),
+        entry(setsHref({ kind: 'foodweb' }), 'Food webs', 'One set of taxa, eating and eaten.', count((s) => s.kind === 'foodweb')),
+      ]),
+      column('By interaction', TYPES.filter(([k]) => k !== 'other').map(([k, label]) => entry(setsHref({ type: k }), label, null, count((s) => s.types.includes(k))))),
+      column('Across all datasets', [
+        entry('#/metaweb', 'Metaweb', 'Every link in one table. Look up a taxon and see its recorded partners.'),
+        entry('#/metatree', 'Metatree', 'The clade trees joined on one time axis.'),
+        entry(setsHref({ kind: 'tree_resource' }), 'Reference trees', 'Dated trees on their own, without interactions.', app.sets.length - nets.length),
+      ]),
+    ),
+  );
+
+  const file = (name, what) => [h('dt', null, name), h('dd', null, what)];
+  const inside = h(
+    'section',
+    { class: 'home-sec', 'aria-labelledby': 'zip-h' },
+    h('h2', { id: 'zip-h' }, 'What you download'),
+    h('p', { class: 'prose' }, 'One zip per dataset, always laid out the same way. taxa.csv is the bridge between the network and the trees.'),
+    h(
+      'dl',
+      { class: 'facts files' },
+      file('links.csv', 'Who interacts with whom, with the interaction, time layer, evidence type and references of each link.'),
+      file('taxa.csv', 'Every taxon in the network and the tree tip it corresponds to.'),
+      file('trees/', 'The dated trees, in Newick format with branch lengths in millions of years.'),
+      file('README.md', 'How the dataset was built, its known problems, its licence and what to cite.'),
+    ),
+    h('p', null, h('a', { href: '#/guide?load' }, 'Load a dataset in R'), ' · ', h('a', { href: '#/set/birds_plants' }, 'See an example: birds and plant families')),
+  );
+
+  const note = h(
+    'section',
+    { class: 'home-sec', 'aria-label': 'What the data can support' },
+    h('p', { class: 'prose' }, 'These datasets are inputs for inference. Nothing here establishes that a particular ancient interaction took place. ', h('a', { href: '#/about' }, 'About the collection'), '.'),
+  );
+
+  root.replaceChildren(h('div', { class: 'page overview' }, hero.el, ways, inside, note));
+  return hero.destroy;
 }

@@ -29,14 +29,21 @@ Pleistocene, and fossil time layers where available.
 The collection supports research on how much present-day interaction networks and dated phylogenies can tell us about
 past interactions, using multi-time datasets to benchmark reconstructions against fossil and historical records.
 
-The site is organised around four main views (plus the Metaweb, Metatree, About, and Methods pages):
-1. A lean overview pairing the metaweb-on-metatree hero with the deep-time ruler, the quality plot, and the compact
-   sets table.
-2. The quality plot scoring each set on phylogeny robustness against interaction-sampling completeness, reflecting
-   Benoit Perez-Lamarque's remark that the bottleneck is "robust, well-sampled phylogenies of 2 interacting clades".
-3. Individual set pages showing the aligned tree-and-matrix figure, time layers, evidence breakdown, tree provenance,
-   quality metrics, review status, licence, citation, and download.
-4. The catalogue of candidate datasets tracked during planning, including built links and pending data-recovery items.
+The site offers one thing: interaction networks linked to dated phylogenies, for readers to run their own analyses on.
+Its organisation follows that use, one step per page:
+1. **Home** says what the collection is, offers ways in (by the data in a set, by interaction, across all sets), and shows
+   what a download holds. It carries no tool.
+2. **Datasets** is where a reader finds a set: filters on interaction, trees and time, a short table with a download on
+   every row, and two other views of the same list, the timeline and the quality plot. The plot scores phylogeny
+   robustness against sampling completeness, reflecting Benoit Perez-Lamarque's remark that the bottleneck is "robust,
+   well-sampled phylogenies of 2 interacting clades".
+3. **A dataset's page** opens with the facts that decide whether it fits, the download and the tree-and-matrix figure.
+   Stand-in warnings stay at the top. Tree sources, tip provenance, node placements, quality and review are folded, each
+   behind a one-line finding.
+4. **Use the data** goes from a download to a network and trees in the same order, and says which tree suits which analysis.
+
+Metaweb and Metatree (all sets combined) come after these in the navigation. The candidate list is the curator's planning
+record: it is reached from the Datasets page, About and the footer, not from the navigation.
 
 Success criterion: a researcher can determine within a minute whether a suitable dataset exists and under what terms it
 can be reused.

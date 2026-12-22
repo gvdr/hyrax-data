@@ -1,11 +1,14 @@
-import { joinReasons, h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=fdb2e8eb7b';
-import { treeVariants, validationWords, VARIANT_LABEL, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=fdb2e8eb7b';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=fdb2e8eb7b';
-import { buildModel, buildFigure } from './figure.js?v=fdb2e8eb7b';
-import { treeChip, coverText } from './treemark.js?v=fdb2e8eb7b';
-import { assetFor, hostedNote } from './assets.js?v=fdb2e8eb7b';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl } from './review.js?v=fdb2e8eb7b';
-import { resetLinked } from './linked.js?v=fdb2e8eb7b';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=2f7fe79383';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=2f7fe79383';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=2f7fe79383';
+import { buildModel, buildFigure } from './figure.js?v=2f7fe79383';
+import { treeChip, coverText } from './treemark.js?v=2f7fe79383';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=2f7fe79383';
+import { typeWords, timeWords } from './facets.js?v=2f7fe79383';
+import { filterToQuery } from './settable.js?v=2f7fe79383';
+import { loaderCode, codeBlock } from './code.js?v=2f7fe79383';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=2f7fe79383';
+import { resetLinked } from './linked.js?v=2f7fe79383';
 
 const setCache = new Map();
 
@@ -102,13 +105,7 @@ function share(v) {
 }
 
 /** Per taxon, where its tip comes from, counted per side from the index (`tree_provenance`), then the validation of each grafted or scaffold tree. */
-/** Where the set's zip is downloaded from: the release asset when it is listed in assets.json, else the file beside the site. */
-function downloadOf(app, s) {
-  const asset = assetFor(app, s.download);
-  return { asset, href: asset ? asset.url : s.download, size: asset ? asset.size : s.download_bytes };
-}
-
-function provenanceBlock(s, set, variants, dl) {
+function provenanceBlock(s, set, dl) {
   const prov = s.tree_provenance;
   if (!prov) return null;
   const sides = Object.keys(prov);
@@ -277,11 +274,12 @@ function posteriorLink(app, t) {
 function treePicker(variants, set, onPick, current, app) {
   const buttons = new Map();
   const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Tree shown in the figure' });
-  // The graft share per side; above 30% a grafted tree is outside what the same-mask simulation tested, and says so.
+  // The graft share per side, with the limits of the same-mask simulation where it passes them.
+  const overText = (v) => (v > GRAFT_TESTED_MAX ? ' (>60%, above the tested range)' : v > GRAFT_FAMILY_MAX ? ' (>10%, over the limit for family anchors)' : null);
   const sideText = (f, variant) => {
     if (variant === 'collapsed') return 'none (no imputation)';
     if (!f) return '–';
-    const parts = Object.entries(f).map(([sd, v]) => [h('span', null, sd === 'web' ? share(v) : `${SIDE_NAME[sd] ? SIDE_NAME[sd].toLowerCase() : sd} ${share(v)}`), variant === 'grafted' && v > GRAFT_TESTED_MAX ? h('b', { class: 'over' }, ' (>30%, above tested range)') : null]);
+    const parts = Object.entries(f).map(([sd, v]) => [h('span', null, sd === 'web' ? share(v) : `${SIDE_NAME[sd] ? SIDE_NAME[sd].toLowerCase() : sd} ${share(v)}`), variant === 'grafted' && overText(v) ? h('b', { class: 'over' }, overText(v)) : null]);
     return parts.length ? parts.map((p, i) => [i ? h('br') : null, p]) : '–';
   };
   const ageOf = (v) => {
@@ -323,7 +321,7 @@ function treePicker(variants, set, onPick, current, app) {
         h('tbody', null, rows),
       ),
     ),
-    h('p', { class: 'sub' }, 'Use grafted trees for sensitivity analyses only. In our simulations, up to ~30% grafted tips barely affected interaction signal or network reconstruction, but substantially distorted trait rates and Blomberg\u2019s K. Use the published or genus-collapsed tree for any branch-length statistic. ', h('a', { href: '#/about?trees' }, 'How trees are assembled'), '.'),
+    h('p', { class: 'sub' }, 'Use grafted trees for sensitivity analyses only. In our simulations interaction signal and network reconstruction stayed within tolerance up to 10% grafted tips when anchored at a family and 60% at a genus, but trait rates and Blomberg\u2019s K were distorted at every share. ', h('a', { href: '#/guide?tree-choice' }, 'Which tree to use'), '.'),
   );
   return { seg, table, setCurrent: (v) => buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === v))) };
 }
@@ -563,7 +561,7 @@ function figureCaption(model) {
   const rest = n - tipTaxa - genTaxa - atNode;
   const v = model.view ? model.view.variant : 'published';
   const over = model.view && model.view.fraction && Object.values(model.view.fraction).some((x) => x > GRAFT_TESTED_MAX);
-  const lead = v === 'grafted' ? ` Showing the grafted variant (sensitivity analyses only): dashed, lighter branches indicate taxonomically added tips${over ? ', exceeding 30% on at least one side (above the simulated range)' : ''}.` : v === 'scaffold' ? ' Showing the classification-based taxon tree: node ages are first-appearance bounds and dashed branches represent the taxonomic scaffold.' : v === 'collapsed' ? ' Showing the genus-collapsed view of the published tree (one tip per monophyletic genus, without imputation).' : '';
+  const lead = v === 'grafted' ? ` Showing the grafted variant (sensitivity analyses only): dashed, lighter branches indicate taxonomically added tips${over ? ', more than 60% on at least one side (above the simulated range)' : ''}.` : v === 'scaffold' ? ' Showing the classification-based taxon tree: node ages are first-appearance bounds and dashed branches represent the taxonomic scaffold.' : v === 'collapsed' ? ' Showing the genus-collapsed view of the published tree (one tip per monophyletic genus, without imputation).' : '';
   const cover = ` ${fmtInt(tipTaxa)} of ${fmtInt(n)} taxa are tips of a drawn tree${genTips ? `; ${fmtInt(genTips)} genera are tips of the published tree cut at genus, and hold ${fmtInt(genTaxa)} taxa` : ''}${atNode ? `; ${fmtInt(atNode)} are placed at a node and drawn as a fan of short dashed branches with a hollow end, with no position inside the clade implied` : ''}${rest > 0 ? `; ${fmtInt(rest)} ${rest === 1 ? 'has' : 'have'} no place in these trees${model.unresolved ? ` (${fmtInt(model.unresolved)} name${model.unresolved === 1 ? 's' : ''} a node the tree does not contain)` : ''}` : ''}.`;
   const tail = ' Cells are coloured by the time layer of the link.' + lead + cover;
   if (model.isWeb) {
@@ -606,9 +604,9 @@ export function renderSet(root, app, id) {
   resetLinked();
   const s = app.byId.get(id);
   if (!s) {
-    document.title = 'Unknown set · HYRAX';
+    document.title = 'Unknown dataset · HYRAX';
     root.replaceChildren(
-      h('div', { class: 'page state' }, h('h1', null, 'No such set'), h('p', null, `There is no set called "${id}" in this collection.`), h('p', null, h('a', { href: '#/sets' }, 'Browse all sets'), ' · ', h('a', { href: '#/' }, 'Back to the overview'))),
+      h('div', { class: 'page state' }, h('h1', null, 'No such dataset'), h('p', null, `There is no dataset called "${id}" in this collection.`), h('p', null, h('a', { href: '#/sets' }, 'Browse the datasets'))),
     );
     return null;
   }
@@ -624,20 +622,16 @@ export function renderSet(root, app, id) {
     actions.append(
       h('a', { class: 'btn primary', href: dl.href, download: dl.asset ? null : '' }, icon('down'), `Download zip${dl.size ? ' (' + fmtBytes(dl.size) + ')' : ''}`),
       ...(dl.asset ? [h('p', { class: 'sub' }, `This file is ${hostedNote(dl.asset)}.`)] : []), // (Element.append would print a null as the word)
-      h('p', { class: 'sub' }, 'Includes all dataset tables, trees, README, licence, and citation.' + (s.posterior && s.posterior.trees ? (s.posterior.in_download > 0 ? ` Posterior samples are bundled for ${s.posterior.in_download} of ${s.posterior.trees} trees; the rest are linked on the tree cards below.` : ' Posterior samples are linked separately on the tree cards below as GitHub release assets.') : '')),
+      h('p', { class: 'sub' }, `Links, taxa and trees, with README, licence and citation.${s.posterior && s.posterior.trees ? ' Posterior samples are separate files, linked under Trees below.' : ''}`),
     );
-    const tv = Array.isArray(s.tree_variants) ? s.tree_variants : [];
-    const vs = tv.map((v) => v.variant);
-    if (vs.some((v) => v !== 'published')) {
-      actions.append(h('p', { class: 'sub' }, `Trees by variant: ${tv.map((v) => variantLabel(v.variant, tv).toLowerCase()).join(', ')}, with WHICH_TREE.md saying which to use. ${s.has_grafted ? 'Graft provenance: grafted.csv, graft_review.csv and graft_validation.csv.' : ''}`));
-    }
     if (s.basis === 'licence_nc') actions.append(h('p', { class: 'sub facts-note' }, 'Released under CC BY-NC: reusable for non-commercial work with attribution.'));
     if (s.basis === 'facts_no_licence') actions.append(h('p', { class: 'sub facts-note' }, 'Shared as factual data (no licence stated by the source); please cite the original source.'));
   } else {
     actions.append(h('p', { class: 'nodata' }, h('b', null, 'No data are published for this set.'), ` Redistribution is recorded as ${reason.word}; the reason is explained below.`));
   }
   const sourceUrl = isHttp(s.source_url) ? s.source_url : null;
-  if (sourceUrl) actions.append(h('a', { class: 'btn', href: sourceUrl, target: '_blank', rel: 'noopener' }, 'Source', icon('external')));
+  if (sourceUrl) actions.append(h('a', { class: 'btn', href: sourceUrl, target: '_blank', rel: 'noopener' }, 'Original source', icon('external')));
+  if (s.open) actions.append(h('p', { class: 'sub' }, h('a', { href: '#/guide' }, 'How to use the data'), ' · ', h('a', { href: errorUrl(s.id), target: '_blank', rel: 'noopener' }, 'Report an error')));
 
   // A reference tree is a dated phylogeny with no interaction data by design; interaction sets use it to place their taxa.
   const isRef = s.kind === 'tree_resource';
@@ -652,16 +646,7 @@ export function renderSet(root, app, id) {
       ]
     : null;
 
-  // Anyone can review a set or report an error: both open a prefilled GitHub issue.
   const rv = reviewOf(s);
-  actions.append(
-    h(
-      'div',
-      { class: 'rv-actions' },
-      h('a', { class: 'btn', href: reviewUrl(s.id), target: '_blank', rel: 'noopener' }, 'Review this set', icon('external')),
-      h('a', { class: 'btn', href: errorUrl(s.id), target: '_blank', rel: 'noopener' }, 'Report an error', icon('external')),
-    ),
-  );
   const errorsLink = () => h('a', { href: openErrorsUrl(s.id), target: '_blank', rel: 'noopener' }, `${rv.open_data_errors} open data ${rv.open_data_errors === 1 ? 'error' : 'errors'}`);
 
   const citeText = s.citation || '';
@@ -676,33 +661,45 @@ export function renderSet(root, app, id) {
     setTimeout(() => (copyBtn.textContent = 'Copy citation'), 2000);
   });
 
+  // Back to the list as the reader left it: its filters are still held by the table's module.
+  const listQuery = filterToQuery();
+  // Facts that decide whether the dataset fits stay in view; the rest are one click away.
+  const moreFacts = [
+    fact('Kind', s.kind === 'tree_resource' ? 'reference tree' : s.kind),
+    fact('Interaction, as recorded', s.interaction),
+    fact('Time frame', s.time_frame),
+    fact('Placed on a tree', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : null),
+    fact('Node placements', nodePlacementText(s)),
+    fact('Overlaps with', overlapsText(s, app)),
+    !isRef && usesTrees.length ? fact('Reference trees used', setLinks(usesTrees)) : null,
+  ];
   const header = h(
     'header',
     { class: 'set-head' },
-    h('div', { class: 'sh-main' },
-      h('p', { class: 'crumb' }, h('a', { href: '#/sets' }, 'Sets'), ' / ', s.id),
+    h('div', { class: 'sh-top' },
+      h('p', { class: 'crumb' }, h('a', { href: '#/sets' + (listQuery ? '?' + listQuery : '') }, 'Datasets'), ' / ', s.id),
       h('h1', null, s.title || s.id),
-      h('p', { class: 'marks' }, accessMark(s), h('span', { class: 'kindchip' }, isRef ? 'reference tree' : s.kind), s.interaction ? h('span', { class: 'ix' }, s.interaction) : null),
+      s.open ? null : h('p', { class: 'marks' }, accessMark(s)),
       refNote,
+    ),
+    actions,
+    h('div', { class: 'sh-main' },
       h(
         'dl',
         { class: 'facts' },
-        fact('Sides', sidesText(s)),
+        fact('Interaction', typeWords(s)),
+        fact(s.kind === 'foodweb' || isRef ? 'Taxa' : 'Between', sidesText(s)),
+        fact('Size', `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
         fact('Trees', h('span', { class: 'tree-cover' }, treeChip(s), ' ', coverText(s))),
-        fact('Review', h('span', { class: 'rv-line' }, statusMark(s), ' ', errorsLink())),
-        !isRef && usesTrees.length ? fact('Reference trees used', setLinks(usesTrees)) : null,
+        fact('Time', timeWords(s)),
         fact('Region', s.region),
-        fact('Time frame', s.time_frame),
-        fact('Counts', `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
-        fact('Placed on a tree', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : null),
-        fact('Node placements', nodePlacementText(s)),
-        fact('Overlaps with', overlapsText(s, app)),
         fact('Licence', s.licence),
         fact('Redistribution', BASIS_TEXT[s.basis] || s.redistribution),
         fact('Citation', h('span', { class: 'cite' }, linkify(citeText), ' ', copyBtn)),
       ),
+      h('details', { class: 'summary' }, h('summary', null, 'More facts'), h('dl', { class: 'facts' }, moreFacts)),
+      s.open ? h('details', { class: 'summary' }, h('summary', null, 'Load it in R'), codeBlock(loaderCode(s.id, dl.href), `R: download and read ${s.id}`)) : null,
     ),
-    actions,
   );
 
   const page = h('article', { class: 'page set' }, header);
@@ -721,7 +718,7 @@ export function renderSet(root, app, id) {
         h(
           'div',
           null,
-          h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Check the tree notes below before relying on branch lengths or tip placement.' : 'Only metadata is published here, so the tree itself cannot be shown.', standIns.some((e) => derivedIds.has(e.tree_id)) ? ' Grafted and taxon trees are opt-in variants for sensitivity checks rather than the default view.' : ''),
+          h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Read the notes under Trees below before relying on branch lengths or tip placement.' : 'Only metadata is published here, so the tree itself cannot be shown.', standIns.some((e) => derivedIds.has(e.tree_id)) ? ' Grafted and taxon trees are opt-in variants for sensitivity checks rather than the default view.' : ''),
           h('ul', null, standIns.map((e) => h('li', null, h('b', null, e.tree_id), e.clade ? ` (${e.clade})` : '', e.reason ? ': ' + e.reason : '', /[.!?]$/.test(e.reason || '') ? '' : '.'))),
         ),
       ),
@@ -761,7 +758,6 @@ export function renderSet(root, app, id) {
   let layerTableHolder = h('div');
   if (s.layers.length) layersSec.append(layerTableHolder);
   layerTableHolder.append(...(s.layers.length ? [layersTable(s, null)] : []));
-  if (!isRef) page.append(layersSec);
 
   // ---- figure / loading ----
   const figSlot = h('section', { class: 'block figure-block', 'aria-labelledby': 'fig-h' });
@@ -769,30 +765,43 @@ export function renderSet(root, app, id) {
     figSlot.append(h('h2', { id: 'fig-h' }, s.counts.links ? 'Tree and interaction matrix' : 'Dated tree'));
     page.append(figSlot);
   } else page.append(noData);
+  if (!isRef) page.append(layersSec);
 
   // ---- evidence ----
   if (s.counts.links) page.append(h('section', { class: 'block', 'aria-labelledby': 'ev-h' }, h('h2', { id: 'ev-h' }, 'Evidence types'), evidenceBlock(s)));
 
-  const provSlot = h('section', { class: 'block', 'aria-labelledby': 'prov-h' });
-  if (s.open && s.tree_provenance) page.append(provSlot);
-  const nodeSlot = h('section', { class: 'block', 'aria-labelledby': 'np-h' });
-  if (s.open && s.placement_feasibility) page.append(nodeSlot);
-  const treesSlot = h('section', { class: 'block', 'aria-labelledby': 'tr-h' });
-  if (s.open) page.append(treesSlot);
-
-  const qSlot = h('section', { class: 'block', 'aria-labelledby': 'q-h' }, h('h2', { id: 'q-h' }, 'Quality'));
-  qSlot.append(qualityBlock(s, null));
-  page.append(qSlot);
-
-  const reviewSec = h(
-    'section',
-    { class: 'block', 'aria-labelledby': 'rv-h' },
-    h('h2', { id: 'rv-h' }, 'Review'),
+  // ---- the checks: each is folded behind its finding, so the page can be read without opening any ----
+  const fold = (title, finding) => {
+    const body = h('div', { class: 'fold-body' });
+    return { el: h('details', { class: 'fold' }, h('summary', null, h('h2', null, title), h('span', { class: 'finding' }, finding)), body), body };
+  };
+  const q = s.quality;
+  const score = (v) => (v == null ? 'withheld' : fmtScore(v));
+  const trees = fold('Trees', `${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}: sources, dating and posterior samples`);
+  const prov = fold('Where the tips come from', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : '');
+  const f = s.placement_feasibility;
+  const nodes = fold('Taxa placed at a node', f ? `${fmtInt(f.n_taxa)} ${f.n_taxa === 1 ? 'taxon' : 'taxa'}, ${f.n_assessable ? `${fmtInt(f.n_assessable)} testable across the posterior trees` : 'none testable across the posterior trees'}` : '');
+  const quality = fold('Quality', q ? `Phylogeny ${score(q.phylo_score)}${isRef ? '' : `, sampling ${score(q.sampling_score)}`}${fewRefs(q) ? '; few listed references, read with care' : ''}` : 'not scored');
+  const review = fold('Review', `${STATUS_WORD[rv.status]}, ${rv.open_data_errors ? fmtInt(rv.open_data_errors) : 'no'} open data ${rv.open_data_errors === 1 ? 'error' : 'errors'}`);
+  quality.body.append(qualityBlock(s, null));
+  review.body.append(
     h('p', { class: 'rv-line' }, statusMark(s), ' ', errorsLink(), '.'),
     reviewerBlock(s),
-    h('p', { class: 'sub' }, 'Independent reviewers check datasets against their original sources using the review checklist, and the maintainer confirms each verdict. ', h('a', { href: '#/about?review' }, 'How sets are reviewed'), '.'),
+    h('p', { class: 'sub' }, 'Independent reviewers check datasets against their original sources, and the maintainer confirms each verdict. ', h('a', { href: '#/about?review' }, 'How datasets are reviewed'), '.'),
+    h('p', null, h('a', { class: 'btn', href: reviewUrl(s.id), target: '_blank', rel: 'noopener' }, 'Review this dataset', icon('external'))),
   );
-  page.append(reviewSec);
+  page.append(
+    h(
+      'section',
+      { class: 'block', 'aria-labelledby': 'checks-h' },
+      h('h2', { id: 'checks-h' }, 'Before you rely on it'),
+      ...(s.open ? [trees.el] : []),
+      ...(s.open && s.tree_provenance ? [prov.el] : []),
+      ...(s.open && f ? [nodes.el] : []),
+      quality.el,
+      review.el,
+    ),
+  );
 
   root.replaceChildren(page);
 
@@ -838,18 +847,15 @@ export function renderSet(root, app, id) {
       // Layer descriptions
       const desc = new Map(set.layers.map((l) => [l.layer, l.description]));
       if (s.layers.length) layerTableHolder.replaceChildren(layersTable(s, desc));
-      // Stand-in banner
-      // Trees section
-      treesSlot.append(h('h2', { id: 'tr-h' }, set.trees.length === 1 ? 'The tree' : `${set.trees.length} trees`), treeCards(set, s, app));
-      // Quality text
-      qSlot.replaceChildren(h('h2', { id: 'q-h' }, 'Quality'), qualityBlock(s, set.quality_text));
+      trees.body.append(treeCards(set, s, app));
+      quality.body.replaceChildren(qualityBlock(s, set.quality_text));
       await yieldNow(); // the page is cut into tasks: the text above, the provenance, the model, the drawing
       if (cancelled) return;
       // Provenance of the tips, and the tests of the grafted trees
       const variants = treeVariants(set, s);
-      const provEl = provenanceBlock(s, set, variants, dl);
-      if (provEl) provSlot.append(h('h2', { id: 'prov-h' }, 'Tree provenance'), provEl);
-      if (set.placement_feasibility) nodeSlot.append(h('h2', { id: 'np-h' }, 'Node placements across posterior draws'), nodePlacementBlock(set));
+      const provEl = provenanceBlock(s, set, dl);
+      if (provEl) prov.body.append(provEl);
+      if (set.placement_feasibility) nodes.body.append(nodePlacementBlock(set));
       // Figure
       let treeChoice = 0;
       let current = variants.some((v) => v.variant === s.default_variant) ? s.default_variant : 'published';

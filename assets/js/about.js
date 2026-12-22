@@ -1,39 +1,35 @@
-import { h, fmtInt } from './util.js?v=fdb2e8eb7b';
+import { h, fmtInt } from './util.js?v=2f7fe79383';
+import { renderProse, DOI } from './prose.js?v=2f7fe79383';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=2f7fe79383';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const REPO_URL = 'https://github.com/gvdr/hyrax-data';
 
-const DOI = (doi, text) => h('a', { href: 'https://doi.org/' + doi, rel: 'noopener', target: '_blank' }, text);
-
 export function renderAbout(root, app, query) {
   const idx = app.index;
   const sets = app.sets;
-  const multi = sets.filter((s) => s.layers.length > 1);
+  const nets = sets.filter(isNetwork);
+  const multi = nets.filter((s) => timeOk('multi', s));
   const deep = sets.filter((s) => s.oldest != null && s.oldest > 2.58);
   const scored = sets.filter((s) => s.scored);
 
-  const sections = [];
-  const section = (id, title, ...body) => {
-    const sec = h('section', { class: 'prose-sec', id: 'about-' + id, 'aria-labelledby': 'h-' + id }, h('h2', { id: 'h-' + id }, title), ...body);
-    sections.push([id, title, sec]);
-    return sec;
-  };
+  const sections = new Map();
+  const section = (id, title, ...body) => sections.set(id, [id, title, ...body]);
 
-  const qSec = h(
-    'section',
-    { class: 'prose-sec', id: 'about-question', 'aria-labelledby': 'h-question' },
-    h('h1', { id: 'h-question', class: 'lead' }, 'About HYRAX'),
+  section(
+    'question',
+    'About HYRAX',
     h('p', null, 'HYRAX (Harmonised phYlogenies and Records of Ancient and eXtant interactions) is a curated collection of species-interaction datasets paired with dated phylogenies, built to explore how much present-day interaction networks and dated trees can tell us about past interactions. Many sets include historical, Holocene, Pleistocene, or deeper fossil layers.'),
-    h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference, not established ancient interactions. '), 'Nothing on this site proves that a past interaction took place; the quality plot summarises how well supported and sampled each dataset is as input.'),
+    h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference, not established ancient interactions. '), 'Nothing on this site proves that a past interaction took place; the quality scores summarise how well supported and sampled each dataset is as input.'),
+    h('p', null, 'To start working with the collection, see ', h('a', { href: '#/guide' }, 'Use the data'), '.'),
   );
-  sections.push(['question', 'Overview', qSec]);
 
   section(
     'time',
-    'Why multi-time sets matter',
+    'Why past layers matter',
     h('p', null, 'A contemporary network on its own provides no direct test of reconstructed past interactions. Multi-time datasets put modern and historical or fossil records side by side, tagging each link with its time layer and pairing them with phylogenies whose tips can span different ages.'),
-    h('p', null, `${fmtInt(multi.length)} of the ${fmtInt(idx.n_sets)} sets span more than one time layer, and ${fmtInt(deep.length)} extend earlier than the Quaternary. Evidence ranges from direct observation and gut contents to coprolites, ancient DNA, pollen loads, trace fossils, literature compilations, expert metawebs, and model predictions. Every link retains its evidence label so analyses can be restricted to stronger evidence.`),
-    h('p', null, 'On the overview page, the deep-time ruler orders every set by its oldest link layer on a log scale from the Cambrian to the present, using the colours of the ICS chronostratigraphic chart. Present-day sets cluster at the right edge, while fossil assemblages stretch towards the left.'),
+    h('p', null, `${fmtInt(multi.length)} of the ${fmtInt(nets.length)} networks have links in more than one time layer, and ${fmtInt(deep.length)} have links older than the Quaternary. Evidence ranges from direct observation and gut contents to coprolites, ancient DNA, pollen loads, trace fossils, literature compilations, expert metawebs, and model predictions. Every link retains its evidence label so analyses can be restricted to stronger evidence.`),
+    h('p', null, 'The ', h('a', { href: setsHref({ view: 'timeline' }) }, 'timeline'), ' on the Datasets page orders every set by its oldest link layer on a log scale from the Cambrian to the present, using the colours of the ICS chronostratigraphic chart. Present-day sets cluster at the right edge, while fossil assemblages stretch towards the left.'),
   );
 
   section(
@@ -47,14 +43,14 @@ export function renderAbout(root, app, query) {
 
   section(
     'built',
-    'How the sets are built',
+    'How the datasets are built',
     h('p', null, 'Every dataset is staged under a common schema of CSV tables and Newick trees covering taxa (mapped to tree tips where possible), links (with time layer, evidence type, and record or reference counts where available), references, trees, and layers. This site is exported directly from those staged datasets.'),
     h('ul', null,
       h('li', null, h('b', null, 'Trees. '), 'All phylogenies are rooted with branch lengths in Myr; trees containing fossil tips are non-ultrametric. Where a source provides a posterior sample, it is kept alongside the reference tree (such as an MCC or published summary tree), and the set page notes how the reference was chosen.'),
       h('li', null, h('b', null, 'Unplaced taxa. '), 'Taxa without a matching tip remain in the tables and appear below the tree in figures, preserving the full interaction record rather than only the subset that maps onto a phylogeny.'),
       h('li', null, h('b', null, 'Stand-in trees. '), 'Some datasets rely on constructed or adapted trees, such as a local UPGMA clock, a rescaled tree, or a topology re-dated with chosen calibrations. These are flagged on the set page with the reason, and family-level or extant-only trees are labelled beside the figure.'),
     ),
-    h('p', null, h('b', null, 'Datasets awaiting recovery. '), 'The catalogue also tracks candidate studies whose files still need to be recovered (behind a Dryad login or publisher paywall, available only from the authors, or absent from supplementary deposits). They will be built once the source files are obtained.'),
+    h('p', null, h('b', null, 'Datasets awaiting recovery. '), 'The ', h('a', { href: '#/catalogue?waiting=any' }, 'candidate list'), ' also tracks studies whose files still need to be recovered (behind a Dryad login or publisher paywall, available only from the authors, or absent from supplementary deposits). They will be built once the source files are obtained.'),
   );
 
   const nBasis = (b) => sets.filter((s) => s.basis === b).length;
@@ -86,27 +82,14 @@ export function renderAbout(root, app, query) {
     ),
     h('p', null, h('b', null, 'Validation for grafted and taxon trees. '), 'Known tips are held out and re-grafted to measure attachment-age and topological error by anchor rank (graft_validation.csv). Anchors are checked for monophyly in the backbone, and fuzzy or above-species matches are routed to a manual review list (graft_review.csv). Set pages summarise these checks in plain text, and grafted tips are penalised as stand-ins by the phylogeny quality score.'),
     h('p', { class: 'frame' }, h('b', null, 'Use grafted trees for sensitivity analyses only. '), 'Taxonomically imputed tips alter branch-length distributions: ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' showed that adding taxa by taxonomy biases evolutionary rate estimates, and our literature review found no dedicated evaluation for interaction data. Run headline analyses on the published or genus-collapsed tree, using grafted trees only as a companion check.'),
-    h('p', null, h('b', null, 'Choosing a tree for your analysis. '), 'The table below summarises a ', h('a', { href: 'methods/samemask-README.md' }, 'same-mask simulation'), ' of 800 worlds (400 Brownian motion and 400 Ornstein-Uhlenbeck), in which tips on one side were masked, re-grafted by taxonomic addition, and compared with the unmasked truth. With 30% of tips regrafted, Mantel correlations between interaction profiles and phylogenetic distance shifted by at most 0.015 and ancestral-network reconstruction F1 by at most 0.011, comparable to dropping those tips. By contrast, Brownian trait rates (\u03C3\u00B2) were inflated 2 to 3.3-fold and Blomberg\u2019s K fell by 0.3 to 0.6. Because these results come from simplified models, treat them as general guidance rather than a guarantee for any individual dataset.'),
-    h('div', { class: 'tbl-scroll' },
-      h('table', { class: 'plain compact suit' },
-        h('caption', { class: 'sr' }, 'Which tree variant suits which analysis'),
-        h('thead', null, h('tr', null, ['Analysis', 'Species tree (published)', 'Genus-collapsed', 'Grafted', 'Taxon tree'].map((t, i) => h('th', { scope: 'col' }, t)))),
-        h('tbody', null,
-          [
-            ['Interaction signal (Mantel-type) and ancestral-network reconstruction', 'Headline', 'Unit-level means', 'Sensitivity, up to ~30% grafted tips', 'No'],
-            ['Trait rates (\u03C3\u00B2), Blomberg\u2019s K and other branch-length statistics', 'Headline, where dated', 'No (collapsing biases rates)', 'No (inflates \u03C3\u00B2, lowers K)', 'No (ages are bounds)'],
-            ['Comparing groups (phylum, class)', 'Where sampled', 'Yes', 'No', 'Group level only'],
-          ].map((r) => h('tr', null, h('th', { scope: 'row' }, r[0]), r.slice(1).map((c) => h('td', null, c)))),
-        ),
-      ),
-    ),
+    h('p', null, h('a', { href: '#/guide?tree-choice' }, 'Which tree to use'), ' says which kind suits which analysis, with the limits from the ', h('a', { href: 'methods/samemask-README.md' }, 'same-mask simulation'), '.'),
     h('p', { class: 'sub' }, 'Sources: ', DOI('10.1093/sysbio/syz081', 'Chang et al. 2020 (TACT)'), ' · ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' · ', DOI('10.1371/journal.pbio.3000494', 'Upham et al. 2019'), ' · ', DOI('10.1038/nature11631', 'Jetz et al. 2012'), ' · ', DOI('10.1038/s41586-018-0273-1', 'Rabosky et al. 2018'), ' · ', DOI('10.1111/j.2041-210X.2012.00223.x', 'Bapst 2012'), ' · ', DOI('10.1666/13033', 'Bapst 2014'), ' · ', DOI('10.1126/science.1206375', 'Erwin et al. 2011'), ' · ', DOI('10.1093/sysbio/syv015', 'Soul & Friedman 2015'), ' · ', DOI('10.1111/j.2041-210X.2011.00103.x', 'Kuhn et al. 2011'), ' · ', DOI('10.1890/11-1360.1', 'Davies et al. 2012'), ' · ', DOI('10.1101/2025.10.08.681159', 'ELEFANT preprint'), '.'),
   );
 
   section(
     'quality',
     'How quality is scored',
-    h('p', null, 'The quality plot evaluates each dataset along two axes corresponding to \u201Crobust, well-sampled phylogenies\u201D:'),
+    h('p', null, 'The ', h('a', { href: setsHref({ view: 'quality' }) }, 'quality plot'), ' evaluates each dataset along two axes corresponding to \u201Crobust, well-sampled phylogenies\u201D:'),
     h('ul', null,
       h('li', null, h('b', null, 'Phylogeny robustness. '), 'Combines mean posterior clade support for the tree used with the share of tips representing actual taxa rather than stand-ins.'),
       h('li', null, h('b', null, 'Sampling completeness. '), 'Combines estimated link completeness (observed links divided by a richness estimate from reporting frequencies), the proportion of single-link taxa, and how strongly taxon degree correlates with sampling effort.'),
@@ -129,9 +112,9 @@ export function renderAbout(root, app, query) {
 
   section(
     'review',
-    'How sets are reviewed',
-    h('p', null, 'Anyone can review a dataset by checking it against its original source and the ', h('a', { href: REPO_URL + '/blob/main/REVIEWING.md', rel: 'noopener', target: '_blank' }, 'review checklist'), ', then opening an issue from the Review this set button on its page. Once the maintainer verifies the review and applies a verdict label (accept, accept with minor issues, or needs changes), the reviewer is credited by name and ORCID (if supplied); until then the review shows as pending. Individual errors can be flagged with Report an error, and open error counts appear on each set page.'),
-    h('p', null, 'Methodological documentation is gathered on the ', h('a', { href: 'methods/' }, 'methods page'), '. Unreviewed sets are highlighted on the overview and can be filtered in the ', h('a', { href: '#/sets?review=unreviewed' }, 'Sets table'), '.'),
+    'How datasets are reviewed',
+    h('p', null, 'Anyone can review a dataset by checking it against its original source and the ', h('a', { href: REPO_URL + '/blob/main/REVIEWING.md', rel: 'noopener', target: '_blank' }, 'review checklist'), ', then opening an issue from the Review this dataset button on its page (under Review). Once the maintainer verifies the review and applies a verdict label (accept, accept with minor issues, or needs changes), the reviewer is credited by name and ORCID (if supplied); until then the review shows as pending. Individual errors can be flagged with Report an error, and open error counts appear on each set page.'),
+    h('p', null, 'Methodological documentation is gathered on the ', h('a', { href: 'methods/' }, 'methods page'), '. The ', h('a', { href: setsHref({ cols: 'all' }) }, 'Datasets page'), ' can show and filter the review status of every set, under More options.'),
   );
 
   section(
@@ -148,10 +131,15 @@ export function renderAbout(root, app, query) {
     h('p', null, 'To report an incorrect link, a misplaced taxon, an outdated licence, or an unflagged stand-in tree, please ', h('a', { href: REPO_URL + '/issues', rel: 'noopener', target: '_blank' }, 'open an issue'), ' and include the set ID.'),
   );
 
-  const toc = h('nav', { class: 'toc', 'aria-label': 'On this page' }, h('p', { class: 'toc-h' }, 'On this page'), h('ul', null, sections.map(([id, title]) => h('li', null, h('button', { type: 'button', class: 'linkbtn', onclick: () => document.getElementById('about-' + id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, title)))));
-
-  root.replaceChildren(h('div', { class: 'page about' }, toc, h('div', { class: 'prose-col' }, sections.map(([, , sec]) => sec))));
-  const target = query && document.getElementById('about-' + query);
-  if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+  const pick = (...ids) => ids.map((id) => sections.get(id));
+  renderProse(
+    root,
+    [
+      ['The collection', pick('question', 'time', 'elefant', 'who')],
+      ['Terms and credit', pick('licences', 'cite')],
+      ['Methods', pick('built', 'trees', 'quality', 'metaweb', 'metatree', 'review')],
+    ],
+    query,
+  );
   return null;
 }

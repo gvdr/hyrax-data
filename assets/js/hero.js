@@ -1,13 +1,13 @@
-// The overview hero: every recorded link of the metaweb between families of the metatree, drawn as curves bundled along the tree
+// The circular figure: every recorded link of the metaweb between families of the metatree, drawn as curves bundled along the tree
 // (Holten 2006, hierarchical edge bundling) around a circular tree whose radius is time.
 // The 38,000 curves are not drawn here. Build time draws them into WebP rasters (build/hero-raster.mjs, from the bundled curves of build/hero.R):
 // one per interaction type and time mode, and one per clade for the hover. This file lays the right raster on a canvas, draws the tree, the
 // axis, the clade arcs and labels with vectors, and reads the figure's counts and partners from assets/hero/meta.json.
 // Colour is time and nothing else (ics.js): present-day and Holocene links are drawn faint so the deep ones show.
 
-import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=fdb2e8eb7b';
-import { periodOf, fmtAge } from './ics.js?v=fdb2e8eb7b';
-import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=fdb2e8eb7b';
+import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=2f7fe79383';
+import { periodOf, fmtAge } from './ics.js?v=2f7fe79383';
+import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=2f7fe79383';
 
 /** Key of time colours: one entry per chart unit that holds links, with the number of links and its oldest age. */
 function timeKey(D) {
@@ -26,7 +26,15 @@ const MOBILE = () => window.matchMedia('(max-width: 700px)').matches;
 /** Which raster set: 2x for any screen denser than 1, as the browser would choose for `imagesrcset="1x, 2x"` (index.html preloads the same file). */
 const RES = () => ((window.devicePixelRatio || 1) > 1 ? 2 : 1);
 
-export function buildHero(app, question, framing, links) {
+/**
+ * opts.title, opts.framing, opts.actions: the text beside the figure (an h1, or an h2 with opts.controls).
+ * opts.controls: the type filter, the deep-time toggle, the reading line and the link counts (the Metaweb page). Without them the figure
+ * is a picture with its time key; hovering a clade still highlights it and a click still opens it.
+ * opts.onClade(name): what a click on a clade does; by default it opens the Metaweb page on that clade.
+ */
+export function buildHero(app, opts) {
+  const full = !!opts.controls;
+  const onClade = opts.onClade || ((name) => app.navigate('/metaweb?clade=' + encodeURIComponent(name)));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const narrow = MOBILE();
   const status = h('p', { class: 'hero-status', role: 'status' }, 'Rendering the metaweb on the metatree…');
@@ -38,11 +46,11 @@ export function buildHero(app, question, framing, links) {
   const stage = h('div', { class: 'hero-stage' });
   const alt = h('p', { class: 'sr', id: 'hero-alt' });
   const fig = h('figure', { class: 'hero-fig', 'aria-labelledby': 'hero-alt' }, stage, alt, proxies);
-  const top = h('div', { class: 'hero-top' }, h('h1', { id: 'hero-h' }, question), h('p', { class: 'hero-frame' }, framing), links || null);
+  const top = h('div', { class: 'hero-top' }, h(full ? 'h2' : 'h1', { id: 'hero-h' }, opts.title), h('p', { class: 'hero-frame' }, opts.framing), opts.actions || null);
   const spotRow = h('div', { class: 'hero-spot' });
-  const side = h('div', { class: 'hero-side' }, narrow ? null : typeBar, narrow ? null : spotRow, narrow ? null : reading, keyEl);
-  const foot = h('div', { class: 'hero-foot' }, capEl);
-  const el = h('section', { class: 'hero', 'aria-labelledby': 'hero-h' }, top, side, fig, foot, status);
+  const side = full ? h('div', { class: 'hero-side' }, narrow ? null : [typeBar, spotRow, reading], keyEl) : null;
+  const foot = h('div', { class: 'hero-foot' }, full ? null : keyEl, capEl);
+  const el = h('section', { class: 'hero' + (full ? ' full' : ''), 'aria-labelledby': 'hero-h' }, top, side, fig, foot, status);
 
   let ready;
   const readyP = new Promise((r) => (ready = r)); // the first picture is on screen (or there will be none)
@@ -59,7 +67,6 @@ export function buildHero(app, question, framing, links) {
     if (idle) (window.cancelIdleCallback || clearTimeout)(idle);
   };
 
-  const hyperlink = (name) => '#/metaweb?clade=' + encodeURIComponent(name);
   // a leaf made of unclassified tips has no family to look up: it opens its clade
   const nameFor = (D, leaf, c) => (leaf >= 0 && !D.leaves.name[leaf].endsWith(' (unclassified)') ? D.leaves.name[leaf] : c.query);
 
@@ -71,7 +78,8 @@ export function buildHero(app, question, framing, links) {
       const clades = M.clades;
       const order = M.shown.map((i) => clades[i].label);
       capEl.replaceChildren(
-        `${fmtInt(c.links_between)} recorded links across ${fmtInt(c.leaves)} metatree families (compiled across studies rather than a single ecosystem); radius is square-root time.`,
+        `${fmtInt(c.links_between)} recorded links between ${fmtInt(c.leaves)} families from all datasets, on one tree with the present at the rim; radius is square-root time. A compilation across studies, not one ecosystem.`,
+        ...(full ? [] : [' ', h('a', { href: '#/metaweb' }, 'Explore the links')]),
       );
       const key = timeKey(D);
       keyEl.replaceChildren(
@@ -81,17 +89,16 @@ export function buildHero(app, question, framing, links) {
             null,
             h('i', { class: 'sw', style: { background: q.unit.hex } }),
             h('span', null, q.unit.name === 'Holocene' ? 'Holocene and historical' : q.unit.name, q.old > 0 && q.unit.name !== 'Holocene' ? ` · ${fmtAge(q.old)}` : ''),
-            h('b', null, fmtInt(q.n)),
+            full ? h('b', null, fmtInt(q.n)) : null,
           ),
         ),
-
       );
       alt.textContent = `A circular tree of ${fmtInt(c.leaves)} families with ${fmtInt(c.links_between)} recorded links drawn between them. Around the circle, clockwise from the gap at the left: ${order.join(', ')}. Radius is time, from the root at the centre to the present at the rim. The links among the families of the largest clades are overwhelmingly present-day; the few with older dates (Eocene, Messel, 47.5 million years; Cambrian, 505 million years) are drawn in their period colours.`;
 
       if (narrow) {
         // a static picture (the same rasters as the desktop figure, one image); the data are read only for the counts and the order of the clades
         stage.replaceChildren(h('img', { class: 'hero-poster', src: vurl('assets/img/hero.webp'), width: 900, height: 900, alt: '', decoding: 'async', fetchpriority: 'high' }));
-        keyEl.append(h('li', { class: 'note' }, `Around the circle, clockwise from the gap at the left: ${order.join(', ')}.`));
+        if (full) keyEl.append(h('li', { class: 'note' }, `Around the circle, clockwise from the gap at the left: ${order.join(', ')}.`));
         status.remove();
         el.dataset.state = 'done';
         ready();
@@ -254,7 +261,7 @@ export function buildHero(app, question, framing, links) {
         if (next == null) {
           state.partners = null;
           reading.replaceChildren(
-            h('p', { class: 'hr-text' }, 'Hover a clade to highlight its partners; click to open it in the Metaweb.'),
+            h('p', { class: 'hr-text' }, 'Hover a clade to highlight its partners; click to list its links.'),
           );
         } else {
           const P = D.partners[typeIdx == null ? 0 : typeIdx + 1][next];
@@ -275,7 +282,7 @@ export function buildHero(app, question, framing, links) {
                 ? `${fmtInt(P.total)} recorded links${typeIdx == null ? '' : ' of this type'} between its families and ${top.length} other ${top.length === 1 ? 'clade' : 'clades'}${within && !top.length ? ' (all within the clade)' : ''}${parts.length ? `: ${parts.join(', ')}${top.length > 4 ? ' and others' : ''}.` : '.'}`
                 : `No recorded links${typeIdx == null ? '' : ' of this type'} between its families and the rest of the metatree.`,
             ),
-            h('p', { class: 'hr-act' }, h('a', { href: hyperlink(fam || c.query) }, `Open ${fam || c.label} in the Metaweb`)),
+            h('p', { class: 'hr-act' }, h('button', { type: 'button', class: 'linkbtn', onclick: () => onClade(fam || c.query) }, `List the links of ${fam || c.label}`)),
           );
         }
         if (live) refresh();
@@ -322,14 +329,14 @@ export function buildHero(app, question, framing, links) {
         const hh = hit(ev);
         if (!hh) return;
         const c = clades[hh.ci];
-        app.navigate('/metaweb?clade=' + encodeURIComponent(nameFor(D, hh.leaf, c)));
+        onClade(nameFor(D, hh.leaf, c));
       });
 
       // ---- keyboard and screen readers: one real button per clade, driving the same highlight ----
       const btns = M.shown.map((ci) => {
         const b = h('button', { type: 'button', tabindex: '-1' }, `${clades[ci].label}, ${fmtInt(clades[ci].leaves)} ${clades[ci].leaves === 1 ? 'family' : 'families'}`);
         b.addEventListener('focus', () => setHot(ci, -1));
-        b.addEventListener('click', () => app.navigate('/metaweb?clade=' + encodeURIComponent(clades[ci].query)));
+        b.addEventListener('click', () => onClade(clades[ci].query));
         return b;
       });
       btns[0].tabIndex = 0;
