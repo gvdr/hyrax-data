@@ -21,6 +21,9 @@ if ("--only" %in% ARGS) { ONLY <- unique(unlist(strsplit(ARGS[-seq_len(match("--
 stopifnot("usage: check.R [--only <id>[,<id>...]]" = is.null(ONLY) && !length(ARGS) || (!is.null(ONLY) && identical(ARGS[1], "--only")))
 
 DATA <- "site/data"
+# Pages budget for site/data. 150 MB until M5; metaweb/interactions.parquet (the de-duplicated interaction table the metaweb page queries in the browser, about 18 MB)
+# raised it to 175 MB. Everything the browser reads has to be on Pages (release-asset redirects send no CORS header).
+PAGES_LIMIT <- 175e6
 OUT <- "site/build/check-report.csv"
 WARN_PCT <- 0.005; FAIL_PCT <- 0.05       # calendar error, relative to max(age_ma, AGE_FLOOR)
 AGE_FLOOR <- 0.1                          # Ma: also the line between extant-like and fossil taxa
@@ -87,6 +90,63 @@ for (s in psets) {
     for (k in c("phylo_score", "sampling_score")) if (is.na(num1(q[[k]]))) w <- c(w, paste(k, "missing (set is unscored)"))
     verdict(id, "quality", f, w)
   }
+
+  # ---- M5: placement feasibility and overlaps (additive fields of a set built from a view) ----------------------------------------
+  # placement_feasibility: per node-placed taxon the draws (or the reference tree) in which its placement resolves; it is the consistency of the
+  # placement rule with the posterior, never a statement that the placement is correct. overlaps: the sets that record the same interactions.
+  if (!is.null(d)) {
+    f <- character(); w <- character(); pf <- d$placement_feasibility; fs <- s$placement_feasibility
+    nodep <- which(grepl("^(stem|crown|mrca):", d$taxa$placement))
+    if (!is.null(pf)) {
+      cols <- c("taxa", "n_instances", "resolved", "non_monophyletic", "ambiguous", "missing_anchor", "share", "note", "on_reference")
+      n <- length(pf$taxa)
+      if (!all(cols %in% names(pf)) || any(lengths(pf[cols]) != n)) f <- c(f, "placement_feasibility arrays are missing or differ in length")
+      else if (n > 0) {
+        ni <- pf$n_instances; sm <- pf$resolved + pf$non_monophyletic + pf$ambiguous + pf$missing_anchor
+        if (any(ni < 1)) f <- c(f, "a node-placed taxon has no instance")
+        if (any(sm != ni)) f <- c(f, sprintf("status counts do not sum to n_instances for %d taxa", sum(sm != ni)))
+        if (any(pf$resolved < 0 | pf$non_monophyletic < 0 | pf$ambiguous < 0 | pf$missing_anchor < 0)) f <- c(f, "a negative status count")
+        # a share is NA exactly where there is a note (a placement that is not assessable), and only the three known reasons exist
+        ok_ <- is.na(pf$note)
+        if (any(is.na(pf$share) != !ok_)) f <- c(f, sprintf("%d taxa have an NA share without a note, or a note and a share", sum(is.na(pf$share) != !ok_)))
+        if (!all(pf$note[!ok_] %in% c("fossil_only_tree", "clade_not_monophyletic_on_reference", "single_member_clade"))) f <- c(f, "unknown feasibility note")
+        sh_ <- pf$share[ok_]
+        if (any(sh_ < 0 | sh_ > 1, na.rm = TRUE)) f <- c(f, sprintf("share outside [0,1] for %d taxa", sum(sh_ < 0 | sh_ > 1, na.rm = TRUE)))
+        else if (any(abs(sh_ - (pf$resolved / ni)[ok_]) > 5e-5, na.rm = TRUE)) f <- c(f, "share differs from resolved / n_instances")
+        if (anyDuplicated(pf$taxa) || is.unsorted(pf$taxa) || any(pf$taxa < 0 | pf$taxa >= length(d$taxa$taxon))) f <- c(f, "placement_feasibility taxa are not distinct, sorted indices into taxa")
+        else {
+          if (!all(grepl("^(stem|crown|mrca):", d$taxa$placement[pf$taxa + 1L]))) f <- c(f, "placement_feasibility names a taxon without a node placement")
+          if (!setequal(pf$taxa + 1L, nodep)) f <- c(f, sprintf("%d node-placed taxa, %d with a feasibility", length(nodep), n))
+        }
+        if (!all(pf$on_reference %in% 0:1)) f <- c(f, "on_reference is not 0/1")
+        # draws are never more than the samples the set's trees carry
+        mx <- max(c(1L, vapply(d$trees, function(t) as.integer(t$posterior$n_samples %||% 0L), 1L)))
+        if (any(pf$on_reference == 0 & ni > mx)) w <- c(w, "more instances than the largest posterior of the set")
+        if (any(pf$on_reference == 1 & ni != 1)) f <- c(f, "a reference-tree entry counts more than one instance")
+        if (is.null(fs)) f <- c(f, "the set file has placement_feasibility but index.json has no summary")
+        else {
+          r <- (pf$resolved / ni)[ok_]; nr_ <- pf$resolved[ok_]; ni_ <- ni[ok_]
+          why <- table(factor(pf$note[!ok_], c("fossil_only_tree", "clade_not_monophyletic_on_reference", "single_member_clade")))
+          want <- c(n_taxa = n, n_assessable = sum(ok_), lt50 = sum(r < 0.5), from50_to95 = sum(r >= 0.5 & r < 0.95), ge95 = sum(r >= 0.95), all_draws = sum(nr_ == ni_), min_instances = if (any(ok_)) min(ni_) else NA_real_, max_instances = if (any(ok_)) max(ni_) else NA_real_)
+          have <- vapply(names(want), function(k) num1(fs[[k]]), 0)
+          bad_ <- names(want)[!(have == want | (is.na(have) & is.na(want)))]
+          if (length(bad_)) f <- c(f, sprintf("index.json placement_feasibility differs from the set file (%s)", paste(bad_, collapse = ", ")))
+          hw <- vapply(names(why), function(k) num1(fs$not_assessable[[k]] %||% 0), 0); if (!isTRUE(all(hw == as.numeric(why)))) f <- c(f, "index.json not_assessable differs from the set file")
+          if (have[["lt50"]] + have[["from50_to95"]] + have[["ge95"]] != have[["n_assessable"]]) f <- c(f, "feasibility bands do not add up to the assessable taxa")
+        }
+      }
+    } else {
+      if (!is.null(fs)) f <- c(f, "index.json has a placement_feasibility summary but the set file has none")
+      if (length(nodep) && file.exists(file.path(Sys.getenv("HYRAX_STAGED", "model/views"), id, "recipe.yaml"))) f <- c(f, sprintf("%d node-placed taxa and no placement_feasibility (a view built before M5?)", length(nodep)))
+    }
+    ov <- d$overlaps; ox <- s$overlaps
+    if (!is.null(ov) || !is.null(ox)) {
+      if (is.null(ov) || is.null(ox)) f <- c(f, "overlaps are in only one of the set file and index.json")
+      else if (!identical(jsonlite::toJSON(ov, auto_unbox = TRUE, digits = NA), jsonlite::toJSON(ox, auto_unbox = TRUE, digits = NA))) f <- c(f, "overlaps of the set file differ from index.json")
+    }
+    verdict(id, "placement_feasibility", f, w)
+  }
+
 
   # ---- files / structure shared by all sets ---------------------------------------------------------------------
   f <- character()
@@ -748,6 +808,24 @@ for (s in psets) {
   verdict(id, "name_reconcile", f, w)
 }
 
+# ---- overlaps (M5): the sets that share interactions with a set, from index.json. A pair is listed with the same count from both sides: when B is not
+# in A's list but A is in B's, A's count is at most the smallest of B's list (B keeps its top five). Sets are published sets, never the set itself.
+f <- character()
+{
+  sid_ <- vapply(sets, function(s) as.character(s$id), ""); ovl <- setNames(lapply(sets, function(s) s$overlaps), sid_)
+  for (a in names(ovl)) { o <- ovl[[a]]; if (is.null(o)) next
+    top <- o$top; ids <- vapply(top, function(x) as.character(x$id), ""); cnt <- vapply(top, function(x) num1(x$shared_interactions), 0)
+    if (length(ids) > num1(o$n_sets)) f <- c(f, sprintf("%s lists %d overlaps of %s", a, length(ids), o$n_sets))
+    if (anyDuplicated(ids) || a %in% ids || !all(ids %in% sid_)) f <- c(f, sprintf("%s overlaps name itself, a duplicate or an unknown set", a))
+    if (length(cnt) && (any(cnt < 1) || is.unsorted(rev(cnt)))) f <- c(f, sprintf("%s overlaps are not sorted by shared interactions (or below 1)", a))
+    for (k in seq_along(ids)) { b <- ids[k]; ob <- ovl[[b]]; if (is.null(ob) || is.null(ob$top)) next
+      ib <- vapply(ob$top, function(x) as.character(x$id), ""); cb <- vapply(ob$top, function(x) num1(x$shared_interactions), 0)
+      if (a %in% ib) { if (cb[match(a, ib)] != cnt[k]) f <- c(f, sprintf("overlap %s / %s: %s from one side, %s from the other", a, b, cnt[k], cb[match(a, ib)])) }
+      else if (length(cb) >= 5L && cnt[k] > min(cb)) f <- c(f, sprintf("overlap %s lists %s (%s), but %s lists five sets with at most %s and not %s", a, b, cnt[k], b, min(cb), a))
+      else if (length(cb) < 5L && num1(ob$n_sets) == length(cb)) f <- c(f, sprintf("overlap %s lists %s but %s lists no %s", a, b, b, a)) } }
+}
+if (any(vapply(sets, function(s) !is.null(s$overlaps), TRUE))) verdict("(index)", "overlaps_symmetric", f)
+
 # ---- tree-resource links: uses_trees (every set) and used_by (tree_resource sets) must be mutually consistent --------------------
 f <- character()
 sid <- vapply(sets, function(s) as.character(s$id), ""); skind <- vapply(sets, function(s) as.character(s$kind), "")
@@ -930,7 +1008,7 @@ if (!is.null(AS)) {
   }
 }
 bigf <- allf[file.size(allf) > 50e6]; if (length(bigf)) f <- c(f, paste("over 50 MB on Pages:", paste(sprintf("%s (%.0f MB)", bigf, file.size(bigf) / 1e6), collapse = ", ")))
-dsz <- sum(file.size(list.files(DATA, recursive = TRUE, full.names = TRUE))); if (dsz >= 150e6) f <- c(f, sprintf("site/data is %.0f MB (limit 150 MB)", dsz / 1e6))
+dsz <- sum(file.size(list.files(DATA, recursive = TRUE, full.names = TRUE))); if (dsz >= PAGES_LIMIT) f <- c(f, sprintf("site/data is %.0f MB (limit %.0f MB)", dsz / 1e6, PAGES_LIMIT / 1e6))
 if (!is.null(AS) || length(f)) verdict("(assets)", "release_assets", f)
 
 # ---- hero.json (site/build/hero.R): the hero visualisation data ---------------------------------------------------------------------------

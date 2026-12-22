@@ -205,6 +205,8 @@ read_stage <- function(id) {
   if (!is.null(gr) && !nrow(gr)) gr <- NULL
   list(id = id, dir = d, ds = ds, taxa = rd(f("taxa.csv")), links = rd(f("links.csv")), trees = rd(f("trees.csv")),
        layers = if (file.exists(f("layers.csv"))) rd(f("layers.csv")) else NULL, grafted = gr,
+       feasibility = if (file.exists(f("placement_feasibility.csv"))) rd(f("placement_feasibility.csv")) else NULL,   # M5: views only
+       overlaps = if (file.exists(f("overlaps.csv"))) rd(f("overlaps.csv")) else NULL,
        validation = if (file.exists(f("graft_validation.csv"))) rd(f("graft_validation.csv")) else NULL)
 }
 
@@ -527,6 +529,31 @@ uses_trees <- function(st) {
   sort(r, method = "radix")
 }
 
+# M5. Placement feasibility of a view (placement_feasibility.csv, written by `hyrax build-views`): per node-placed taxon, the instances
+# (posterior draws the set holds, or the reference tree when it has no posterior) in which the placement resolves, with the counts by status.
+# It measures how consistent the placement rule is with the posterior, not whether the placement is correct. Counts, never the rounded share, decide
+# the bands (under 50%, 50 to under 95%, 95% or more), over the assessable taxa only: a taxon whose placement tree keeps only fossils placed on it, whose named clade is
+# not a clade on the reference tree, or whose crown names one tip has share NA and a feasibility_note (FEAS_NOTES): there the share would measure the clade list.
+FEAS_NOTES <- c("fossil_only_tree", "clade_not_monophyletic_on_reference", "single_member_clade")
+feas_assessable <- function(pf) is.na(pf$feasibility_note)
+feas_summary <- function(pf) {
+  if (is.null(pf) || !nrow(pf)) return(NULL)
+  ok <- feas_assessable(pf); ni <- as.integer(pf$n_instances)[ok]; nr <- as.integer(pf$n_resolved)[ok]; sh <- nr / ni
+  why <- table(factor(pf$feasibility_note[!ok], FEAS_NOTES)); why <- why[why > 0]
+  list(n_taxa = nrow(pf), n_assessable = sum(ok), lt50 = sum(sh < 0.5), from50_to95 = sum(sh >= 0.5 & sh < 0.95), ge95 = sum(sh >= 0.95), all_draws = sum(nr == ni),
+       min_instances = if (any(ok)) min(ni) else NULL, max_instances = if (any(ok)) max(ni) else NULL,
+       not_assessable = if (length(why)) setNames(as.list(as.integer(why)), names(why)) else setNames(list(), character()))
+}
+# Sets that share interactions with this one (overlaps.csv, from the overlap report of the model build): the top OVERLAP_TOP by shared
+# interactions (same concept pair, interaction type and layer), and the number of such sets.
+OVERLAP_TOP <- 5L
+overlaps_entry <- function(st) {
+  ov <- st$overlaps; if (is.null(ov)) return(NULL)
+  ov <- ov[order(-as.integer(ov$shared_interactions), ov$dataset, method = "radix"), , drop = FALSE]; top <- head(ov, OVERLAP_TOP)
+  list(n_sets = nrow(ov), top = lapply(seq_len(nrow(top)), function(i) list(id = top$dataset[i], shared_interactions = as.integer(top$shared_interactions[i]),
+         shared_records = as.integer(top$shared_records[i]), shared_concepts = as.integer(top$shared_concepts[i]), shared_sources = as.integer(top$shared_sources[i]))))
+}
+
 metadata_entry <- function(st) {
   ds <- st$ds; tx <- st$taxa; lk <- st$links; tr <- st$store_trees
   lt <- layer_table(st)
@@ -540,7 +567,7 @@ metadata_entry <- function(st) {
   src <- tip_source(st, taxon_graft(st))
   prov <- lapply(setNames(names(by_side), names(by_side)), function(s) {
     v <- as.list(as.integer(table(factor(src[tx$side == s], TIP_SOURCES)))); names(v) <- TIP_SOURCES; v })
-  list(
+  e <- list(
     id = st$id, catalogue_id = ds$catalogue_id, title = ds$title, kind = ds$kind, interaction = ds$interaction,
     sides = list(a = ds$side_a, b = ds$side_b), region = ds$region, time_frame = ds$time_frame,
     licence = ds$licence, redistribution = ds$redistribution, open = ds$redistribution %in% PUBLISHABLE,
@@ -558,6 +585,9 @@ metadata_entry <- function(st) {
     tree_variants = variants_of_stage(st), collapse_summary = st$collapse$summary,
     default_variant = { vs <- variants_of_stage(st); have <- vapply(vs, `[[`, "", "variant")   # collapsed when it exists (only if it removes at least one anchor-only tip), else the first variant the set has
       if ("collapsed" %in% have) "collapsed" else if (length(have)) have[[1]] else "published" })
+  fs <- feas_summary(st$feasibility); if (!is.null(fs)) e$placement_feasibility <- fs          # M5: additive fields, only for a set that has them
+  ov <- overlaps_entry(st); if (!is.null(ov)) e$overlaps <- ov
+  e
 }
 
 # ---- per-set file (open stages only) -----------------------------------------------------------------------------
@@ -727,12 +757,24 @@ set_json <- function(st, meta) {
   w <- num(lk$weight); if (any(!is.na(w))) links$weight <- arr(w[o])
   if (any(!is.na(lk$site))) { sd <- sort(unique(lk$site)); links$site <- arr(ifelse(is.na(lk$site), -1L, match(lk$site, sd) - 1L)[o]); dict$site <- arr(sd) }
   q <- quality[quality$dataset == st$id, , drop = FALSE]
+  # M5: placement feasibility per node-placed taxon (index into taxa, sorted), and the sets that share interactions with this one
+  pf <- st$feasibility
+  if (!is.null(pf) && nrow(pf)) {
+    k <- unname(idx[pf$taxon]); stopifnot(!anyNA(k)); o2 <- order(k, method = "radix"); pf <- pf[o2, , drop = FALSE]
+    ni <- as.integer(pf$n_instances); nr <- as.integer(pf$n_resolved); nm <- as.integer(pf$n_non_monophyletic); na_ <- as.integer(pf$n_ambiguous); nx <- as.integer(pf$n_missing_anchor)
+    stopifnot(nr + nm + na_ + nx == ni, ni > 0)
+    ok <- feas_assessable(pf); stopifnot(all(is.na(pf$feasibility_note) | pf$feasibility_note %in% FEAS_NOTES), all(ok == (pf$placement_feasibility != "NA")))
+    feas <- list(taxa = arr(k[o2]), n_instances = arr(ni), resolved = arr(nr), non_monophyletic = arr(nm), ambiguous = arr(na_), missing_anchor = arr(nx),
+                 share = arr(ifelse(ok, round(nr / ni, 4), NA_real_)), note = arr(pf$feasibility_note), on_reference = arr(as.integer(pf$scope == "reference")))
+  } else feas <- NULL
+  ovl <- overlaps_entry(st)
   out <- c(list(schema_version = SCHEMA_VERSION), meta[c("id", "title", "kind", "interaction", "sides", "licence", "citation", "source_url")],
            list(layers = lapply(seq_len(nrow(lt)), function(i)
                   list(layer = lt$layer[i], age_ma = lt$age_ma[i], age_min_ma = lt$age_min_ma[i],
                        age_max_ma = lt$age_max_ma[i], description = lt$description[i])),
                 trees = lapply(trees, function(t) { t$calendar_note <- NULL; t }), taxa = taxa, links = links, dict = dict,
-                quality_text = if (nrow(q) == 1) as.list(q[unname(QUALITY_TXT)]) else NULL))
+                quality_text = if (nrow(q) == 1) as.list(q[unname(QUALITY_TXT)]) else NULL),
+           if (!is.null(feas)) list(placement_feasibility = feas), if (!is.null(ovl)) list(overlaps = ovl))
   list(json = jsonify(out), trees = trees)
 }
 

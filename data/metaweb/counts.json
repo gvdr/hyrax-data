@@ -29,5 +29,8 @@
   "backbone_dataset_key": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
   "backbone_version": "2023-08-28",
   "backbone_retrieved": "2023-08-28",
-  "source": "built from the HYRAX model (hyrax build-metaweb); merges are the model's concepts, not a GBIF name pass"
+  "source": "built from the HYRAX model (hyrax build-metaweb); merges are the model's concepts, not a GBIF name pass",
+  "interactions": 924495,
+  "interactions_2plus_sources": 99715,
+  "interactions_type_conflicts": 0
 }

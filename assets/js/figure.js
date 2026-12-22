@@ -1,10 +1,10 @@
 // Tree-and-matrix figure on canvas: dated trees drawn to scale on the margins, the interaction matrix between
 // them, cells coloured by the time layer of the link. Built for ~10,000 tips and ~120,000 links.
 
-import { parseNewick } from './newick.js?v=da86c9d697';
-import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=da86c9d697';
-import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=da86c9d697';
-import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted } from './place.js?v=da86c9d697';
+import { parseNewick } from './newick.js?v=581a7a815b';
+import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=581a7a815b';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=581a7a815b';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=581a7a815b';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
@@ -1081,6 +1081,8 @@ export function buildFigure(model, opts = {}) {
         out.push(h('div', { class: 'tm' }, `Grafted tip (${METHOD_SHORT[GRAFT_METHODS[b.codes[q] - 1]]}), added to the published tree.`));
         out.push(h('div', { class: 'tm' }, `tree ${model.trees[b.tree].id}`));
       } else out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}` : `placement: ${T.placement[i]}`));
+      const pf = feasibilityOf(model.set, i);
+      if (pf) out.push(h('div', { class: 'tm' }, `${T.placement[i]}: ${feasibilityWords(pf)}`));
     } else {
       out.push(h('div', { class: 'tn' }, role ? h('span', { class: 'role' }, role + ' ') : null, h('b', null, nameAt(model, axis, pos) || 'tip')));
       out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}, tip without a taxon${model.treeOnly ? '' : ' in this set'}` : 'not in a tree'));

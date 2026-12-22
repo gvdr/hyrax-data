@@ -2757,7 +2757,7 @@
       "verdict": "changes",
       "claimed_verdict": "changes",
       "confirmed": true,
-      "state": "open",
+      "state": "closed",
       "date": "2026-12-20",
       "url": "https://github.com/gvdr/hyrax-data/issues/134"
     },

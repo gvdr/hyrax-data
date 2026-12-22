@@ -4,7 +4,7 @@
 // it as a short, marked stub hanging from the node (or from the middle of the stem branch) where it was placed, so that
 // no position inside the clade is implied. This module finds that node and builds the tree with the fan leaves added.
 
-import { assemble } from './newick.js?v=da86c9d697';
+import { assemble } from './newick.js?v=581a7a815b';
 
 /** Pixel length of a fan stub, and so of the margin kept for it at the young end of a tree. */
 export const FAN_PX = 10;
@@ -32,6 +32,33 @@ export const SOURCE_LABEL = {
 };
 
 const NODE_PLACEMENT = /^(stem|crown|mrca):(.+)$/;
+
+/** Why a placement's feasibility is not shown (a taxon's `note` in placement_feasibility): it would not be a property of the posterior. */
+export const FEASIBILITY_NOTE = {
+  fossil_only_tree: 'its tree keeps only the fossils placed on it',
+  clade_not_monophyletic_on_reference: 'the group it names is not a clade on the reference tree',
+  single_member_clade: 'the crown of a group with a single tip',
+};
+
+/**
+ * Placement feasibility of taxon i (index into set.taxa): how many of the draws the set holds resolve its node placement.
+ * null when the taxon has none; `note` is set when it is not assessable (then the counts are not a share of the posterior).
+ * It measures how consistent the placement rule is with the posterior, not whether the placement is right.
+ */
+export function feasibilityOf(set, i) {
+  const f = set.placement_feasibility;
+  if (!f) return null;
+  if (!f.__at) f.__at = new Map(f.taxa.map((t, k) => [t, k]));
+  const k = f.__at.get(i);
+  if (k === undefined) return null;
+  return { n: f.n_instances[k], resolved: f.resolved[k], nonMonophyletic: f.non_monophyletic[k], ambiguous: f.ambiguous[k], missingAnchor: f.missing_anchor[k], onReference: !!f.on_reference[k], note: f.note[k] ?? null };
+}
+
+/** "placement holds in 87 of 100 draws" (on the reference tree when the tree has no posterior); "not assessable: ..." for a taxon with a note. */
+export function feasibilityWords(f) {
+  if (f.note) return `placement not assessable: ${FEASIBILITY_NOTE[f.note] || f.note}`;
+  return f.onReference ? `placement ${f.resolved ? 'holds' : 'does not hold'} on the reference tree (no posterior draws)` : `placement holds in ${f.resolved} of ${f.n} ${f.n === 1 ? 'draw' : 'draws'}`;
+}
 
 /** True for a placement string that names a node (not `tip` or `unplaced`). */
 export function isNodePlacement(p) {

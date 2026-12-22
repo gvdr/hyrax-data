@@ -1,11 +1,11 @@
-import { joinReasons, h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=da86c9d697';
-import { treeVariants, validationWords, VARIANT_LABEL, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_TESTED_MAX } from './place.js?v=da86c9d697';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=da86c9d697';
-import { buildModel, buildFigure } from './figure.js?v=da86c9d697';
-import { treeChip, coverText } from './treemark.js?v=da86c9d697';
-import { assetFor, hostedNote } from './assets.js?v=da86c9d697';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl } from './review.js?v=da86c9d697';
-import { resetLinked } from './linked.js?v=da86c9d697';
+import { joinReasons, h, icon, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=581a7a815b';
+import { treeVariants, validationWords, VARIANT_LABEL, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=581a7a815b';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=581a7a815b';
+import { buildModel, buildFigure } from './figure.js?v=581a7a815b';
+import { treeChip, coverText } from './treemark.js?v=581a7a815b';
+import { assetFor, hostedNote } from './assets.js?v=581a7a815b';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl } from './review.js?v=581a7a815b';
+import { resetLinked } from './linked.js?v=581a7a815b';
 
 const setCache = new Map();
 
@@ -152,6 +152,114 @@ function provenanceBlock(s, set, variants, dl) {
     );
   }
   return out;
+}
+
+
+const NOT_ASSESSABLE_FOSSILS = 'Not assessable for this set: its trees keep only the fossils placed on them, so a placement cannot be tested against the posterior.';
+const reasonsText = (m) => Object.entries(m || {}).map(([k, n]) => `${FEASIBILITY_NOTE[k] || k} (${fmtInt(n)})`).join('; ');
+
+/** Header line of the node placements: the distribution of the feasibility over the set's assessable node-placed taxa (index entry). */
+function nodePlacementText(s) {
+  const f = s.placement_feasibility;
+  if (!f) return null;
+  const na = f.n_taxa - f.n_assessable;
+  const reasons = Object.keys(f.not_assessable || {});
+  if (!f.n_assessable) return reasons.length === 1 && reasons[0] === 'fossil_only_tree' ? `${NOT_ASSESSABLE_FOSSILS} (${fmtInt(f.n_taxa)} taxa are placed at a node.)` : `Not assessable for this set (${fmtInt(f.n_taxa)} taxa placed at a node): ${reasonsText(f.not_assessable)}.`;
+  return `${fmtInt(f.n_taxa)} ${f.n_taxa === 1 ? 'taxon' : 'taxa'} placed at a node; of the ${fmtInt(f.n_assessable)} assessable, the rule holds in 95% or more of the draws for ${fmtInt(f.ge95)}, in 50% to under 95% for ${fmtInt(f.from50_to95)}, in under 50% for ${fmtInt(f.lt50)} (consistency with the posterior, not correctness)${na ? `; ${fmtInt(na)} not assessable (${reasonsText(f.not_assessable)})` : ''}`;
+}
+
+/** Header line of the overlaps: the sets that record the same interactions (same pair of taxa, type and time layer). */
+function overlapsText(s, app) {
+  const o = s.overlaps;
+  if (!o || !s.counts.links) return null;
+  if (!o.n_sets) return 'none: no other set records the same pair of taxa with the same interaction type and time layer';
+  const link = (id) => (app.byId.has(id) ? h('a', { href: '#/set/' + id }, id) : id);
+  return [
+    o.top.map((x, i) => [i ? '; ' : null, link(x.id), ` (${fmtInt(x.shared_interactions)} shared ${x.shared_interactions === 1 ? 'interaction' : 'interactions'})`]),
+    o.n_sets > o.top.length ? `; and ${fmtInt(o.n_sets - o.top.length)} more` : null,
+  ];
+}
+
+/**
+ * Node placements across the posterior draws. Every assessable node-placed taxon (stem, crown or mrca) has the share of the draws in
+ * which its placement rule resolves, with the failures by reason. That is the consistency of the rule with the posterior; it says nothing
+ * about whether the placement is correct. A taxon whose placement tree keeps only fossils placed on it, whose named group is not a clade
+ * on the reference tree, or whose crown names one tip, is not assessable: the share would measure the group list, not the draws.
+ */
+function nodePlacementBlock(set) {
+  const f = set.placement_feasibility;
+  const n = f.taxa.length;
+  const ks = f.taxa.map((_, k) => k);
+  const assessable = ks.filter((k) => f.note[k] == null);
+  const not = ks.filter((k) => f.note[k] != null);
+  const share = (k) => f.resolved[k] / f.n_instances[k];
+  const bands = [
+    ['95% or more of the draws', (x) => x >= 0.95],
+    ['50% to under 95%', (x) => x >= 0.5 && x < 0.95],
+    ['under 50%', (x) => x < 0.5],
+  ];
+  const everyDraw = assessable.filter((k) => f.resolved[k] === f.n_instances[k]).length;
+  const name = (k) => {
+    const i = f.taxa[k];
+    return set.taxa.name[i] || set.taxa.taxon[i];
+  };
+  const failWords = (k) =>
+    f.note[k] != null
+      ? `not assessable: ${FEASIBILITY_NOTE[f.note[k]] || f.note[k]}`
+      : [[f.non_monophyletic[k], 'not monophyletic'], [f.ambiguous[k], 'ambiguous'], [f.missing_anchor[k], 'anchor missing']]
+          .filter((x) => x[0] > 0)
+          .map((x) => `${fmtInt(x[0])} ${x[1]}`)
+          .join(', ') || '–';
+  const row = (k) =>
+    h('tr', null, h('td', null, name(k)), h('td', null, set.taxa.placement[f.taxa[k]]), h('td', { class: 'n' }, f.note[k] != null ? '–' : f.on_reference[k] ? `reference tree only: ${f.resolved[k] ? 'holds' : 'does not hold'}` : `${fmtInt(f.resolved[k])} of ${fmtInt(f.n_instances[k])} draws`), h('td', { class: 'n' }, f.note[k] != null ? '–' : `${Math.round(share(k) * 100)}%`), h('td', null, failWords(k)));
+  const table = (list) =>
+    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('thead', null, h('tr', null, ['Taxon', 'Placement', 'Holds in', 'Share', 'Where it fails'].map((c, i) => h('th', { scope: 'col', class: i === 2 || i === 3 ? 'n' : '' }, c)))), h('tbody', null, list.map(row))));
+  const intro = h('p', { class: 'prose' }, `${fmtInt(n)} ${n === 1 ? 'taxon is' : 'taxa are'} placed at a node (the stem, crown or most recent common ancestor of a named group) rather than on a tip of their own.`);
+  const reasonCount = {};
+  for (const k of not) reasonCount[f.note[k]] = (reasonCount[f.note[k]] || 0) + 1;
+  const onlyFossils = Object.keys(reasonCount).length === 1 && reasonCount.fossil_only_tree;
+  const notBlock = not.length
+    ? h(
+        'div',
+        null,
+        h('p', { class: 'prose' }, assessable.length ? `${fmtInt(not.length)} of them are not assessable: ${reasonsText(reasonCount)}. For these the share of draws would measure the list of members of the group, not the posterior, so none is shown and they are left out of the counts above.` : onlyFossils ? NOT_ASSESSABLE_FOSSILS : `Not assessable for this set: ${reasonsText(reasonCount)}. The share of draws would measure the list of members of the group, not the posterior, so none is shown.`),
+      )
+    : null;
+  if (!assessable.length) {
+    const all0 = h('details', { class: 'summary' }, h('summary', null, `All ${fmtInt(n)} node-placed taxa, with the reason`));
+    let b0 = false;
+    all0.addEventListener('toggle', () => {
+      if (!all0.open || b0) return;
+      b0 = true;
+      all0.append(table(ks.slice(0, 5000)));
+    });
+    return h('div', { class: 'nodeplace' }, intro, notBlock, h('p', { class: 'prose' }, h('b', null, 'Consistency, not correctness. '), 'Where a share is shown it says how consistent the placement rule is with the posterior; it never says that a placement is right, and nothing here validates any ancient interaction.'), all0);
+  }
+  const worst = assessable.filter((k) => share(k) < 1).sort((a, b) => share(a) - share(b) || a - b);
+  const all = h('details', { class: 'summary' }, h('summary', null, `All ${fmtInt(n)} node-placed taxa, least consistent first${not.length ? ', then the not assessable' : ''}`));
+  let built = false;
+  all.addEventListener('toggle', () => {
+    if (!all.open || built) return;
+    built = true;
+    all.append(table([...assessable].sort((a, b) => share(a) - share(b) || a - b).concat(not).slice(0, 5000)));
+  });
+  const nDraws = [...new Set(assessable.map((k) => f.n_instances[k]))].sort((a, b) => a - b);
+  const m = assessable.length;
+  return h(
+    'div',
+    { class: 'nodeplace' },
+    intro,
+    h('p', { class: 'prose' }, `For each of the ${fmtInt(m)} assessable ones, the placement rule was run on ${nDraws.length === 1 ? `each of the ${fmtInt(nDraws[0])} draws` : `every posterior draw the set holds (${fmtInt(nDraws[0])} to ${fmtInt(nDraws[nDraws.length - 1])} per tree)`} and counted where it resolves to one node. It fails in a draw when a named group is not a clade there (not monophyletic), when an anchor is missing from the tree, or when it names no single node (ambiguous: a label on several tips, or the crown of a single tip).`),
+    h('p', { class: 'prose' }, h('b', null, 'Consistency, not correctness. '), 'The share is how consistent the placement rule is with the posterior. It does not say that the placement is right: a rule that resolves in every draw can still be wrong, and nothing here validates any ancient interaction.'),
+    notBlock,
+    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain narrow' }, h('caption', { class: 'sr' }, 'Assessable node-placed taxa by the share of draws in which the placement resolves'), h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Placement resolves in'), h('th', { scope: 'col', class: 'n' }, 'Taxa'), h('th', { scope: 'col', class: 'n' }, 'Share of assessable taxa'))), h('tbody', null, bands.map(([label, test]) => {
+      const c = assessable.filter((k) => test(share(k))).length;
+      return h('tr', null, h('th', { scope: 'row' }, label), h('td', { class: 'n' }, fmtInt(c)), h('td', { class: 'n' }, `${((c / m) * 100).toFixed(c === m || c === 0 ? 0 : 1)}%`));
+    })))),
+    h('p', { class: 'sub' }, `${fmtInt(everyDraw)} of ${fmtInt(m)} resolve in every draw. Hover a taxon in the figure to see its own count. The same counts, with the reason for each taxon that is not assessable, are in placement_feasibility.csv of the download.`),
+    worst.length ? h('div', null, h('h3', null, `Least consistent placements${worst.length > 10 ? ' (10 of ' + fmtInt(worst.length) + ')' : ''}`), table(worst.slice(0, 10))) : null,
+    all,
+  );
 }
 
 /** Toggle between the tree variants of a set, and the table that says what each is for. onPick(variant) redraws the figure. */
@@ -587,6 +695,8 @@ export function renderSet(root, app, id) {
         fact('Time frame', s.time_frame),
         fact('Counts', `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
         fact('Placed on a tree', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : null),
+        fact('Node placements', nodePlacementText(s)),
+        fact('Overlaps with', overlapsText(s, app)),
         fact('Licence', s.licence),
         fact('Redistribution', BASIS_TEXT[s.basis] || s.redistribution),
         fact('Citation', h('span', { class: 'cite' }, linkify(citeText), ' ', copyBtn)),
@@ -665,6 +775,8 @@ export function renderSet(root, app, id) {
 
   const provSlot = h('section', { class: 'block', 'aria-labelledby': 'prov-h' });
   if (s.open && s.tree_provenance) page.append(provSlot);
+  const nodeSlot = h('section', { class: 'block', 'aria-labelledby': 'np-h' });
+  if (s.open && s.placement_feasibility) page.append(nodeSlot);
   const treesSlot = h('section', { class: 'block', 'aria-labelledby': 'tr-h' });
   if (s.open) page.append(treesSlot);
 
@@ -737,6 +849,7 @@ export function renderSet(root, app, id) {
       const variants = treeVariants(set, s);
       const provEl = provenanceBlock(s, set, variants, dl);
       if (provEl) provSlot.append(h('h2', { id: 'prov-h' }, 'Tree provenance'), provEl);
+      if (set.placement_feasibility) nodeSlot.append(h('h2', { id: 'np-h' }, 'Node placements across posterior draws'), nodePlacementBlock(set));
       // Figure
       let treeChoice = 0;
       let current = variants.some((v) => v.variant === s.default_variant) ? s.default_variant : 'published';

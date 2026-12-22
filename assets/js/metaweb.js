@@ -2,10 +2,10 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=da86c9d697';
-import { h, fmtInt, fetchJSON } from './util.js?v=da86c9d697';
-import { fmtAge, ageWords } from './ics.js?v=da86c9d697';
-import { assetFor, hostedNote } from './assets.js?v=da86c9d697';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=581a7a815b';
+import { h, fmtInt, fetchJSON } from './util.js?v=581a7a815b';
+import { fmtAge, ageWords } from './ics.js?v=581a7a815b';
+import { assetFor, hostedNote } from './assets.js?v=581a7a815b';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -28,6 +28,7 @@ const DOWNLOADS = [
   ['links.parquet', ''],
   ['sources.parquet', ''],
   ['stage_taxa.parquet', ''],
+  ['interactions.parquet', 'the de-duplicated interactions (one row per pair of taxa, type and time layer, with the sources behind it)'],
 ];
 
 const CANNED = [
@@ -78,6 +79,21 @@ ORDER BY interaction, age_band`,
   },
 ];
 
+// The de-duplicated layer exists only in builds from the data model: its query is offered when counts.json counts interactions.
+const INTERACTIONS_QUERY = {
+  key: 'unique',
+  title: 'Unique interactions (de-duplicated across sets)',
+  note: 'Links are the rows of each set; records merge the rows that come from one source; unique interactions merge records of the same pair of taxa, type and time layer across sources. In 2+ sources counts the interactions with records from at least two distinct, non-predicted sources (distinct citations; shared upstream data are not detected). n_sources and the source list are in the interactions table.',
+  sql: `WITH u AS (
+  SELECT interaction, count(*) AS unique_interactions, sum(n_records)::BIGINT AS records,
+         count(*) FILTER (WHERE n_sources_not_inferred >= 2) AS in_2plus_sources
+  FROM interactions GROUP BY interaction),
+l AS (SELECT interaction, count(*) AS links FROM links GROUP BY interaction)
+SELECT u.interaction, l.links, u.records, u.unique_interactions, u.in_2plus_sources
+FROM u LEFT JOIN l USING (interaction)
+ORDER BY u.unique_interactions DESC`,
+};
+
 const num = (v) => (typeof v === 'bigint' ? Number(v) : v);
 
 /** Arrow result to plain rows (BigInt counts become numbers). */
@@ -107,6 +123,7 @@ export function renderMetaweb(root, app, query) {
   let db = null;
   let conn = null;
   let cancelled = false;
+  let hasIx = false; // the build has the de-duplicated interactions table (counts.json: interactions)
   const status = h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading DuckDB query engine…'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, 'About 35 MB, downloaded once from this site and cached by your browser.'));
   const body = h('div', { class: 'mw-body', hidden: true });
   const page = h(
@@ -148,7 +165,7 @@ export function renderMetaweb(root, app, query) {
     h(
       'ul',
       { class: 'mw-dl' },
-      DOWNLOADS.map(([f, d]) => {
+      DOWNLOADS.filter(([f]) => hasIx || f !== 'interactions.parquet').map(([f, d]) => {
         const a = assetFor(app, DATA + f);
         return h('li', null, h('a', { href: a ? a.url : DATA + f, download: a ? null : '' }, f), d ? ' ' + d : '', a ? h('span', { class: 'sub-inline', title: a.sha256 ? 'sha256 ' + a.sha256 : '' }, ` (${hostedNote(a)})`) : null);
       }),
@@ -163,6 +180,7 @@ export function renderMetaweb(root, app, query) {
       factsEl.textContent = '';
       return;
     }
+    hasIx = counts.interactions != null;
     // One build only (WebAssembly exception handling, in every current browser). Without it the page says so and offers the files.
     let features = { wasmExceptions: false };
     try {
@@ -183,7 +201,7 @@ export function renderMetaweb(root, app, query) {
     if (cancelled) return db.terminate();
     conn = await db.connect();
     // Each table is read over HTTP by range where the server allows it; otherwise the file is fetched whole.
-    const names = ['taxa', 'links', 'sources', 'stage_taxa'];
+    const names = ['taxa', 'links', 'sources', 'stage_taxa', ...(hasIx ? ['interactions'] : [])];
     let done = 0;
     for (const t of names) {
       const url = new URL(DATA + t + '.parquet', location.href).href;
@@ -216,6 +234,7 @@ export function renderMetaweb(root, app, query) {
     // the model-predicted GloBI links sit in a pseudo-source flagged `inferred`: counted apart, never as a set
     const lc = await q1("SELECT count(*) FILTER (WHERE NOT coalesce(inferred, false)) AS n, count(*) FILTER (WHERE coalesce(inferred, false)) AS inf, count(*) FILTER (WHERE licence_basis = 'licence_nc') AS nc, count(DISTINCT stage_id) FILTER (WHERE licence_basis = 'licence_nc') AS nc_sets FROM links_all");
     const sc = await q1('SELECT count(*) FILTER (WHERE NOT coalesce(inferred, false)) AS n FROM sources');
+    const ixc = hasIx ? await q1("SELECT count(*) AS n, count(*) FILTER (WHERE n_sources_not_inferred >= 2) AS multi FROM interactions") : null;
     const bb = [counts.backbone_version, counts.backbone_dataset_key].filter(Boolean);
     factsEl.replaceChildren(
       `${fmtInt(tc.n)} taxa, ${fmtInt(lc.n)} links from ${fmtInt(sc.n)} sets`,
@@ -224,7 +243,8 @@ export function renderMetaweb(root, app, query) {
       h('a', { href: DATA + 'review.csv' }, 'review.csv'),
       '. ',
       bb.length ? `GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (dataset key ${counts.backbone_dataset_key})` : ''}. ` : null,
-      'Predation includes generic trophic links that the sources do not split (type_basis = generic_trophic).',
+      'Predation includes generic trophic links that the sources do not split (type_basis = generic_trophic). ',
+      ixc ? `${fmtInt(ixc.n)} unique interactions (links of the same pair of taxa, type and time layer merged across sets), ${fmtInt(ixc.multi)} supported by records from 2+ distinct sources (distinct citations, model predictions left out; shared upstream data are not detected).` : null,
     );
 
     // ---- licence note: every link is included (HYRAX is non-commercial research); non-commercial source terms pass through to reusers ----
@@ -500,7 +520,8 @@ export function renderMetaweb(root, app, query) {
     sqlBox.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runSql();
     });
-    const cannedBtns = CANNED.map((c) => {
+    const queries = hasIx ? [...CANNED, INTERACTIONS_QUERY] : CANNED;
+    const cannedBtns = queries.map((c) => {
       const b = h('button', { type: 'button', class: 'tbtn wide', 'aria-pressed': 'false' }, c.title);
       b.addEventListener('click', () => {
         cannedBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -523,7 +544,7 @@ export function renderMetaweb(root, app, query) {
     body.replaceChildren(
       licBar,
       h('section', { class: 'block', 'aria-labelledby': 'mw-s' }, h('h2', { id: 'mw-s' }, 'Find a taxon'), h('div', { class: 'mw-search' }, input, hits), card, partnersEl),
-      h('section', { class: 'block', 'aria-labelledby': 'mw-q' }, h('h2', { id: 'mw-q' }, 'Queries'), h('p', { class: 'prose' }, 'The tables are taxa, links, sources and stage_taxa. Pick a query, edit the SQL and run it again (Ctrl+Enter). Queries run in your browser on a downloaded copy of the tables, so nothing you run can change the published data.'), h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Canned queries' }, cannedBtns), sqlNote, sqlBox, h('p', null, runBtn), sqlOut),
+      h('section', { class: 'block', 'aria-labelledby': 'mw-q' }, h('h2', { id: 'mw-q' }, 'Queries'), h('p', { class: 'prose' }, `The tables are taxa, links, sources, stage_taxa${hasIx ? ' and interactions' : ''}. Pick a query, edit the SQL and run it again (Ctrl+Enter). Queries run in your browser on a downloaded copy of the tables, so nothing you run can change the published data.`), h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Canned queries' }, cannedBtns), sqlNote, sqlBox, h('p', null, runBtn), sqlOut),
       h(
         'section',
         { class: 'block', 'aria-labelledby': 'mw-r' },
@@ -535,6 +556,7 @@ export function renderMetaweb(root, app, query) {
           h('li', null, h('b', null, 'Interaction types. '), 'Source labels are mapped to nine standard categories. The type_basis column records whether a category comes directly from the link (direct), from a generic trophic record filed under predation, or from the dataset\u2019s overall context.'),
           h('li', null, h('b', null, 'Time. '), 'age_ma gives the age of the link\u2019s time layer rather than a dated specimen observation; present-day and fossil records share one table.'),
           h('li', null, h('b', null, 'Licence. '), 'licence_basis records the redistribution basis of the source dataset. Links under CC BY-NC may only be reused for non-commercial work with attribution.'),
+          hasIx ? h('li', null, h('b', null, 'Unique interactions. '), 'The interactions table has one row per pair of taxa (concepts), interaction type and time layer, merging the records of several sets and sources: n_sources counts distinct sources (citations), n_sources_not_inferred leaves out model predictions, and sources and sets list where it comes from. Two sources are not checked for independence: one may reuse the other\u2019s data.') : null,
           h('li', null, h('b', null, 'Names. '), 'Fuzzy, ambiguous, or above-species names remain local to their dataset and are listed in review.csv.'),
         ),
       ),
