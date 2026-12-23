@@ -117,7 +117,7 @@ web_gateway_brose2019,parasitism,parasitism,direct,1113
 web_gateway_brose2019,parasitoidism,parasitism,direct,1633
 web_mammothsteppe_yeakel2013_beringia,predation,predation,direct,59
 web_marine_reptile_gut_contents,predation,predation,direct,13
-web_marine_six_cirtwill2018,eats,predation,generic_trophic,27785
+web_marine_six_cirtwill2018,eats,predation,generic_trophic,22672
 web_messel_dunne2014,feeding,predation,generic_trophic,6444
 web_nz_streams,eats,predation,generic_trophic,883
 web_pleist_megafauna_pires2015,predation,predation,direct,736

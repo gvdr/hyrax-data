@@ -2,11 +2,11 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=5a9c4cfea0';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=5a9c4cfea0';
-import { buildHero } from './hero.js?v=5a9c4cfea0';
-import { fmtAge, ageWords } from './ics.js?v=5a9c4cfea0';
-import { assetFor, hostedNote } from './assets.js?v=5a9c4cfea0';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=54dbaefd95';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=54dbaefd95';
+import { buildHero } from './hero.js?v=54dbaefd95';
+import { fmtAge, ageWords } from './ics.js?v=54dbaefd95';
+import { assetFor, hostedNote } from './assets.js?v=54dbaefd95';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -23,7 +23,7 @@ const DOWNLOADS = [
   ['stage_taxa.csv.gz', 'each set\u2019s taxon rows with their metaweb id, compressed'],
   ['sources.csv', 'the sets: title, citation, licence and basis (cite these)'],
   ['review.csv', 'names that were not merged, listed for review'],
-  ['interaction_vocabulary.csv', 'how each source\u2019s wording maps to the nine types'],
+  ['interaction_vocabulary.csv', 'the nine types, the role of each partner (a, b) and the usual effect on it'],
   ['LICENCE.txt', 'licence of the tables'],
   ['taxa.parquet', 'the tables as read by this page'],
   ['links.parquet', ''],
@@ -111,6 +111,14 @@ function badge(basis) {
 
 function setLink(app, id) {
   return app.byId && app.byId.has(id) ? h('a', { href: '#/set/' + id }, id) : h('span', null, id);
+}
+
+/** A cell of set links from a `;`-separated list of set ids: the first few, the rest behind a disclosure. */
+function setsCell(app, list) {
+  const ids = String(list).split(';');
+  const links = (xs) => xs.map((s, i) => [i ? ', ' : null, setLink(app, s)]);
+  if (ids.length <= 4) return h('td', null, links(ids));
+  return h('td', null, links(ids.slice(0, 3)), h('details', { class: 'mw-more' }, h('summary', null, `${ids.length - 3} more sets`), links(ids.slice(3))));
 }
 
 function resultTable(cols, rows, cell) {
@@ -525,7 +533,7 @@ export function renderMetaweb(root, app, query) {
         const shown = rows.slice(0, 500);
         sqlOut.replaceChildren(
           h('p', { class: 'sub' }, `${rows.length > 500 ? 'First 500 rows (add LIMIT or aggregate for fewer)' : fmtInt(rows.length) + (rows.length === 1 ? ' row' : ' rows')} in ${Math.round(performance.now() - t0)} ms.`),
-          resultTable(cols, shown, (c, v) => (c === 'licence_basis' && v ? h('td', null, badge(v)) : c === 'stage_id' && v ? h('td', null, setLink(app, v)) : null)),
+          resultTable(cols, shown, (c, v) => (c === 'licence_basis' && v ? h('td', null, badge(v)) : c === 'stage_id' && v ? h('td', null, setLink(app, v)) : c === 'sets' && typeof v === 'string' && v ? setsCell(app, v) : null)),
         );
       } catch (e) {
         sqlOut.replaceChildren(h('p', { class: 'err' }, String(e.message || e)));
@@ -583,19 +591,21 @@ export function renderMetaweb(root, app, query) {
     showClade = async (name) => {
       const lit = name.replace(/'/g, "''");
       sqlBox.value = `WITH ends AS (
-  SELECT l.b AS partner, l.interaction, l.age_ma FROM links l JOIN taxa t ON t.mid = l.a
+  SELECT l.b AS partner, true AS is_a, l.interaction, l.age_ma, l.stage_id FROM links l JOIN taxa t ON t.mid = l.a
   WHERE '${lit}' IN (t.family, t."order", t.class, t.phylum)
   UNION ALL
-  SELECT l.a, l.interaction, l.age_ma FROM links l JOIN taxa t ON t.mid = l.b
+  SELECT l.a, false, l.interaction, l.age_ma, l.stage_id FROM links l JOIN taxa t ON t.mid = l.b
   WHERE '${lit}' IN (t.family, t."order", t.class, t.phylum)
 )
 SELECT coalesce(p.family, '(no family)') AS partner_family, count(*) AS n_links,
-  string_agg(DISTINCT e.interaction, ', ') AS types, max(e.age_ma) AS oldest_age_ma
+  count(*) FILTER (is_a) AS as_a, count(*) FILTER (NOT is_a) AS as_b,
+  string_agg(DISTINCT e.interaction, ', ' ORDER BY e.interaction) AS types, max(e.age_ma) AS oldest_age_ma,
+  string_agg(DISTINCT e.stage_id, ';' ORDER BY e.stage_id) AS sets
 FROM ends e LEFT JOIN taxa p ON p.mid = e.partner
 GROUP BY ALL
 ORDER BY n_links DESC
 LIMIT 200`;
-      sqlNote.textContent = `Links of ${name} in the metaweb, grouped by partner family.`;
+      sqlNote.textContent = `Links of ${name} in the metaweb, grouped by partner family. In as_a links ${name} is the consumer, visitor, parasite or symbiont; in as_b links it is the one eaten, visited or lived on. The last column opens the sets the links come from.`;
       cannedBtns.forEach((x) => x.setAttribute('aria-pressed', 'false'));
       history.replaceState(null, '', '#/metaweb?clade=' + encodeURIComponent(name));
       await runSql();

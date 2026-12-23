@@ -1,10 +1,10 @@
 reason,n_stage_taxa,n_names,n_stages
 molecular_unit,50225,49669,8
-higherrank,14025,13052,99
-none,5166,5078,70
+higherrank,13941,12994,99
+none,5158,5072,70
 fuzzy,5107,4746,88
-ambiguous,3682,2900,91
-lump,3433,3371,33
+ambiguous,3643,2875,91
+lump,3375,3313,33
 life_stage,1381,1379,13
 split,546,505,35
 indeterminate,492,381,25
