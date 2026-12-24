@@ -163,7 +163,7 @@
       "verdict": "changes"
     }
   ],
-  "n_issues": 139,
+  "n_issues": 140,
   "repo": "gvdr/hyrax-data",
   "schema_version": 1,
   "sets": {
@@ -2797,7 +2797,7 @@
       "status": "reviewed"
     },
     "web_trophich_switzerland": {
-      "open_data_errors": 0,
+      "open_data_errors": 1,
       "reviews": [
         {
           "checklist_issues": 1,

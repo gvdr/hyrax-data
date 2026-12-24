@@ -2233,5 +2233,20 @@
     "state_reason": null,
     "title": "Feature: describe and filter datasets by the kind of source behind their links",
     "url": "https://github.com/gvdr/hyrax-data/issues/139"
+  },
+  {
+    "body": "### Set id\n\nweb_trophich_switzerland\n\n### Where is the error\n\nAn evidence type (links.csv)\n\n### What is wrong\n\n**Every butterfly is eaten by the same 92 birds.** `links.csv` holds a complete block of 92 birds × 156 butterfly species = 14,352 links, with no gaps. All of them cite `trc200` and are labelled `evidence = literature`. They read as species-level diet records, but the pattern is what you get when a group-level diet (\"eats butterflies\") is applied to every species in the group.\n\nThe links are copied faithfully from trophiCH. The problem is how we label them.\n\n**It is not only butterflies.** Among the prey species cited to `trc200`, whole orders share one identical list of predators:\n\n| Prey order | Species | Different predator lists | Predators in the list |\n|---|---|---|---|\n| Stylommatophora (land snails and slugs) | 193 | 1 | 7 |\n| Lepidoptera | 173 | 1 | 94 |\n| Trichoptera | 52 | 1 | 153 |\n| Ephemeroptera | 45 | 1 | 153 |\n| Plecoptera | 38 | 1 | 153 |\n\n**Two sources behave alike, and one is labelled inconsistently:**\n- 70,227 of the 90,124 links (78%) come only from sources whose method is `Metaweb`. They are all labelled `literature`. In `store/SCHEMA.md`, a potential interaction should be `expert_metaweb`.\n- 12,567 of those come only from `trc007`, which is TETRA-EU. Our own `tetraeu` set labels the same source `expert_metaweb`.\n\n**Bats look similar, with a stronger label.** `trc524` (Vaughan 1997, a review of British bat diets) gives 12,308 links between 13 bats and 5,329 prey, labelled `observed`. The 1,883 beetle species have only 4 different predator lists between them.\n\n### Why it matters\n\nPrey in the same order look identical because of how the links were made. This inflates link counts, and any measure of whether related species share predators. The metaweb inherits it: these links are not marked as inferred there, so filtering on `evidence` or `inferred` does not remove them.\n\n### How you know\n\n- Counted from `links.csv` in the published zip. Prey orders are from the metaweb's GBIF classification.\n- The rows are in trophiCH's `00_empirical_metaweb.csv`, for example `Alauda arvensis` → `Maniola jurtina`, Predation, citation 200.\n- `trc200` is the metaweb of [Ho et al. 2022](https://doi.org/10.1038/s41467-022-34132-9). The paper describes its links as based on literature and expert knowledge, and assumes an interaction happens wherever both species occur.\n- **Not confirmed:** that the source expanded group-level diets to species. This is inferred from the identical lists. The supplement gives Storchová & Hořák 2018, a table of bird life-history traits, as the source for bird diets, which would fit.\n\n### Suggested fix\n\n1. Label links that come only from `Metaweb` sources as `expert_metaweb`. The rule is in `builders/web_trophich_switzerland.R`, where everything not `observed` becomes `literature`.\n2. Stop labelling the `trc524` links `observed`, unless the review supports them at species level.\n3. Add a column marking links that look expanded from a group, so they can be filtered out.\n4. Explain this in the set's README, then rebuild the metaweb.\n5. Check other sets for the same pattern: many prey species with identical predator lists from a single reference.\n\nRelated: #100 (the earlier review, which checked that links match trophiCH) and #139 (describing sets by the kind of source behind their links).\n\n### Version\n\ndata-20261223c\n",
+    "closed_at": null,
+    "created_at": "2026-12-23T23:24:32Z",
+    "labels": [
+      "data-error"
+    ],
+    "login": "gvdr",
+    "number": 140,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "Error: web_trophich_switzerland labels group-level diets as species records (every butterfly has the same 92 bird predators)",
+    "url": "https://github.com/gvdr/hyrax-data/issues/140"
   }
 ]

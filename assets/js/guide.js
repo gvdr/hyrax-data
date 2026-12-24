@@ -1,11 +1,11 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code is R and was run on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=54dbaefd95';
-import { setsHref } from './facets.js?v=54dbaefd95';
-import { loaderCode, codeBlock } from './code.js?v=54dbaefd95';
-import { downloadOf } from './assets.js?v=54dbaefd95';
-import { renderProse, DOI } from './prose.js?v=54dbaefd95';
+import { h, fmtInt } from './util.js?v=24a7c7373f';
+import { setsHref } from './facets.js?v=24a7c7373f';
+import { loaderCode, codeBlock } from './code.js?v=24a7c7373f';
+import { downloadOf } from './assets.js?v=24a7c7373f';
+import { renderProse, DOI } from './prose.js?v=24a7c7373f';
 
 const EXAMPLE = 'birds_plants';
 
@@ -127,6 +127,7 @@ export function renderGuide(root, app, query) {
             'evidence',
             'Evidence and quality',
             h('p', null, 'Filter links.csv on evidence and certainty when your question needs stronger records. In a compiled dataset a missing link usually means that nobody recorded it, not that it was looked for and absent.'),
+            h('p', null, 'Some records name a genus or a family and not a species. The columns a_scope and b_scope of links.csv say how to read each side: taxon is this one species or unit, some_member is at least one member of the group, without saying which. The columns a_scope_basis and b_scope_basis say whether that comes from the source or is our default reading of the name. For questions at species level, links[links$a_scope == "taxon" & links$b_scope == "taxon", ] leaves the group records out.'),
             h('p', null, 'The four GloBI food webs also have a support_rank for each link, strongest first: 1 two independent sources, 2 one study or database, 3 an expert list only, 4 repeated iNaturalist observations, 5 a single one. It is an order we chose, not a probability, so filter or sort by it rather than averaging it. For example, links[links$support_rank <= 2, ] keeps the links with a published study or two independent sources.'),
             h('p', null, 'Two scores from 0 to 1 help with screening: how robust the trees are, and how completely the links were sampled. A score is withheld when a main ingredient is missing, so a dash is not a zero. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
             h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference. '), 'Nothing here establishes that a particular ancient interaction took place.'),

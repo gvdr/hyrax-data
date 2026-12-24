@@ -1,5 +1,5 @@
 stage_id,interaction_raw,interaction,type_basis,n_links
-birds_plants,plant_eating,herbivory,direct,37634
+birds_plants,plant_eating,herbivory,direct,22675
 elefant_bats,pollination,pollination,direct,313
 elefant_birds_am,seed_dispersal,frugivory_seed_dispersal,direct,18106
 elefant_birds_pal,seed_dispersal,frugivory_seed_dispersal,direct,1198
@@ -13,12 +13,12 @@ frugivory_birds_aus,seed_dispersal,frugivory_seed_dispersal,direct,567
 frugivory_birds_ind,seed_dispersal,frugivory_seed_dispersal,direct,942
 frugivory_primates,frugivory,frugivory_seed_dispersal,direct,1294
 globi_birds_eat_birds,predation,predation,direct,14929
-globi_birds_plants_frugivory,eats;dispersesSeedsOf,frugivory_seed_dispersal,direct,49396
+globi_birds_plants_frugivory,eats;dispersesSeedsOf,frugivory_seed_dispersal,direct,9468
 globi_hummingbirds_neo_moist,pollinates;visitsFlowersOf;eats,pollination,direct,2152
-globi_mammals_plants_eats,eats;preysOn;kills,herbivory,stage_context,15859
-globi_mammals_plants_frugivory,eats;dispersesSeedsOf,frugivory_seed_dispersal,direct,8226
-globi_squamates_eat_squamates,predation,predation,direct,13539
-globi_tetrapods_foodweb,predation,predation,direct,98046
+globi_mammals_plants_eats,eats;preysOn;kills,herbivory,stage_context,10559
+globi_mammals_plants_frugivory,eats;dispersesSeedsOf,frugivory_seed_dispersal,direct,2498
+globi_squamates_eat_squamates,predation,predation,direct,13538
+globi_tetrapods_foodweb,predation,predation,direct,98044
 globi_tetrapods_nearctic_desert,predation,predation,direct,1909
 herb_agromyzidae_2023,leafmining,herbivory,direct,190
 herb_alticini_letsch2023,herbivory,herbivory,direct,292
