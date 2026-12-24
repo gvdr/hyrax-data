@@ -2248,5 +2248,85 @@
     "state_reason": null,
     "title": "Error: web_trophich_switzerland labels group-level diets as species records (every butterfly has the same 92 bird predators)",
     "url": "https://github.com/gvdr/hyrax-data/issues/140"
+  },
+  {
+    "body": "Release data-20261224, commit 2e0a861. This affects provenance and attempts to pair trees across products. I found no evidence here that the trees themselves are wrong.\n\n[clades.csv](https://github.com/gvdr/hyrax-data/blob/2e0a861/data/metatree/clades.csv) describes mammals as 100 trees sampled from 1,000 PHYLACINE trees, including MCC tree 692. The [draw table](https://github.com/gvdr/hyrax-data/blob/2e0a861/data/metatree/draws.csv) lists only indices 1 through 100. Those numbers are positions in the loaded subset. Reading them as source indices would select the wrong trees. Anthophila similarly lists 2 through 101 for a seeded sample of 100 out of 1,000 bootstrap chronograms.\n\nReproduce from the public checkout with R\n\n```r\nd <- read.csv(\"data/metatree/draws.csv\")\nm <- subset(d, clade==\"mammals\")$sample\nrange(m)\n692 %in% m\nrange(subset(d, clade==\"anthophila\")$sample)\n```\n\nPlease label the current index as local, preserve the upstream file or collection, original tree index and any intermediate thinning index for each draw, and document the indexing convention. Verify the mammal source IDs contain 692 and that selecting the recorded source trees reproduces the component crowns. A seed alone leaves the ordering and thinning steps ambiguous.",
+    "closed_at": null,
+    "created_at": "2026-12-24T09:27:30Z",
+    "labels": [],
+    "login": "gvdr",
+    "number": 141,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "Metatree draw table loses the source-tree identifiers after subsampling",
+    "url": "https://github.com/gvdr/hyrax-data/issues/141"
+  },
+  {
+    "body": "In data-20261224 (2e0a861), the [methods summary](https://github.com/gvdr/hyrax-data/blob/2e0a861/methods/README.md#summary-of-methodological-rules) says missing species are added inside their genus. Two public archives also use family anchors. The per-tip flags are useful and should be retained. The accompanying validation tables only test genus placements on these five trees.\n\n- sym_helminth_nhm_helminthr has 4 bird, 9 mammal, 2 squamate and 3 turtle/crocodilian family anchors.\n- web_avian_diet_database has 1 mammal family anchor.\n\nReproduce from the public checkout\n\n```r\nfor (id in c(\"sym_helminth_nhm_helminthr\",\"web_avian_diet_database\")) {\n  tab <- function(f) read.csv(unz(paste0(\"data/download/\",id,\".zip\"),paste0(id,\"/\",f,\".csv\")))\n  g <- tab(\"grafted\")\n  v <- tab(\"graft_validation\")\n  print(table(g$tree_id,g$anchor_rank))\n  print(table(v$graft_tree_id,v$rank))\n}\n```\n\nPlease distinguish genus addition and family fallback in the global summary. Show an explicit “family anchor, no rank-specific validation” entry in WHICH_TREE.md when a used rank has no corresponding validation row, or supply the relevant held-out validation. A genus error estimate cannot be assumed to measure family placement error. This is a reporting and validation gap, not evidence that any specific tip is misplaced.",
+    "closed_at": null,
+    "created_at": "2026-12-24T09:27:49Z",
+    "labels": [],
+    "login": "gvdr",
+    "number": 142,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "Grafting methods summary omits 19 family anchors and their validation gap",
+    "url": "https://github.com/gvdr/hyrax-data/issues/142"
+  },
+  {
+    "body": "At the `data-20261224` export (site commit `2e0a861`), the assembled interactions table includes an interaction that is not present in the attributed source set's exported links.\n\nReproducible example from `data/metaweb/interactions.parquet`:\n\n- `interaction_id`: `ix:545460f49e586343`\n- `a`: `gbif:1000` (`Mecoptera`)\n- `b`: `gbif:2234757` (`Moina macrocopa`)\n- `interaction`: `predation`; `interaction_raw`: `feeding`; `layer`: `eocene_messel`\n- `sets`: `web_messel_dunne2014`\n\nIn `data/metaweb/links.parquet`, there are **zero** rows with this `a`/`b` pair, either direction. There is also no `web_messel_dunne2014` row in `stage_taxa.parquet` mapping a taxon to `gbif:1000`; its links to `gbif:2234757` instead have other `a` IDs. The interaction row therefore attributes a pair to this set that the exported link rows do not contain.\n\nPlease check the interaction aggregation/export join and its `sets` attribution. The site build documentation describes `interactions.parquet` as a deduplicated product of the link rows, so its pairs and source-set membership should be traceable to those rows.\n",
+    "closed_at": null,
+    "created_at": "2026-12-24T09:29:55Z",
+    "labels": [],
+    "login": "gvdr",
+    "number": 143,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "Metaweb interactions include pairs absent from their attributed source links",
+    "url": "https://github.com/gvdr/hyrax-data/issues/143"
+  },
+  {
+    "body": "## Why this matters\n\nA researcher analysing a web and two trees needs to know what uncertainty their interval covers. Equal file lengths alone cannot establish that draw k on one side belongs with draw k on the other. Similarly, 100 graft placements on a fixed chronogram leave uncertainty about the backbone unmeasured.\n\n## Reproducible example\n\nIn [herb_nepticulidae_mines](https://github.com/gvdr/hyrax-data/blob/2e0a861/data/download/herb_nepticulidae_mines.zip) from data-20261224, POSTERIORS.md lists 100 samples on each side. The archive's trees.csv explains that the insect draws vary fossil attachments on one published MCC tree and the plant tree has zero polytomies to resolve. The release files confirm the distinction.\n\n```sh\nfor tree in nepticulidae plants; do\n  file=\"herb_nepticulidae_mines--published--${tree}.posterior.tre.gz\"\n  gh release download data-20261224 -R gvdr/hyrax-data -p \"$file\" -O - |\n    gzip -dc | LC_ALL=C sort | uniq -c | awk '{n+=$1} END {print n, NR}'\ndone\n```\n\nThis gives 100 lines and 100 distinct lines for insects, 100 lines and one distinct line for plants. An interval across these pairs measures sensitivity to fossil attachment conditional on the fixed trees. It cannot quantify dating uncertainty on both sides. Repeated trees can be intentional and should retain their weights.\n\n## Suggested acceptance checks\n\n- [ ] Show the number of stored draws, distinct Newick strings and what varies in the download instructions and machine-readable metadata. Distinguish source posterior samples, bootstrap trees, imputed placements, random resolutions and fixed components. State that distinct strings measure neither independent samples nor effective sample size.\n- [ ] Document when two series share a draw identifier, are sampled independently or have unknown dependence. Preserve documented joint draws. For separately sampled series, explain when independent resampling is defensible and how to record the seed. Never infer pairing from equal lengths alone.\n- [ ] Include a worked example with the fixed plant tree above and a grafted example distinguishing backbone variation from placement variation. State which uncertainty a resulting interval omits.\n- [ ] Check reported counts against released files and verify that any declared paired draws have a recoverable mapping, including recycled backbone draws.\n\nRelated to #141 on source indices and #142 on validation by anchor rank. This request concerns interpretation and propagation of uncertainty across the released tree products.\n",
+    "closed_at": null,
+    "created_at": "2026-12-24T09:39:08Z",
+    "labels": [
+      "enhancement"
+    ],
+    "login": "gvdr",
+    "number": 144,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "Show what varies across tree draws and when draws can be paired",
+    "url": "https://github.com/gvdr/hyrax-data/issues/144"
+  },
+  {
+    "body": "In data-20261224 (2e0a861), the GATEWAy source identifies Anisoptera as a flying invertebrate. In [the source ZIP](https://networks.skewed.de/net/gateway_foodwebs/files/gateway_foodwebs.csv.zip), see nodes.csv indices 83 and 284. The 78 selected webs have 252 Anisoptera link endpoints, all with metabolic_type=invertebrate and movement_type=flying.\n\nThe release preserves the ambiguous name locally but the combined table uses GBIF 3233915, the flowering-plant genus Anisoptera Korth. (Dipterocarpaceae). The HOSTS dataset legitimately uses this plant name. In DuckDB from data/metaweb:\n\n```sql\nSELECT stage_id, name, expected_kingdom, mid, match_class\nFROM 'stage_taxa.parquet' WHERE name='Anisoptera';\nSELECT interaction_id,a,a_name,b_name,sets FROM 'interactions.parquet'\nWHERE a='gbif:3233915' AND contains(sets,'web_gateway_brose2019');\n```\n\nThe second query returns 105 rows, including ix:76d9d484123cbb1f with Chilocorus bipustulatus. Check both directions as well as the avian diet and osprey sets.\n\nPlease prevent cross-kingdom reuse of a spelling when aggregating. Preserve the GATEWAy local identity unless a compatible concept is independently supported. Retain the plant match for HOSTS. Related to #143, but this example involves a real homonym across datasets rather than a repeated placeholder within one web. The earlier #101 concerned a different Cheddar tree placement.\n",
+    "closed_at": null,
+    "created_at": "2026-12-24T19:15:39Z",
+    "labels": [],
+    "login": "gvdr",
+    "number": 145,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "GATEWAy dragonfly records inherit a flowering-plant ID in the combined interaction table",
+    "url": "https://github.com/gvdr/hyrax-data/issues/145"
+  },
+  {
+    "body": "Release data-20261224, web_gateway_brose2019. The [Netzschleuder input](https://networks.skewed.de/net/gateway_foodwebs/files/gateway_foodwebs.csv.zip) (SHA-256 f99d6239b92a3e3d7e11b7665c2f23029da3cb39e59b923f265947fbafb826ba) contains 94,117 edges in the 78 selected webs. The [release ZIP](https://github.com/gvdr/hyrax-data/blob/2e0a861/data/download/web_gateway_brose2019.zip) has 93,413 aggregated links, which is expected to be lower. However, summing n_records recovers only 93,972 source rows.\n\nReproduce with the source ZIP saved as gateway.zip and the release ZIP in the working directory:\n\n```python\nimport csv, io, zipfile, collections\ndef rows(z, name):\n    f = csv.reader(io.TextIOWrapper(z.open(name)))\n    next(f)\n    yield from f\nz = zipfile.ZipFile('gateway.zip')\nn = {r[0]: r for r in rows(z, 'nodes.csv')}\nweb = {i:r[13].strip() for i,r in n.items()}\nv = collections.Counter(web[i] for i,r in n.items() if r[2]=='species'\n    and r[5] in ('ectotherm vertebrate','endotherm vertebrate'))\nraw = collections.Counter(web[r[0]] for r in rows(z,'edges.csv') if v[web[r[0]]]>=3)\nid = 'web_gateway_brose2019'\np = zipfile.ZipFile(id+'.zip')\nreleased = collections.Counter()\nfor r in csv.DictReader(io.TextIOWrapper(p.open(id+'/links.csv'))):\n    released[r['site']] += int(r['n_records'])\nprint(raw-released, released-raw)\n```\n\nDeficits are Weddell Sea 98, Ythan Estuary 14, Connera lake 11, Horseshoe Lake 11, Big hope lake 10 and Chesapeake Bay 1. No excesses.\n\nThe README notes collapsing duplicate links after merging names. Please verify that merged rows preserve counts, references and evidence, or document any intentional exclusions and their per-site counts. A difference in support counts does not imply that 145 distinct ecological pairs were lost.\n",
+    "closed_at": null,
+    "created_at": "2026-12-24T19:15:55Z",
+    "labels": [],
+    "login": "gvdr",
+    "number": 146,
+    "pr": false,
+    "state": "open",
+    "state_reason": null,
+    "title": "GATEWAy source counts exceed summed n_records by 145 across six webs",
+    "url": "https://github.com/gvdr/hyrax-data/issues/146"
   }
 ]

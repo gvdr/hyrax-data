@@ -1,7 +1,7 @@
 {
   "title": "HYRAX metatree",
   "label": "composite chronogram of published clade trees with secondary-calibrated joins, intended for cross-clade comparisons rather than primary divergence-time claims",
-  "built": "2026-12-21 10:35:14",
+  "built": "2026-12-24 22:12:44",
   "seed": 20261219,
   "counts": {
     "tips": 128883,
@@ -10,7 +10,7 @@
     "draws": 100,
     "join_nodes": 12,
     "root_age_ma": 4290,
-    "tips_with_accepted_id": 124745
+    "tips_with_accepted_id": 124693
   },
   "backbone": {
     "source": "Open Tree of Life synthetic tree",
@@ -872,21 +872,21 @@
   "variants": {
     "tact": null,
     "fallback": {
-      "n_fam_dr": 2509,
-      "n_fam_fb": 752,
-      "n_fam_store": 4547,
+      "n_fam_dr": 2487,
+      "n_fam_fb": 722,
+      "n_fam_store": 4535,
       "n_groups": 224,
-      "n_no": 102781,
-      "n_taxa": 255471,
-      "n_tips": 2509,
+      "n_no": 104339,
+      "n_taxa": 260280,
+      "n_tips": 2487,
       "root": 4290
     }
   },
   "files": [
     {
       "file": "README.md",
-      "bytes": 17846,
-      "md5": "3fd4c0f624ee43128d448208beb592d4"
+      "bytes": 19173,
+      "md5": "8806c8b5dc38a87d57783e198b785a17"
     },
     {
       "file": "clades.csv",
@@ -905,8 +905,8 @@
     },
     {
       "file": "draws.csv",
-      "bytes": 48492,
-      "md5": "faa5188655f5d00b922ab2e74bab98b4"
+      "bytes": 148120,
+      "md5": "2c392a1c052ac50cae9a13d35f1ce043"
     },
     {
       "file": "integrity_check.csv",
@@ -951,7 +951,7 @@
     {
       "file": "provenance.json",
       "bytes": 11425,
-      "md5": "cf606a50f33427855cac61a51d71d530"
+      "md5": "d5702f2dd7ef5bbbb471459802bbb979"
     },
     {
       "file": "superseded_tips.csv",
@@ -960,33 +960,33 @@
     },
     {
       "file": "tips.csv.gz",
-      "bytes": 2633481,
-      "md5": "bdb954cf1ed617f4c67de603377a9f98"
+      "bytes": 2633249,
+      "md5": "4e460d579894775fada4bced6f8a7d06"
     },
     {
       "file": "validation.csv",
       "bytes": 35906,
-      "md5": "7612e0456fc78c90563c72be5d2b5be9"
+      "md5": "ae525a1f17d2837ca3849610b6e4ce80"
     },
     {
       "file": "variants/README.md",
-      "bytes": 2349,
-      "md5": "1cb0ac453603d9d57f83d436f5344684"
+      "bytes": 2352,
+      "md5": "094b518ed015f0fa97a3eccb908209f1"
     },
     {
       "file": "variants/fallback_groups.csv",
-      "bytes": 53199,
-      "md5": "3747735fd7a0079f88508b412661e6f5"
+      "bytes": 52577,
+      "md5": "a0582a884f47a90b515ed64ccd590f25"
     },
     {
       "file": "variants/fallback_tips.csv",
-      "bytes": 109212,
-      "md5": "4c1f9dd3260fec745ebed450e5186269"
+      "bytes": 108558,
+      "md5": "e6bd529b681076c69814bd04778bea34"
     },
     {
       "file": "variants/metatree_fallback_taxon_tree.tre",
-      "bytes": 51027,
-      "md5": "c9c7d7171911b797930a6c09b400cdb2"
+      "bytes": 50536,
+      "md5": "3cee0a0becabf73b2b85fcf60f809242"
     }
   ]
 }
