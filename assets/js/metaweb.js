@@ -2,11 +2,11 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=be48738d6a';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=be48738d6a';
-import { buildHero } from './hero.js?v=be48738d6a';
-import { fmtAge, ageWords } from './ics.js?v=be48738d6a';
-import { assetFor, hostedNote } from './assets.js?v=be48738d6a';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=8d0a1b4ce8';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=8d0a1b4ce8';
+import { buildHero } from './hero.js?v=8d0a1b4ce8';
+import { fmtAge, ageWords } from './ics.js?v=8d0a1b4ce8';
+import { assetFor, hostedNote } from './assets.js?v=8d0a1b4ce8';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -147,7 +147,7 @@ export function renderMetaweb(root, app, query) {
     h(
       'div',
       { class: 'banner mw-banner' },
-      h('div', null, h('p', null, h('b', null, 'Combined index of all recorded links across HYRAX. '), 'Treat this as a searchable compilation rather than an ecological network: sampling effort varies widely across studies, interaction types and time periods are pooled, and an absent pair simply means no record is included.'), h('p', { class: 'sub mw-facts' }, 'Loading counts…')),
+      h('div', null, h('p', null, h('b', null, 'Combined index of all recorded links across HYRAX. '), 'Treat this as a searchable compilation rather than an ecological network: sampling effort varies widely across studies, interaction types and time periods are pooled, and an absent pair simply means no record is included. Some pollination networks are counted twice in the totals: the mut_poll_wol_m_pl sets are also pooled by family in mut_poll_global_compilations_wol_families. Leave one of the two out before you count evidence.'), h('p', { class: 'sub mw-facts' }, 'Loading counts…')),
     ),
     status,
     body,

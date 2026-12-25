@@ -1,7 +1,7 @@
 // Review of the sets: status, who reviewed, and the links to review or report an error. Everything from the data is
 // treated as untrusted text (set with textContent through h(), never as HTML), and links are checked before they are used.
 
-import { h } from './util.js?v=be48738d6a';
+import { h } from './util.js?v=8d0a1b4ce8';
 
 export const REPO = 'https://github.com/gvdr/hyrax-data';
 export const REVIEWING_URL = REPO + '/blob/main/REVIEWING.md';

@@ -1,6 +1,6 @@
-import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=be48738d6a';
-import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=be48738d6a';
-import { register, bindHot, setHot } from './linked.js?v=be48738d6a';
+import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=8d0a1b4ce8';
+import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=8d0a1b4ce8';
+import { register, bindHot, setHot } from './linked.js?v=8d0a1b4ce8';
 
 /**
  * The deep-time ruler: one tick per set at its oldest layer, Cambrian to present on a log scale.
