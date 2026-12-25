@@ -1,6 +1,6 @@
-import { h, fmtInt } from './util.js?v=f451a3f6f5';
-import { renderProse, DOI } from './prose.js?v=f451a3f6f5';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=f451a3f6f5';
+import { h, fmtInt } from './util.js?v=be48738d6a';
+import { renderProse, DOI } from './prose.js?v=be48738d6a';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=be48738d6a';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const REPO_URL = 'https://github.com/gvdr/hyrax-data';
