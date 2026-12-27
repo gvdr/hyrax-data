@@ -194,7 +194,7 @@ Rebuild after the metaweb or the metatree changes: `Rscript site/build/hero.R`, 
 
 ## The hyrax
 
-`assets/img/hyrax.svg` and `assets/img/hyrax-small.svg` are drawn from a CC0 photograph by `build/hyrax.py`, which names the photograph and what it needs. They are not part of a release.
+`assets/img/hyrax.webp` (monochrome pen-and-ink rock hyrax backed by the dated Serengeti phylogeny and food web from `data/sets/serengeti.json`) and `assets/img/hyrax-small.svg` (solid footer mark) are derived from Kaldari's CC0 photograph and composed by `build/hyrax.py`. They are not part of a release.
 
 ## Files for language models
 

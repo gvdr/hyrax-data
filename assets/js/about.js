@@ -1,6 +1,6 @@
-import { h, hyraxFigure, fmtInt } from './util.js?v=b5ae1e16d8';
-import { renderProse, DOI } from './prose.js?v=b5ae1e16d8';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=b5ae1e16d8';
+import { h, hyraxFigure, fmtInt } from './util.js?v=aec80cf5a3';
+import { renderProse, DOI } from './prose.js?v=aec80cf5a3';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=aec80cf5a3';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const ext = (href, text) => h('a', { href, rel: 'noopener', target: '_blank' }, text);
@@ -36,9 +36,11 @@ export function renderAbout(root, app, query) {
     'elefant',
     'Two hyraxes and an ELEFANT',
     hyraxFigure([
-      'A rock hyrax (Procavia capensis), one of the two hyrax species of the Serengeti food web. The closest living relatives of hyraxes are elephants and sea cows. Drawn from a ',
+      'A rock hyrax (Procavia capensis), drawn from a ',
       h('a', { href: 'https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg', rel: 'noopener', target: '_blank' }, 'photograph by Kaldari'),
-      ' (CC0).',
+      ' (CC0), backed by the dated ',
+      h('a', { href: '#/set/serengeti' }, 'Serengeti phylogeny and food web'),
+      ' (161 species, 592 links, coloured by geological period; the three ringed orange tips are the African elephant and the two Serengeti hyraxes).',
     ]),
     h('p', null, 'The question behind HYRAX goes back to 2012, to the curator\u2019s PhD project: can present-day food webs, read together with the phylogenies of their species, tell us who ate whom in the past? The hyraxes come from there. On a map of feeding roles in the Serengeti, its two hyrax species sit next to the African elephant, their closest relative in that food web (', ext('https://stoufferlab.org/pdfs/Dalla-Riva-2016-Oikos-125-446.pdf', 'Dalla Riva and Stouffer 2016'), ').'),
     h('p', null, 'The same idea, placing the latent traits of a network on a phylogeny, was later used to predict the food web of Canadian mammals from the European one (', ext('https://besjournals.onlinelibrary.wiley.com/doi/10.1111/2041-210X.13835', 'Strydom et al. 2022'), '). In 2026, Perez-Lamarque and colleagues published ', ext(ELEFANT_URL, 'ELEFANT'), ', a method that reconstructs ancestral networks from a present-day network and two dated trees. Its four networks are in the collection under their own name (', h('code', null, 'elefant_*'), ').'),

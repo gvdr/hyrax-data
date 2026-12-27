@@ -1,4 +1,4 @@
-export { fmtAge } from './ics.js?v=b5ae1e16d8';
+export { fmtAge } from './ics.js?v=aec80cf5a3';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -182,9 +182,9 @@ export function icon(name) {
   return svg;
 }
 
-/** The hyrax the collection is named like, engraved from a photograph (build/hyrax.py). */
+/** The hyrax the collection is named after: pen-and-ink rock hyrax backed by the dated Serengeti phylogeny and food web (build/hyrax.py). */
 export function hyraxFigure(caption) {
-  return h('figure', { class: 'hyrax-fig' }, h('img', { src: vurl('assets/img/hyrax.svg'), width: 976, height: 565, alt: caption ? 'A rock hyrax in profile, drawn in level lines like rock strata' : '' }), caption ? h('figcaption', null, caption) : null);
+  return h('figure', { class: 'hyrax-fig' }, h('img', { src: vurl('assets/img/hyrax.webp'), width: 960, height: 613, alt: caption ? 'A rock hyrax in monochrome pen-and-ink, backed by the circular dated phylogeny and food web of the Serengeti in geological period colours' : '' }), caption ? h('figcaption', null, caption) : null);
 }
 
 /** A shared tooltip element, positioned near the pointer. */

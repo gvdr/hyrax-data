@@ -1,113 +1,325 @@
 #!/usr/bin/env python3
-"""Draws the site's hyrax from a photograph: assets/img/hyrax.svg (engraved in level lines) and assets/img/hyrax-small.svg (solid).
+"""Composes the site's hyrax artwork:
+  - assets/img/hyrax.webp: monochrome #1d2733 pen-and-ink rock hyrax backed by the dated
+    Serengeti phylogeny and food web (data/sets/serengeti.json, 161 species, 592 links)
+    coloured by ICS geological period, with Loxodonta africana, Procavia capensis and
+    Heterohyrax brucei highlighted.
+  - assets/img/hyrax-small.svg: solid #1d2733 silhouette levelled onto a flat baseline.
 
-Photo: "Rock Hyrax Table Mountain" by Kaldari, 2018, CC0,
+Source photograph: "Rock Hyrax Table Mountain" by Kaldari, 2018, CC0,
 https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg (1600 x 1200).
 
-  uv venv v && uv pip install --python v/bin/python "rembg[cpu]" pillow numpy opencv-python-headless potracer
-  v/bin/python build/hyrax.py photo.jpg
-
-Not part of a release: run it again only to change the drawing. rembg downloads its cut-out model (170 MB) the first time.
-Each line is as thick as the photo is dark there. The eye, the ear, the nose and the mouth are redrawn by hand at their place in the
-photo, since lines this wide apart would lose them.
+Usage (requires ImageMagick `magick`, `rsvg-convert`, and `potrace`; not part of a release):
+  python3 build/hyrax.py <plate.jpg> [<mark.jpg>]
 """
+import json
+import math
+import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-import cv2
-import numpy as np
-import potrace
-from PIL import Image
-from rembg import new_session, remove
-
-OUT = Path(__file__).resolve().parent.parent / "assets/img"
+SITE = Path(__file__).resolve().parent.parent
+OUT = SITE / "assets/img"
+SERENGETI = SITE / "data/sets/serengeti.json"
 INK = "#1d2733"
-X0, Y0, X1, Y1 = 285, 330, 1261, 895  # the animal in the photo
-S = 2  # working pixels per photo pixel
-PITCH = 14.5  # working pixels between lines
 
-photo = Image.open(sys.argv[1]).convert("RGB")
-cut = np.array(remove(photo, session=new_session("isnet-general-use"), only_mask=True, post_process_mask=True))
-grey = cv2.cvtColor(np.array(photo), cv2.COLOR_RGB2GRAY)
-big = lambda a: cv2.resize(a[Y0:Y1, X0:X1], None, fx=S, fy=S, interpolation=cv2.INTER_CUBIC)
-mask = (cv2.GaussianBlur(big(cut), (0, 0), 2.5) > 127).astype(np.uint8)
-grey = big(grey).astype(np.float32)
-H, W = mask.shape
-w = mask.astype(np.float32)
-Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
-
-
-def blur(a, sx, sy):
-    """A blur that does not mix in the background."""
-    return cv2.GaussianBlur(a * w, (0, 0), sigmaX=sx, sigmaY=sy) / np.maximum(cv2.GaussianBlur(w, (0, 0), sigmaX=sx, sigmaY=sy), 1e-3)
+# ICS chronostratigraphic colours, deepened slightly for legibility on white paper.
+ICS_ON_WHITE = [
+    (2.58, "#c2a814"),   # Quaternary
+    (23.04, "#d49b1a"),  # Neogene
+    (66.0, "#df7a32"),   # Paleogene
+    (145.0, "#5ca338"),  # Cretaceous
+    (201.4, "#248fa8"),  # Jurassic
+    (251.9, "#7a308c"),  # Triassic
+    (298.9, "#d63b29"),  # Permian
+    (358.9, "#4f8a7f"),  # Carboniferous
+    (419.2, "#b57a29"),  # Devonian
+    (538.8, "#5e8546"),  # Early Paleozoic
+    (1e9, "#5b6d82"),    # Precambrian stem
+]
 
 
-def spot(cx, cy, rx, ry, rot=0.0, soft=0.25):
-    c, s = np.cos(rot), np.sin(rot)
-    u = ((X - cx) * c + (Y - cy) * s) / rx
-    v = (-(X - cx) * s + (Y - cy) * c) / ry
-    return np.clip((1 - np.hypot(u, v)) / soft + 0.5, 0, 1)
+def age_color(ma):
+    for upper, hx in ICS_ON_WHITE:
+        if ma <= upper:
+            return hx
+    return "#5b6d82"
 
 
-# light: finer on the head than on the body
-head = 1 / (1 + np.exp((X - 660) / 70))
-light = head * blur(grey, 13, 7) + (1 - head) * blur(grey, 34, 16)
-lo, hi = np.percentile(light[mask > 0], 3), np.percentile(light[mask > 0], 97)
-light = np.clip((light - lo) / (hi - lo), 0, 1) * 0.9
-EYE = (264, 274)
-light = np.maximum(light, 0.95 * spot(*EYE, 62, 50)) * (1 - spot(*EYE, 35, 31, 0, 0.12))
-light = np.maximum(light, 0.9 * spot(540, 176, 68, 100, 0.18)) * (1 - 0.97 * spot(546, 184, 36, 70, 0.18, 0.4))  # ear
-light = light * (1 - spot(66, 338, 44, 40)) * (1 - 0.9 * spot(150, 428, 60, 14, 0.12, 0.6))  # nose, mouth
+def parse_newick(text):
+    i = 0
+    nodes = []
 
-num = lambda v: f"{v / S:.1f}".rstrip("0").rstrip(".")
-lines = []
-grid = np.arange(0, W, 9)
-for y in np.arange(PITCH / 2, H, PITCH):
-    r = int(min(H - 1, round(y)))
-    ends = np.flatnonzero(np.diff(np.r_[0, mask[r], 0]))
-    for a, b in zip(ends[::2], ends[1::2]):
-        if b - a < 40:
+    def parse():
+        nonlocal i
+        idx = len(nodes)
+        nodes.append({"kids": [], "name": "", "len": 0.0, "parent": -1})
+        if text[i] == "(":
+            i += 1
+            while True:
+                if text[i] == ",":
+                    i += 1
+                c = parse()
+                nodes[c]["parent"] = idx
+                nodes[idx]["kids"].append(c)
+                if text[i] != ",":
+                    break
+            i += 1
+        j = i
+        while j < len(text) and text[j] not in ",:();":
+            j += 1
+        nodes[idx]["name"] = text[i:j].strip()
+        i = j
+        if i < len(text) and text[i] == ":":
+            i += 1
+            j = i
+            while j < len(text) and text[j] not in ",();":
+                j += 1
+            nodes[idx]["len"] = float(text[i:j]) if j > i else 0.0
+            i = j
+        return idx
+
+    return parse(), nodes
+
+
+def layout_serengeti():
+    data = json.loads(SERENGETI.read_text())
+    root, nodes = parse_newick(data["trees"][0]["newick"])
+    leaves = []
+
+    def walk(n, d):
+        nodes[n]["depth"] = d
+        if not nodes[n]["kids"]:
+            leaves.append(n)
+        else:
+            for k in nodes[n]["kids"]:
+                walk(k, d + nodes[k]["len"])
+
+    walk(root, 0.0)
+    max_depth = max(nodes[l]["depth"] for l in leaves)
+    for n in nodes:
+        n["age"] = max(0.0, max_depth - n["depth"])
+
+    name_to_node = {nodes[l]["name"]: l for l in leaves}
+    taxon_to_node = [name_to_node.get(t, -1) for t in data["taxa"]["taxon"]]
+
+    L = len(leaves)
+    gap = 0.032
+    split = 128
+    if len(nodes[root]["kids"]) == 2:
+        cnt = 0
+
+        def count_leaves(x):
+            nonlocal cnt
+            if not nodes[x]["kids"]:
+                cnt += 1
+            else:
+                for k in nodes[x]["kids"]:
+                    count_leaves(k)
+
+        count_leaves(nodes[root]["kids"][0])
+        split = cnt
+
+    usable = 1.0 - 2 * gap
+    for idx, l in enumerate(leaves):
+        nodes[l]["u"] = (gap * 0.5 if idx < split else gap * 1.5) + (idx / L) * usable
+
+    def mean_u(n):
+        if not nodes[n]["kids"]:
+            return nodes[n]["u"]
+        us = [mean_u(k) for k in nodes[n]["kids"]]
+        nodes[n]["u"] = 0.5 * (min(us) + max(us))
+        return nodes[n]["u"]
+
+    mean_u(root)
+    for n in nodes:
+        n["r"] = 1.0 - ((n["age"] / max_depth) ** 0.44 if max_depth > 0 else 0.0)
+    nodes[root]["r"] = 0.0
+
+    focal_names = {"Loxodonta_africana", "Procavia_capensis", "Heterohyrax_brucei"}
+    focal_taxa = {i for i, t in enumerate(data["taxa"]["taxon"]) if t in focal_names}
+    focal_nodes = {taxon_to_node[i] for i in focal_taxa if taxon_to_node[i] >= 0}
+    links = []
+    for a, b in zip(data["links"]["a"], data["links"]["b"]):
+        na, nb = taxon_to_node[a], taxon_to_node[b]
+        if na >= 0 and nb >= 0:
+            links.append((na, nb, a in focal_taxa or b in focal_taxa))
+    return root, nodes, leaves, links, focal_nodes
+
+
+def path_between(nodes, a, b):
+    anc_a, cur = [], a
+    while cur != -1:
+        anc_a.append(cur)
+        cur = nodes[cur]["parent"]
+    pos_a = {n: i for i, n in enumerate(anc_a)}
+    anc_b, cur = [], b
+    while cur != -1:
+        if cur in pos_a:
+            return anc_a[: pos_a[cur] + 1] + list(reversed(anc_b))
+        anc_b.append(cur)
+        cur = nodes[cur]["parent"]
+    return anc_a + list(reversed(anc_b))
+
+
+def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=0.72, W=1860, H=1120):
+    root, nodes, leaves, links, focal_nodes = layout_serengeti()
+    a0 = math.radians(angle_deg)
+
+    def xy(r, u):
+        ang = a0 + u * 2.0 * math.pi
+        return cx + r * R * math.cos(ang), cy + r * R * math.sin(ang)
+
+    for n in nodes:
+        n["x"], n["y"] = xy(n["r"], n["u"])
+
+    bg_paths, fg_paths = [], []
+    for na, nb, is_focal in links:
+        chain = path_between(nodes, na, nb)
+        if len(chain) < 2:
             continue
-        x = [a] + [g for g in grid if a + 4 < g < b - 4] + [b - 1]
-        t = [PITCH / 2 * (1 - 0.8 * light[r, i]) for i in x]
-        t[0] *= 0.55
-        t[-1] *= 0.55
-        keep = [0]  # leave out points on a straight run
-        for i in range(1, len(x) - 1):
-            k = keep[-1]
-            on = t[k] + (t[i + 1] - t[k]) * (x[i] - x[k]) / (x[i + 1] - x[k])
-            if abs(on - t[i]) > 0.16 or x[i] - x[k] > 120:
-                keep.append(i)
-        keep.append(len(x) - 1)
-        edge = [(x[i], y - t[i]) for i in keep] + [(x[i], y + t[i]) for i in reversed(keep)]
-        lines.append("M" + "L".join(f"{num(px)} {num(py)}" for px, py in edge) + "z")
-eye = f'<circle cx="{num(EYE[0])}" cy="{num(EYE[1])}" r="15.5"/><circle cx="{num(EYE[0] - 10)}" cy="{num(EYE[1] - 10)}" r="3.4" fill="#fff"/>'
-(OUT / "hyrax.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W // S} {H // S}" fill="{INK}"><path d="{"".join(lines)}"/>{eye}</svg>\n')
+        pts = [(nodes[k]["x"], nodes[k]["y"]) for k in chain]
+        m = len(pts)
+        p0, p1 = pts[0], pts[-1]
+        bundled = [
+            (
+                beta * px + (1.0 - beta) * (p0[0] + (idx / (m - 1)) * (p1[0] - p0[0])),
+                beta * py + (1.0 - beta) * (p0[1] + (idx / (m - 1)) * (p1[1] - p0[1])),
+            )
+            for idx, (px, py) in enumerate(pts)
+        ]
+        if len(bundled) == 2:
+            d = f"M{bundled[0][0]:.1f} {bundled[0][1]:.1f}L{bundled[1][0]:.1f} {bundled[1][1]:.1f}"
+        else:
+            segs = [f"M{bundled[0][0]:.1f} {bundled[0][1]:.1f}"]
+            for j in range(1, len(bundled) - 1):
+                mx = 0.5 * (bundled[j][0] + bundled[j + 1][0])
+                my = 0.5 * (bundled[j][1] + bundled[j + 1][1])
+                segs.append(f"Q{bundled[j][0]:.1f} {bundled[j][1]:.1f} {mx:.1f} {my:.1f}")
+            segs.append(f"L{bundled[-1][0]:.1f} {bundled[-1][1]:.1f}")
+            d = "".join(segs)
+        (fg_paths if is_focal else bg_paths).append(d)
 
-# the solid one, turned until both feet stand on one level
-TURN = 9.7
-pad = 200
-R = cv2.getRotationMatrix2D((W / 2 + pad, H / 2 + pad), TURN, 1)
-solid = cv2.warpAffine(np.pad(w, pad), R, (W + 2 * pad, H + 2 * pad))
-solid = cv2.GaussianBlur(solid, (0, 0), 5) > 0.5
-ys, xs = np.flatnonzero(solid.any(1)), np.flatnonzero(solid.any(0))
-ox, oy = xs[0], ys[0]
-solid = solid[oy : ys[-1] + 1, ox : xs[-1] + 1]
+    focal_anc = set()
+    for fn in focal_nodes:
+        cur = fn
+        while cur != -1:
+            focal_anc.add(cur)
+            cur = nodes[cur]["parent"]
+
+    by_col, focal_paths = {}, []
+    for idx, n in enumerate(nodes):
+        if n["parent"] < 0:
+            continue
+        par = nodes[n["parent"]]
+        col = age_color(0.5 * (par["age"] + n["age"]))
+        if n["parent"] == root:
+            d = f"M{par['x']:.1f} {par['y']:.1f}L{n['x']:.1f} {n['y']:.1f}"
+        else:
+            u0, u1 = par["u"], n["u"]
+            steps = max(2, int(abs(u1 - u0) * 120))
+            pts = [xy(par["r"], u0 + (u1 - u0) * k / steps) for k in range(steps + 1)]
+            pts.append((n["x"], n["y"]))
+            d = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
+        if idx in focal_anc and n["parent"] in focal_anc and len(nodes[n["parent"]]["kids"]) <= 3:
+            focal_paths.append(d)
+        else:
+            by_col.setdefault(col, []).append(d)
+
+    tree_els = [f'<path d="{"".join(ds)}" stroke="{col}" stroke-width="1.75" opacity="0.88"/>' for col, ds in by_col.items()]
+    tree_els += [f'<path d="{d}" stroke="#df7a32" stroke-width="2.9" opacity="1"/>' for d in focal_paths]
+    rings = [
+        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{R * rf:.1f}" fill="none" stroke="{col}" stroke-width="1.0" stroke-dasharray="3 6" opacity="0.25"/>'
+        for rf, col in [(0.45, "#248fa8"), (0.72, "#5ca338"), (1.0, "#df7a32")]
+    ]
+    tip_dots = [
+        (
+            f'<circle cx="{nodes[l]["x"]:.1f}" cy="{nodes[l]["y"]:.1f}" r="5.5" fill="#ffffff" stroke="#df7a32" stroke-width="2.4"/>'
+            f'<circle cx="{nodes[l]["x"]:.1f}" cy="{nodes[l]["y"]:.1f}" r="2.2" fill="#df7a32"/>'
+        )
+        if l in focal_nodes
+        else f'<circle cx="{nodes[l]["x"]:.1f}" cy="{nodes[l]["y"]:.1f}" r="1.8" fill="{age_color(nodes[l]["age"])}" opacity="0.82"/>'
+        for l in leaves
+    ]
+
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
+  <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{R * 1.03:.1f}" fill="#f6f8fa" opacity="0.65"/>
+  <g>{"".join(rings)}</g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="{"".join(bg_paths)}" stroke="#3b7ea1" stroke-width="0.95" opacity="0.22"/>
+    <path d="{"".join(fg_paths)}" stroke="#df7a32" stroke-width="1.35" opacity="0.42"/>
+    {"".join(tree_els)}
+  </g>
+  <g>{"".join(tip_dots)}</g>
+</svg>
+'''
+    Path(out_svg).write_text(svg)
 
 
-def at(x, y):
-    px, py = R @ np.array([x * S + pad, y * S + pad, 1])
-    return f"{(px - ox) / S:.0f} {(py - oy) / S:.0f}"
+def build_plate(plate_path: Path):
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        base = tmp / "base.png"
+        cutout = tmp / "cutout.png"
+        tree_svg = tmp / "tree.svg"
+        tree_png = tmp / "tree.png"
+        subprocess.run(
+            [
+                "magick", str(plate_path),
+                "-colorspace", "Gray", "-level", "4%,95%", "-fuzz", "3%",
+                "-trim", "+repage", "-bordercolor", "white", "-border", "12",
+                "(", "-size", "1x1", f"xc:{INK}", "xc:#ffffff", "+append", ")", "-clut",
+                "-resize", "1680x960!", str(base),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            [
+                "magick", str(base), "-alpha", "set", "-fuzz", "4%", "-fill", "none",
+                "-draw", "color 0,0 floodfill", "-draw", "color 1679,0 floodfill",
+                "-draw", "color 0,959 floodfill", "-draw", "color 1679,959 floodfill",
+                str(cutout),
+            ],
+            check=True,
+        )
+        build_serengeti_svg(tree_svg)
+        subprocess.run(["rsvg-convert", str(tree_svg), "-o", str(tree_png)], check=True)
+        subprocess.run(
+            [
+                "magick", "-size", "1860x1120", "xc:#ffffff",
+                str(tree_png), "-compose", "Over", "-composite",
+                "(", str(cutout), "-resize", "1320x", ")", "-geometry", "+40+330", "-compose", "Over", "-composite",
+                "-trim", "+repage", "-bordercolor", "white", "-border", "16",
+                "-resize", "960x", "-quality", "84", "-define", "webp:method=6",
+                str(OUT / "hyrax.webp"),
+            ],
+            check=True,
+        )
 
 
-pt = lambda p: f"{p.x / S:.0f} {p.y / S:.0f}"
-outline = ""
-for curve in potrace.Bitmap(Image.fromarray(np.where(solid, 0, 255).astype(np.uint8))).trace(turdsize=400, opttolerance=1.2, alphamax=1.1):
-    outline += "M" + pt(curve.start_point)
-    for s in curve.segments:
-        outline += f"L{pt(s.c)}L{pt(s.end_point)}" if s.is_corner else f"C{pt(s.c1)} {pt(s.c2)} {pt(s.end_point)}"
-    outline += "z"
-ex, ey = at(133, 138).split()
-face = f'<circle cx="{ex}" cy="{ey}" r="14" fill="#fff"/><path d="M{at(250, 116)}C{at(240, 80)} {at(256, 50)} {at(290, 50)}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>'
-(OUT / "hyrax-small.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {solid.shape[1] // S} {solid.shape[0] // S}" fill="{INK}"><path d="{outline}"/>{face}</svg>\n')
-print({f.name: f.stat().st_size for f in OUT.glob("hyrax*.svg")})
+def build_mark(mark_path: Path):
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        pbm = tmp / "mark.pbm"
+        raw = tmp / "mark.svg"
+        subprocess.run(["magick", str(mark_path), "-colorspace", "Gray", "-threshold", "50%", "-trim", "+repage", str(pbm)], check=True)
+        subprocess.run(["potrace", "-s", "--tight", "-C", INK, "-t", "10", "-O", "0.4", "-o", str(raw), str(pbm)], check=True)
+        s = raw.read_text()
+        m = re.search(r'viewBox="0 0 ([0-9.]+) ([0-9.]+)"', s)
+        w, h = round(float(m.group(1))), round(float(m.group(2)))
+        g = re.search(r'<g transform="([^"]+)"[^>]*>(.*?)</g>', s, re.S)
+        paths = re.sub(r"\s+", " ", g.group(2)).strip()
+        (OUT / "hyrax-small.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" fill="{INK}"><g transform="{g.group(1)}">{paths}</g></svg>\n'
+        )
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit("Usage: python3 build/hyrax.py <plate.jpg> [<mark.jpg>]")
+    build_plate(Path(sys.argv[1]))
+    if len(sys.argv) >= 3:
+        build_mark(Path(sys.argv[2]))
+    print({f.name: f.stat().st_size for f in sorted(OUT.glob("hyrax*"))})

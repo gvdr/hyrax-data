@@ -1,7 +1,7 @@
 // Bulky downloads (large zips, the metatree posterior, the metaweb tables) are GitHub release assets, listed in
 // data/assets.json with name, size, sha256 and url. A download button uses that url when its file is listed.
 
-import { fetchJSON, isHttp, fmtBytes } from './util.js?v=b5ae1e16d8';
+import { fetchJSON, isHttp, fmtBytes } from './util.js?v=aec80cf5a3';
 
 export const HOSTED = 'hosted as a GitHub release asset';
 
