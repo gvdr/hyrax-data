@@ -1,6 +1,6 @@
 // The long-text pages (Use the data, About): a sticky list of contents beside a column of sections.
 
-import { h } from './util.js?v=8d0a1b4ce8';
+import { h } from './util.js?v=fce204f3d3';
 
 export const DOI = (doi, text) => h('a', { href: 'https://doi.org/' + doi, rel: 'noopener', target: '_blank' }, text);
 
@@ -25,7 +25,13 @@ export function renderProse(root, groups, target) {
       }),
     ),
   ]);
-  root.replaceChildren(h('div', { class: 'page about' }, h('nav', { class: 'toc', 'aria-label': 'On this page' }, toc), h('div', { class: 'prose-col' }, secs)));
+  // Beside the text the contents are always open; above it, on a narrow window, they are folded so the page starts with its title.
+  const beside = matchMedia('(min-width: 901px)');
+  const fold = h('details', { open: beside.matches }, h('summary', null, 'On this page'), toc);
+  const onWidth = () => (fold.open = beside.matches);
+  beside.addEventListener('change', onWidth);
+  root.replaceChildren(h('div', { class: 'page about' }, h('nav', { class: 'toc', 'aria-label': 'On this page' }, fold), h('div', { class: 'prose-col' }, secs)));
   const open = target && secs.find((el) => el.id === 'sec-' + target);
   if (open) requestAnimationFrame(() => open.scrollIntoView({ block: 'start' }));
+  return () => beside.removeEventListener('change', onWidth);
 }

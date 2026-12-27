@@ -1,7 +1,7 @@
-import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=8d0a1b4ce8';
-import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=8d0a1b4ce8';
-import { register, unregister, bindHot } from './linked.js?v=8d0a1b4ce8';
-import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=8d0a1b4ce8';
+import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=fce204f3d3';
+import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=fce204f3d3';
+import { register, unregister, bindHot } from './linked.js?v=fce204f3d3';
+import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=fce204f3d3';
 
 const INK = '#1d2733';
 const NO_AGE = '#cfd6de';
@@ -65,12 +65,12 @@ export function buildPlot(sets, { navigate }) {
   const sub = h(
     'p',
     { class: 'sub' },
-    `${scored.length} ${scored.length === 1 ? 'set has' : 'sets have'} both scores, one dot each${ranged.length ? `; ${ranged.length} with one ingredient missing ${ranged.length === 1 ? 'is' : 'are'} drawn as a range` : ''}. Fill: which sides have a tree. Ring: oldest period or epoch reached. Size: taxa.`,
+    `${scored.length} ${scored.length === 1 ? 'dataset has' : 'datasets have'} both scores, one dot each${ranged.length ? `; ${ranged.length} with one ingredient missing ${ranged.length === 1 ? 'is' : 'are'} drawn as a range` : ''}. Fill: which sides have a tree. Ring: oldest period or epoch reached. Size: taxa.`,
   );
   const key = h(
     'ul',
     { class: 'key' },
-    h('li', null, h('span', { class: 'mk open', 'aria-hidden': 'true' }), sets.some((x) => !x.open) ? 'Solid outline: data published' : 'Data published for every set'),
+    sets.some((x) => !x.open) ? h('li', null, h('span', { class: 'mk open', 'aria-hidden': 'true' }), 'Solid outline: data published') : null,
     sets.some((x) => !x.open) ? h('li', null, h('span', { class: 'mk meta', 'aria-hidden': 'true' }), 'Dashed outline: metadata only, the source restricts redistribution') : null,
     // Fill: which sides have a tree (rows are side a, columns side b).
     ...['both', 'rows', 'cols', 'none'].map((st) => h('li', null, keySwatch(st), { both: 'Tree on both sides', rows: 'Rows only', cols: 'Columns only', none: 'No tree' }[st])),
@@ -122,8 +122,8 @@ export function buildPlot(sets, { navigate }) {
   const ns = h(
     'details',
     { class: 'ns' },
-    h('summary', null, `${listed.length} sets that cannot be drawn, by reason`),
-    h('p', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'set' : 'sets'} missing a primary component${ranged.length ? ` (${ranged.length} shown as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} grouped here)` : ''}. Square colour shows oldest period.${treeRes.length ? ` ${treeRes.length} standalone reference trees have no links and are omitted.` : ''}`),
+    h('summary', null, `${listed.length} datasets that cannot be drawn, by reason`),
+    h('p', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'dataset' : 'datasets'} missing a primary component${ranged.length ? ` (${ranged.length} shown as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} grouped here)` : ''}. Square colour shows oldest period.${treeRes.length ? ` ${treeRes.length} standalone reference trees have no links and are omitted.` : ''}`),
     sqBox,
   );
 

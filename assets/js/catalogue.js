@@ -1,5 +1,6 @@
-import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=8d0a1b4ce8';
-import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=8d0a1b4ce8';
+import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=fce204f3d3';
+import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=fce204f3d3';
+import { kindWord } from './facets.js?v=fce204f3d3';
 
 const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', sort: 'id', dir: 1 };
 
@@ -55,7 +56,7 @@ export async function renderCatalogue(root, app, query) {
 
   const q = h('input', { type: 'search', class: 'find', placeholder: 'Find by name, clade, interaction, source', 'aria-label': 'Find a candidate', value: state.q, autocomplete: 'off', spellcheck: 'false' });
   const sel = (label, key, opts) => {
-    const s = h('select', { 'aria-label': label }, h('option', { value: '' }, label), opts.map((o) => h('option', { value: o }, key === 'status' ? NOW[o] : o.replace(/_/g, ' '))));
+    const s = h('select', { 'aria-label': label }, h('option', { value: '' }, label), opts.map((o) => h('option', { value: o }, key === 'status' ? NOW[o] : key === 'kind' ? kindWord(o) : o.replace(/_/g, ' '))));
     s.value = state[key];
     s.addEventListener('change', () => {
       state[key] = s.value;
@@ -77,7 +78,7 @@ export async function renderCatalogue(root, app, query) {
         'div',
         { class: 'wait-filters', role: 'group', 'aria-label': 'Candidates waiting for data' },
         ...['any', ...WAIT_ORDER.filter((k) => waitCount(k))].map((k) => {
-          const b = h('button', { type: 'button', class: 'tbtn wide' + (k === 'any' ? ' all' : ''), 'aria-pressed': String(state.waiting === k) }, k === 'any' ? 'Waiting for data' : k === 'other' ? 'Other reason' : WAIT_LABEL[k], h('span', { class: 'wn' }, ' ' + waitCount(k)));
+          const b = h('button', { type: 'button', class: 'tbtn wide' + (k === 'any' ? ' all' : ''), 'aria-pressed': String(state.waiting === k) }, k === 'any' ? 'Waiting for data' : k === 'other' ? 'Other reason' : WAIT_LABEL[k], ' ', h('span', { class: 'wn' }, waitCount(k)));
           b.addEventListener('click', () => {
             state.waiting = state.waiting === k ? '' : k;
             update();
@@ -138,7 +139,7 @@ export async function renderCatalogue(root, app, query) {
       'tr',
       { class: 'row' },
       h('td', { class: 'id' }, h('div', { class: 'idgrid' }, toggle, h('span', { class: 'idtxt' }, h('span', { class: 'cid' }, c.id), h('span', { class: 'ttl' }, c.system || '')))),
-      h('td', { class: 'kind' }, c.kind || '–'),
+      h('td', { class: 'kind' }, kindWord(c.kind) || '–'),
       h('td', { class: 'txt' }, c.time_frame || '–'),
       h('td', { class: 'n size' }, size.length ? size.map((t, i) => h('span', { class: 'sz' }, t)) : '–'),
       h('td', { class: 'txt' }, (c.fossil_interactions || '–').replace(/_/g, ' ')),

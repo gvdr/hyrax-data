@@ -1,8 +1,8 @@
 // The Metatree page: one dated tree of the clade chronograms of the store, with the evidence for how far to trust it.
 // Static: everything comes from data/metatree/summary.json (and links to the files beside it). No query engine.
 
-import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=8d0a1b4ce8';
-import { assetFor } from './assets.js?v=8d0a1b4ce8';
+import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=fce204f3d3';
+import { assetFor } from './assets.js?v=fce204f3d3';
 
 const DATA = 'data/metatree/';
 const SECONDARY = 'secondary calibration';
@@ -237,11 +237,11 @@ function cladeTable(S) {
       h('td', { class: 'mt-share' }, h('span', { class: 'mt-bar', style: `width:${Math.max(0.6, Number(c.share) * 100).toFixed(2)}%`, 'aria-hidden': 'true' }), h('span', { class: 'mt-pct' }, pct(c.share, c.share < 0.01 ? 2 : 1))),
       h('td', { class: 'n' }, single ? [fmtMa(c.crown_median_ma), h('span', { class: 'sub-inline' }, ' one published tree')] : [fmtMa(c.crown_median_ma), h('span', { class: 'sub-inline' }, ` [${fmtMa(c.crown_q025_ma)}–${fmtMa(c.crown_q975_ma)}]`)]),
       h('td', { class: 'n' }, `${fmtInt(c.samples_used)} of ${fmtInt(c.samples_available)}`),
-      h('td', null, h('span', null, c.source), c.version ? h('span', { class: 'sub-inline mt-block' }, c.version) : null, c.citation ? h('details', { class: 'mt-cite' }, h('summary', null, 'Cite'), h('span', null, c.citation)) : null),
+      h('td', null, h('span', null, c.source), c.version || c.citation ? h('details', { class: 'mt-cite' }, h('summary', null, 'Version and citation'), c.version ? h('span', null, c.version) : null, c.citation ? h('span', null, c.citation) : null) : null),
       h('td', null, c.licence || '–'),
     );
   });
-  return plainTable([['Clade'], ['Tips', 1], ['Share of tips'], ['Crown, Ma (median [95%])', 1], ['Samples used of available', 1], ['Source and version'], ['Licence']], rows, { cls: 'mt-clades' });
+  return plainTable([['Clade'], ['Tips', 1], ['Share of tips'], ['Crown, Ma (median [95%])', 1], ['Samples used of available', 1], ['Source'], ['Licence']], rows, { cls: 'mt-clades' });
 }
 
 function joinTable(S) {

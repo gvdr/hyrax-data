@@ -48,7 +48,7 @@
 .hero-name {
   margin-top: 12px;
   max-width: 46ch;
-  color: #b9c4d0;
+  color: var(--on-slate-1);
   font-size: 15px;
   line-height: 1.45;
 }
@@ -59,7 +59,7 @@
 .hero-frame {
   margin-top: 16px;
   max-width: 46ch;
-  color: #b9c4d0;
+  color: var(--on-slate-1);
   font-size: 15px;
   line-height: 1.55;
 }

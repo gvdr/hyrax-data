@@ -1,6 +1,6 @@
-import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=8d0a1b4ce8';
-import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=8d0a1b4ce8';
-import { register, bindHot, setHot } from './linked.js?v=8d0a1b4ce8';
+import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=fce204f3d3';
+import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=fce204f3d3';
+import { register, bindHot, setHot } from './linked.js?v=fce204f3d3';
 
 /**
  * The deep-time ruler: one tick per set at its oldest layer, Cambrian to present on a log scale.
@@ -13,8 +13,8 @@ export function buildRuler(sets, { navigate, onAgeFilter }) {
   const cap = h(
     'p',
     { class: 'ruler-cap' },
-    h('b', null, 'Oldest link layer per set'),
-    `, Cambrian to present on a log scale (age + 0.01 Ma). Tall ticks: published data.${sets.some((s) => !s.open) ? ' Short ticks: metadata only.' : ''}`,
+    h('b', null, 'Oldest link layer of each dataset'),
+    `, Cambrian to present on a log scale (age + 0.01 Ma).${sets.some((s) => !s.open) ? ' Tall ticks: published data. Short ticks: metadata only.' : ''}`,
     unplaced ? ` ${unplaced} standalone reference trees have no link layers and are omitted.` : null,
   );
   const ticks = h('div', { class: 'ticks' });
@@ -115,7 +115,7 @@ export function buildRuler(sets, { navigate, onAgeFilter }) {
     const shown = c.members.slice(0, 6);
     for (const s of shown) lines.push(h('span', { class: 'tl' }, s.id), h('br'));
     if (c.members.length > shown.length) lines.push(`and ${c.members.length - shown.length} more`);
-    if (c.members.length > 1) lines.push(h('br'), h('i', null, 'Click to filter the table to these sets'));
+    if (c.members.length > 1) lines.push(h('br'), h('i', null, 'Click to filter the table to these datasets'));
     t.show(lines, e.clientX, e.clientY);
   });
   rw.addEventListener('pointerleave', () => {

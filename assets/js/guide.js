@@ -1,11 +1,11 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code is R and was run on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=8d0a1b4ce8';
-import { setsHref } from './facets.js?v=8d0a1b4ce8';
-import { loaderCode, codeBlock } from './code.js?v=8d0a1b4ce8';
-import { downloadOf } from './assets.js?v=8d0a1b4ce8';
-import { renderProse, DOI } from './prose.js?v=8d0a1b4ce8';
+import { h, fmtInt } from './util.js?v=fce204f3d3';
+import { setsHref } from './facets.js?v=fce204f3d3';
+import { loaderCode, codeBlock } from './code.js?v=fce204f3d3';
+import { downloadOf } from './assets.js?v=fce204f3d3';
+import { renderProse, DOI } from './prose.js?v=fce204f3d3';
 
 const EXAMPLE = 'birds_plants';
 
@@ -31,7 +31,7 @@ nrow(past) # 41 links from Messel, 47.5 Ma`;
 export function renderGuide(root, app, query) {
   const ex = app.byId.get(EXAMPLE);
   const li = (lead, ...rest) => h('li', null, h('b', null, lead + ' '), ...rest);
-  renderProse(
+  return renderProse(
     root,
     [
       [

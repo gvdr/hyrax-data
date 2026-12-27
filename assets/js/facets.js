@@ -1,8 +1,8 @@
 // What a reader filters datasets by: interaction type, which sides have a tree, and time. One definition for the counts on the home page
 // and for the filters of the Datasets page, so a count there is always the number of rows its link opens.
 
-import { h, vurl, fmtAge } from './util.js?v=8d0a1b4ce8';
-import { treeCover, coverRank, standInByDefault } from './treemark.js?v=8d0a1b4ce8';
+import { h, vurl, fmtAge } from './util.js?v=fce204f3d3';
+import { treeCover, coverRank, standInByDefault } from './treemark.js?v=fce204f3d3';
 
 /** Interaction types of the links, in the wording of the metaweb's vocabulary; three small ones are read together as symbiosis. */
 export const TYPES = [
@@ -42,6 +42,13 @@ export const timeOk = (key, s) => test(TIMES, key)(s);
 
 export const isNetwork = (s) => s.kind !== 'tree_resource';
 
+const KIND_WORD = { foodweb: 'food web', multitime: 'multi-time', tree_resource: 'reference tree' };
+/** The kind of a dataset or candidate in the words of the filters. */
+export const kindWord = (k) => KIND_WORD[k] || (k || '').replace(/_/g, ' ');
+
+/** A title as shown: a capital first, and the multiplication sign between two sides. The files keep the source's own form. */
+const shownTitle = (t) => t.replace(/ x /g, ' × ').replace(/^[a-z]/, (c) => c.toUpperCase());
+
 /** Interaction types by set id, most links first: data/metaweb/interaction_map_used.csv, one row per set and source wording. */
 export async function loadTypes() {
   const res = await fetch(vurl('data/metaweb/interaction_map_used.csv'));
@@ -68,7 +75,10 @@ export function deriveFacets(s, types) {
   // layers with fossil taxa but no links do not date any interaction
   s.linkAges = [...new Set(s.layers.filter((l) => l.n_links > 0).map((l) => l.age_ma))];
   s.oldest = s.linkAges.length ? Math.max(...s.linkAges) : null;
-  s.haystack = [s.id, s.title, s.kind, s.interaction, typeWords(s), s.region, s.time_frame, s.licence].filter(Boolean).join(' ').toLowerCase();
+  const written = s.title;
+  if (written) s.title = shownTitle(written);
+  // both forms of the title, so a search finds "birds x plants" and "birds × plants"
+  s.haystack = [s.id, written, s.title, s.kind, kindWord(s.kind), s.interaction, typeWords(s), s.region, s.time_frame, s.licence].filter(Boolean).join(' ').toLowerCase();
 }
 
 /** "Pollination, frugivory and seed dispersal" */

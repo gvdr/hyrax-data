@@ -9,6 +9,7 @@ colors:
   ink-2: "#44525f"
   ink-3: "#5a6877"
   on-slate: "#e8edf2"
+  on-slate-1: "#b9c4d0"
   on-slate-2: "#9fb0c1"
   rule: "#cfd6de"
   rule-2: "#dfe4ea"
@@ -244,7 +245,7 @@ Operate shell: a 48px slate top bar (brand, navigation, live totals pushed right
 - **Home.** The hero (a slate band: headline, the name spelled out with its acronym letters in white, one framing paragraph with live counts, two buttons, the circular figure without controls, its time key and caption), then on white, 40px apart: "Start from what you need" (three columns of links with counts, `ways`: 1px rules, count right in ink-3), "What you download" (a facts list), and the framing sentence. No tool lives here.
 - **Datasets.** Page head, one row of filters (search, interaction, trees, time), "More options" folded (kind, review, scores, more columns), a segmented switch List / Timeline / Quality plot, then the view. The timeline puts the ruler above the table; the quality plot (at most 900px wide) replaces the table. The address holds the whole state; a link without a query opens the default view.
 - **Dataset page.** Head grid: title, then facts (fluid) beside a 320px download card; under 1100px the card comes straight after the title. Then the figure, time layers and evidence as open blocks, and "Before you rely on it": trees, tip provenance, node placements, quality and review as `fold` rows (1px rules, title, one-line finding). A warning is never only inside a fold: the stand-in banner stays above the figure, and the quality row names the few-references caveat.
-- **Use the data and About.** `prose.js`: 220px sticky contents column, grouped under headings, beside a 68ch text column, centred.
+- **Use the data and About.** `prose.js`: 220px sticky contents column, grouped under headings, beside a 68ch text column, centred. At 900px and below the contents fold into one bordered "On this page" row, so the page opens on its title.
 - **Candidate list.** Page head with a crumb back to Datasets, plus a full-width table.
 - **Tables.** Fixed layout; row height 31px (52px or more in the Datasets table, where a title takes up to two lines over its id; 44px under 700px for touch).
 
@@ -325,7 +326,16 @@ Seven columns by default: dataset (title, with the id under it), interaction, tr
 Sortable columns with sticky `wash` header, 1px grid on every cell, sorted column in `wash-2`. Header buttons are full-cell. Rows are clickable; hot rows take `hot` background and a 2px inset link outline. Each row carries a layer band and the span of its links in words ("Present to 47.5 Ma"). Empty result: a single row with a message and a clear-filters link button.
 
 ### Filters
-Controls are 30px high, 13px, 2px radius, `field` border, white face. Selects use a custom 10px chevron. The search field is 230px (full width on small screens). Active filters appear as `filter-chip`: `hot` background with a link-blue border and a cross icon. A running count sits right in ink-3.
+Controls are 30px high, 13px, 2px radius, `field` border, white face. Selects use a custom 10px chevron. The search field is 230px (full width on small screens). Active filters appear as `filter-chip`: `hot` background with a link-blue border and a cross icon. A running count sits right in ink-3. At 700px and below fields are 44px high with 16px text, because phones zoom the page into a field with smaller text. Placeholders take ink-3.
+
+### Folded parts
+Every `details` has the same mark: a 12px chevron in the text's colour, pointing right when closed and down when open. The browser's own triangle is never shown. The mark turns in 0.16s, and not at all under reduced motion.
+
+### Titles
+A dataset's title is shown with a capital first letter and with × between two sides (`shownTitle` in `facets.js`). The files keep the source's own form, and search finds both. Kinds are shown in words ("food web", "reference tree"), never as their code.
+
+### Nothing to compare
+A set with one time layer, one age and no description has the sentence and the ruler, no table. A set with one evidence type has a sentence, no bar.
 
 ### Buttons
 Two forms, 38px, 14px/600, 2px radius, 1px ink border, icon left at 8px gap. **Primary** slate fill, white text, hover slate-raised. **Secondary** white, hover wash. Download buttons sit in a bordered card with a one-line statement; for metadata-only sets the card states the licence reason instead of offering a file.

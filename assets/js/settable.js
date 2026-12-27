@@ -1,10 +1,10 @@
-import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=8d0a1b4ce8';
-import { ageColour, fmtAgeFull } from './ics.js?v=8d0a1b4ce8';
-import { register, bindHot, setVisible } from './linked.js?v=8d0a1b4ce8';
-import { treeCell, treeChip } from './treemark.js?v=8d0a1b4ce8';
-import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=8d0a1b4ce8';
-import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, typeWords, timeWords } from './facets.js?v=8d0a1b4ce8';
-import { downloadOf } from './assets.js?v=8d0a1b4ce8';
+import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=fce204f3d3';
+import { ageColour, fmtAgeFull } from './ics.js?v=fce204f3d3';
+import { register, bindHot, setVisible } from './linked.js?v=fce204f3d3';
+import { treeCell, treeChip } from './treemark.js?v=fce204f3d3';
+import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=fce204f3d3';
+import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, kindWord, typeWords, timeWords } from './facets.js?v=fce204f3d3';
+import { downloadOf } from './assets.js?v=fce204f3d3';
 
 const DEFAULTS = { kind: '', type: '', trees: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null, sort: 'trees', dir: -1, more: false, view: 'list' };
 export const FILTER = { ...DEFAULTS };
@@ -63,7 +63,7 @@ const COLS = {
   taxa: { label: 'Taxa', num: true, get: (s) => s.counts.taxa, cell: (s) => h('td', { class: 'n' }, fmtInt(s.counts.taxa)) },
   links: { label: 'Links', num: true, get: (s) => s.counts.links, cell: (s) => h('td', { class: 'n' }, fmtInt(s.counts.links)) },
   oldest: { label: 'Time', get: (s) => s.oldest, cell: (s) => h('td', { class: 'lay', title: s.oldest == null ? '' : 'Oldest links: ' + fmtAgeFull(s.oldest) }, s.layers.length ? band(s) : null, timeWords(s) || '–') },
-  kind: { label: 'Kind', more: true, get: (s) => s.kind, cell: (s) => h('td', { class: 'wrap' }, s.kind.replace('_', ' ')) },
+  kind: { label: 'Kind', more: true, get: (s) => s.kind, cell: (s) => h('td', { class: 'wrap' }, kindWord(s.kind)) },
   region: { label: 'Region', more: true, get: (s) => s.region || '', cell: (s) => h('td', { class: 'txt', title: s.region || '' }, s.region || '–') },
   phylo: { label: 'Phylogeny score', more: true, num: true, get: (s) => s.quality?.phylo_score ?? null, cell: (s) => h('td', { class: 'n' }, fmtScore(s.quality?.phylo_score)) },
   samp: { label: 'Sampling score', more: true, num: true, get: (s) => s.quality?.sampling_score ?? null, cell: (s) => h('td', { class: 'n' }, fmtScore(s.quality?.sampling_score)) },

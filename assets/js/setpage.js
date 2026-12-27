@@ -1,14 +1,14 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=8d0a1b4ce8';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=8d0a1b4ce8';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=8d0a1b4ce8';
-import { buildModel, buildFigure } from './figure.js?v=8d0a1b4ce8';
-import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=8d0a1b4ce8';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=8d0a1b4ce8';
-import { typeWords, timeWords, segmented } from './facets.js?v=8d0a1b4ce8';
-import { filterToQuery } from './settable.js?v=8d0a1b4ce8';
-import { loaderCode, codeBlock } from './code.js?v=8d0a1b4ce8';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=8d0a1b4ce8';
-import { resetLinked } from './linked.js?v=8d0a1b4ce8';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=fce204f3d3';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=fce204f3d3';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=fce204f3d3';
+import { buildModel, buildFigure } from './figure.js?v=fce204f3d3';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=fce204f3d3';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=fce204f3d3';
+import { typeWords, timeWords, segmented } from './facets.js?v=fce204f3d3';
+import { filterToQuery } from './settable.js?v=fce204f3d3';
+import { loaderCode, codeBlock } from './code.js?v=fce204f3d3';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=fce204f3d3';
+import { resetLinked } from './linked.js?v=fce204f3d3';
 
 const setCache = new Map();
 
@@ -390,6 +390,9 @@ function layerRuler(layers) {
 
 function layersTable(s, descriptions) {
   const layers = [...s.layers].sort((a, b) => b.age_ma - a.age_ma);
+  if (descriptions && !layers.some((l) => descriptions.get(l.layer))) descriptions = null;
+  // one layer with one age and no description: the sentence and the ruler above have said all of it
+  if (layers.length === 1 && !descriptions && (layers[0].age_min_ma ?? layers[0].age_ma) === (layers[0].age_max_ma ?? layers[0].age_ma)) return '';
   const cols = layerColours(s.layers);
   const colOf = new Map(s.layers.map((l, i) => [l.layer, cols[i]]));
   const maxN = Math.max(1, ...layers.map((l) => l.n_links));
@@ -429,6 +432,8 @@ function evidenceBlock(s) {
   const keys = Object.keys(ev).sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const total = keys.reduce((n, k) => n + ev[k], 0);
   if (!keys.length) return h('p', { class: 'muted' }, 'This dataset contains no interaction links.');
+  const label = (k) => EVIDENCE_LABEL[k] || k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  if (keys.length === 1) return h('p', { class: 'prose' }, `All ${fmtInt(total)} links have the same evidence type: `, h('b', null, label(keys[0])), '.');
   const max = Math.max(...keys.map((k) => ev[k]));
   return h(
     'div',
@@ -441,7 +446,7 @@ function evidenceBlock(s) {
         h(
           'li',
           null,
-          h('span', { class: 'el' }, EVIDENCE_LABEL[k] || k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())),
+          h('span', { class: 'el' }, label(k)),
           h('span', { class: 'eb' }, h('i', { style: { width: Math.max(2, (ev[k] / max) * 100) + '%' } })),
           h('span', { class: 'en' }, fmtInt(ev[k])),
           h('span', { class: 'ep' }, pct(ev[k], total)),

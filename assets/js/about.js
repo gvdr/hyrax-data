@@ -1,6 +1,6 @@
-import { h, fmtInt } from './util.js?v=8d0a1b4ce8';
-import { renderProse, DOI } from './prose.js?v=8d0a1b4ce8';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=8d0a1b4ce8';
+import { h, fmtInt } from './util.js?v=fce204f3d3';
+import { renderProse, DOI } from './prose.js?v=fce204f3d3';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=fce204f3d3';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const REPO_URL = 'https://github.com/gvdr/hyrax-data';
@@ -132,7 +132,7 @@ export function renderAbout(root, app, query) {
   );
 
   const pick = (...ids) => ids.map((id) => sections.get(id));
-  renderProse(
+  return renderProse(
     root,
     [
       ['The collection', pick('question', 'time', 'elefant', 'who')],

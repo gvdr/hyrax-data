@@ -2,11 +2,11 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=8d0a1b4ce8';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=8d0a1b4ce8';
-import { buildHero } from './hero.js?v=8d0a1b4ce8';
-import { fmtAge, ageWords } from './ics.js?v=8d0a1b4ce8';
-import { assetFor, hostedNote } from './assets.js?v=8d0a1b4ce8';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=fce204f3d3';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=fce204f3d3';
+import { buildHero } from './hero.js?v=fce204f3d3';
+import { fmtAge, ageWords } from './ics.js?v=fce204f3d3';
+import { assetFor, hostedNote } from './assets.js?v=fce204f3d3';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -25,10 +25,10 @@ const DOWNLOADS = [
   ['review.csv', 'names that were not merged, listed for review'],
   ['interaction_vocabulary.csv', 'the nine types, the role of each partner (a, b) and the usual effect on it'],
   ['LICENCE.txt', 'licence of the tables'],
-  ['taxa.parquet', 'the tables as read by this page'],
-  ['links.parquet', ''],
-  ['sources.parquet', ''],
-  ['stage_taxa.parquet', ''],
+  ['taxa.parquet', 'taxa.csv in Parquet, as read by this page'],
+  ['links.parquet', 'links.csv.gz in Parquet, as read by this page'],
+  ['sources.parquet', 'sources.csv in Parquet, as read by this page'],
+  ['stage_taxa.parquet', 'stage_taxa.csv.gz in Parquet, as read by this page'],
   ['interactions.parquet', 'the de-duplicated interactions (one row per pair of taxa, type and time layer, with the sources behind it)'],
 ];
 
@@ -147,8 +147,9 @@ export function renderMetaweb(root, app, query) {
     h(
       'div',
       { class: 'banner mw-banner' },
-      h('div', null, h('p', null, h('b', null, 'Combined index of all recorded links across HYRAX. '), 'Treat this as a searchable compilation rather than an ecological network: sampling effort varies widely across studies, interaction types and time periods are pooled, and an absent pair simply means no record is included. Some pollination networks are counted twice in the totals: the mut_poll_wol_m_pl sets are also pooled by family in mut_poll_global_compilations_wol_families. Leave one of the two out before you count evidence.'), h('p', { class: 'sub mw-facts' }, 'Loading counts…')),
+      h('div', null, h('p', null, h('b', null, 'Combined index of all recorded links across HYRAX. '), 'Treat this as a searchable compilation rather than an ecological network: sampling effort varies widely across studies, interaction types and time periods are pooled, and an absent pair simply means no record is included. Some pollination networks are counted twice in the totals: the mut_poll_wol_m_pl sets are also pooled by family in mut_poll_global_compilations_wol_families. Leave one of the two out before you count evidence.')),
     ),
+    h('div', { class: 'mw-facts' }, 'Loading counts…'),
     status,
     body,
     figSlot,
@@ -260,14 +261,22 @@ export function renderMetaweb(root, app, query) {
     const ixc = hasIx ? await q1("SELECT count(*) AS n, count(*) FILTER (WHERE n_sources_not_inferred >= 2) AS multi FROM interactions") : null;
     const bb = [counts.backbone_version, counts.backbone_dataset_key].filter(Boolean);
     factsEl.replaceChildren(
-      `${fmtInt(tc.n)} taxa, ${fmtInt(lc.n)} links from ${fmtInt(sc.n)} sets`,
-      lc.inf > 0 ? `, plus ${fmtInt(lc.inf)} model-predicted GloBI links (evidence inferred_model, flagged inferred; part of no set). ` : '. ',
-      `${fmtInt(tc.merged)} taxa are merged across sets via exact or synonym matches to accepted GBIF IDs, while ${fmtInt(tc.local)} remain local to their original set. Fuzzy and higher-rank names are never merged and are listed in `,
-      h('a', { href: DATA + 'review.csv' }, 'review.csv'),
-      '. ',
-      bb.length ? `GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (dataset key ${counts.backbone_dataset_key})` : ''}. ` : null,
-      'Predation includes generic trophic links that the sources do not split (type_basis = generic_trophic). ',
-      ixc ? `${fmtInt(ixc.n)} unique interactions (links of the same pair of taxa, type and time layer merged across sets), ${fmtInt(ixc.multi)} supported by records from 2+ distinct sources (distinct citations, model predictions left out; shared upstream data are not detected).` : null,
+      h(
+        'p',
+        null,
+        `${fmtInt(tc.n)} taxa and ${fmtInt(lc.n)} links from ${fmtInt(sc.n)} sets`,
+        lc.inf > 0 ? `, plus ${fmtInt(lc.inf)} model-predicted GloBI links (evidence inferred_model, flagged inferred; part of no set)` : null,
+        ixc ? `. Merged across sets, ${fmtInt(ixc.n)} unique interactions` : null,
+        '.',
+      ),
+      h(
+        'details',
+        { class: 'summary' },
+        h('summary', null, 'How taxa and links are counted'),
+        h('p', null, `${fmtInt(tc.merged)} taxa are merged across sets via exact or synonym matches to accepted GBIF IDs, while ${fmtInt(tc.local)} remain local to their original set. Fuzzy and higher-rank names are never merged and are listed in `, h('a', { href: DATA + 'review.csv' }, 'review.csv'), '.', bb.length ? ` GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (dataset key ${counts.backbone_dataset_key})` : ''}.` : null),
+        ixc ? h('p', null, `Unique interactions are links of the same pair of taxa, type and time layer merged across sets. ${fmtInt(ixc.multi)} of them are supported by records from 2+ distinct sources (distinct citations, model predictions left out; shared upstream data are not detected).`) : null,
+        h('p', null, 'Predation includes generic trophic links that the sources do not split (type_basis = generic_trophic).'),
+      ),
     );
 
     // ---- licence note: every link is included (HYRAX is non-commercial research); non-commercial source terms pass through to reusers ----
