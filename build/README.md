@@ -36,7 +36,7 @@ Rscript site/build/check.R --only a,b            # per-set checks for these sets
 5. the identity check: `hyrax export` again must report `(0 exported, N unchanged)` and leave the sha256 of `site/data` unchanged;
 6. the figure's `meta.json` and `hero-geom.bin` are copied from `engine/out/export-work/site/hero/` into place, then `node site/build/hero-raster.mjs`, only when the sha256 of `metaweb/out/counts.json` differs from the one in `site/build/.hero-state` (or `assets/hero/meta.json` is missing, or `--hero` is given);
 7. `hyrax check --data site/data --site site --out site/build`, then `Rscript coverage/check.R` (recount of `data/views/`);
-8. `site/build/stamp.sh`, then `node site/build/stamp.mjs --check`.
+8. `site/build/stamp.sh` (the files for language models, then the stamp), then `node site/build/stamp.mjs --check`.
 
 The first release built this way is `data-20261222g`. The R pipeline it replaced (`release-r-legacy.sh` with `export.R`, `check.R`, `quality.R`, `reviews.R`, `methods/graft-rollout.R`) is kept for reference and no longer run; the Rust ports reproduce its outputs (data files byte for byte, JSON after parsing) except where `engine/out/m6/*/DIFFS.md` records an accepted fix.
 
@@ -192,6 +192,16 @@ The overview does not draw the 38,000 curves in the browser. Three steps make wh
 3. The page (`assets/js/hero.js`) lays the frame of the state (and of the hovered clade) on a canvas, scaled to the tree's size on screen, and draws the rest with vectors: the tree and the time rings, the axis, the ticks, the clade arcs and labels. A 2x frame is used when `devicePixelRatio > 1`.
 
 Rebuild after the metaweb or the metatree changes: `Rscript site/build/hero.R`, then `node site/build/hero-raster.mjs` (about 15 minutes on one core without a GPU; the 2x set dominates). Commit `data/hero.json`, `assets/hero/` and `assets/img/hero.webp` together. `check.R` warns (`hero_rasters`) when `assets/hero/meta.json` does not match `data/hero.json` or a raster is missing. Load times, the budget they were held to and the harness that measures them (`build/perf/`) are in `perf-baseline.md`.
+
+## Files for language models
+
+`node site/build/llm.mjs` (run by `stamp.sh`; `--check` fails if a file is out of date) writes, from `data/` and `assets/js/snippets.js`:
+
+- `llm/datasets.json`: the general caveats, and every dataset with its counts, download address, own caveats and citations;
+- `llms.txt` and `CITATION.cff`;
+- `skill/hyrax/references/{r,python,julia}.md`, and `llm/hyrax-skill.zip`, the folder `skill/hyrax/` as one download.
+
+`skill/hyrax/SKILL.md`, `references/sql.md` and `scripts/hyrax.py` are written by hand. `skill/evals/` holds the test questions and their runner. After a release, check the counts quoted in `questions.json`.
 
 ## Release stamp: run before every push
 

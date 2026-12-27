@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: Cite HYRAX with the release you used, and always cite the original sources of the datasets as well (CITATION.txt in every download).
+type: dataset
+title: "HYRAX: species-interaction datasets with dated phylogenies"
+authors:
+  - family-names: Dalla Riva
+    given-names: Giulio Valentino
+    website: https://gvdallariva.net
+version: data-20261225b
+date-released: "2026-12-25"
+url: https://gvdr.github.io/hyrax-data/
+repository-code: https://github.com/gvdr/hyrax-data

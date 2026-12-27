@@ -1,24 +1,17 @@
-// R code shown on the site: the loader every download answers to, and a block with a copy button.
+// Code on the site: a block with a copy button, and the same step in R, Python and Julia behind one switch (the code is in snippets.js).
 
-import { h } from './util.js?v=7d115bbe43';
+import { h } from './util.js?v=bc310800d0';
+import { segmented } from './facets.js?v=bc310800d0';
+import { LANGS, NEEDS } from './snippets.js?v=bc310800d0';
 
-const SITE = 'https://gvdr.github.io/hyrax-data/';
-
-/** Address of a download for use outside the browser: a release asset has its own, a site path is under the public address. */
-const publicUrl = (href) => (/^https:/.test(href) ? href : SITE + href);
-
-/** R that downloads one dataset and reads its links, taxa and trees. Every zip has these three tables. */
-export const loaderCode = (id, href) => `library(ape)
-
-id <- "${id}"
-zip <- paste0(id, ".zip")
-download.file("${publicUrl(href)}", zip, mode = "wb")
-unzip(zip)
-
-links <- read.csv(file.path(id, "links.csv"))
-taxa <- read.csv(file.path(id, "taxa.csv"))
-trees <- read.csv(file.path(id, "trees.csv"))
-phy <- lapply(setNames(file.path(id, trees$file), trees$tree_id), read.tree)`;
+const KEY = 'hyrax-code-language';
+const known = (k) => LANGS.some(([l]) => l === k);
+let lang = 'r';
+try {
+  if (known(localStorage.getItem(KEY))) lang = localStorage.getItem(KEY);
+} catch {
+  /* storage is off: the choice lasts for this visit */
+}
 
 export function codeBlock(code, label) {
   const copy = h('button', { type: 'button', class: 'linkbtn' }, 'Copy');
@@ -32,4 +25,27 @@ export function codeBlock(code, label) {
     setTimeout(() => (copy.textContent = 'Copy'), 2000);
   });
   return h('div', { class: 'code' }, h('p', { class: 'code-h' }, h('span', null, label), copy), h('pre', { tabindex: '0', 'aria-label': label }, code));
+}
+
+/** One step in every language. `codeOf(lang)` gives the code; `install` adds what to install. A choice holds for every block on the page and for later visits. */
+export function codeTabs(codeOf, label, install = false) {
+  const slot = h('div');
+  const show = () => slot.replaceChildren(codeBlock(codeOf(lang), `${LANGS.find(([l]) => l === lang)[1]}: ${label}`), install ? h('p', { class: 'code-needs' }, 'Install once: ', h('code', null, NEEDS[lang])) : '');
+  const seg = segmented('Language of the code', LANGS, lang, (l) => {
+    lang = l;
+    try {
+      localStorage.setItem(KEY, l);
+    } catch {
+      /* as above */
+    }
+    // the other blocks on the page follow
+    for (const el of document.querySelectorAll('.code-tabs')) el.dispatchEvent(new Event('language'));
+  });
+  const el = h('div', { class: 'code-tabs' }, seg, slot);
+  el.addEventListener('language', () => {
+    LANGS.forEach(([l], i) => seg.children[i].setAttribute('aria-pressed', String(l === lang)));
+    show();
+  });
+  show();
+  return el;
 }

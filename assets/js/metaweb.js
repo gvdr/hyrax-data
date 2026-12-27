@@ -2,11 +2,11 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=7d115bbe43';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=7d115bbe43';
-import { buildHero } from './hero.js?v=7d115bbe43';
-import { fmtAge, ageWords } from './ics.js?v=7d115bbe43';
-import { assetFor, hostedNote } from './assets.js?v=7d115bbe43';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=bc310800d0';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=bc310800d0';
+import { buildHero } from './hero.js?v=bc310800d0';
+import { fmtAge, ageWords } from './ics.js?v=bc310800d0';
+import { assetFor, hostedNote } from './assets.js?v=bc310800d0';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -273,7 +273,7 @@ export function renderMetaweb(root, app, query) {
         'details',
         { class: 'summary' },
         h('summary', null, 'How taxa and links are counted'),
-        h('p', null, `${fmtInt(tc.merged)} taxa merge across datasets via exact or synonym GBIF matches; ${fmtInt(tc.local)} stay local. Fuzzy and above-species names are never merged (see `, h('a', { href: DATA + 'review.csv' }, 'review.csv'), ').', bb.length ? ` GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (${counts.backbone_dataset_key})` : ''}.` : null),
+        h('p', null, `${fmtInt(tc.merged)} taxa merge across datasets via exact or synonym GBIF matches; ${fmtInt(tc.local)} stay local. Fuzzy and above-species names are never merged (see `, h('a', { href: assetFor(app, DATA + 'review.csv')?.url || DATA + 'review.csv' }, 'review.csv'), ').', bb.length ? ` GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (${counts.backbone_dataset_key})` : ''}.` : null),
         ixc ? h('p', null, `Unique interactions merge records sharing a taxon pair, interaction type and time layer; ${fmtInt(ixc.multi)} have records from 2+ distinct citations (model predictions excluded; upstream reuse not tracked).`) : null,
         h('p', null, 'Generic trophic records are filed under predation (type_basis = generic_trophic).'),
       ),

@@ -1,14 +1,15 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=7d115bbe43';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=7d115bbe43';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=7d115bbe43';
-import { buildModel, buildFigure } from './figure.js?v=7d115bbe43';
-import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=7d115bbe43';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=7d115bbe43';
-import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=7d115bbe43';
-import { filterToQuery } from './settable.js?v=7d115bbe43';
-import { loaderCode, codeBlock } from './code.js?v=7d115bbe43';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=7d115bbe43';
-import { resetLinked } from './linked.js?v=7d115bbe43';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=bc310800d0';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=bc310800d0';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=bc310800d0';
+import { buildModel, buildFigure } from './figure.js?v=bc310800d0';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=bc310800d0';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=bc310800d0';
+import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=bc310800d0';
+import { filterToQuery } from './settable.js?v=bc310800d0';
+import { codeTabs } from './code.js?v=bc310800d0';
+import { loaderCode, hyraxCitation } from './snippets.js?v=bc310800d0';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=bc310800d0';
+import { resetLinked } from './linked.js?v=bc310800d0';
 
 const setCache = new Map();
 
@@ -676,10 +677,12 @@ export function renderSet(root, app, id) {
   const errorsLink = () => h('a', { href: openErrorsUrl(s.id), target: '_blank', rel: 'noopener' }, `${rv.open_data_errors} open data ${rv.open_data_errors === 1 ? 'error' : 'errors'}`);
 
   const citeText = s.citation || '';
+  const release = app.assets?.release;
+  const citeBoth = [citeText, hyraxCitation(release)].filter(Boolean).join('\n\n');
   const copyBtn = h('button', { type: 'button', class: 'linkbtn' }, 'Copy citation');
   copyBtn.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(citeText);
+      await navigator.clipboard.writeText(citeBoth);
       copyBtn.textContent = 'Copied';
     } catch {
       copyBtn.textContent = 'Copy failed: select the text instead';
@@ -722,10 +725,10 @@ export function renderSet(root, app, id) {
         fact('Region', s.region),
         fact('Licence', s.licence),
         fact('Redistribution', BASIS_TEXT[s.basis] || s.redistribution),
-        fact('Citation', h('span', { class: 'cite' }, linkify(citeText), ' ', copyBtn)),
+        fact('Citation', h('span', { class: 'cite' }, linkify(citeText), ' ', h('span', { class: 'cite-us' }, 'Cite HYRAX too: ', linkify(hyraxCitation(release))), ' ', copyBtn)),
       ),
       h('details', { class: 'summary' }, h('summary', null, 'More facts'), h('dl', { class: 'facts' }, moreFacts)),
-      s.open ? h('details', { class: 'summary' }, h('summary', null, 'Load it in R'), codeBlock(loaderCode(s.id, dl.href), `R: download and read ${s.id}`)) : null,
+      s.open ? h('details', { class: 'summary' }, h('summary', null, 'Load it in R, Python or Julia'), codeTabs((l) => loaderCode(l, s.id, dl.href, release), `download, read and cite ${s.id}`, true)) : null,
     ),
   );
 
@@ -934,7 +937,7 @@ export function renderSet(root, app, id) {
         viewNote.replaceChildren(
           h('p', { class: 'prose' }, view.text(s, v)),
           h('p', null, h('a', { class: 'btn', href: v.download, download: '' }, icon('down'), `Download this version (${fmtBytes(v.download_bytes)})`)),
-          h('details', { class: 'summary' }, h('summary', null, 'Load it in R'), codeBlock(loaderCode(s.id + view.folder, v.download), `R: download and read ${s.id}${view.folder}`)),
+          h('details', { class: 'summary' }, h('summary', null, 'Load it in R, Python or Julia'), codeTabs((l) => loaderCode(l, s.id + view.folder, v.download, release), `download, read and cite ${s.id}${view.folder}`, true)),
         );
         try {
           const file = setCache.get(v.set) || (await fetchJSON(v.set, null, v.set_bytes));

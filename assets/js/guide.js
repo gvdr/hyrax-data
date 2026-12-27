@@ -1,32 +1,14 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
-// The code is R and was run on the published zip of birds_plants; the numbers quoted beside it are what it prints.
+// The code (snippets.js) was run in all three languages on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=7d115bbe43';
-import { setsHref } from './facets.js?v=7d115bbe43';
-import { loaderCode, codeBlock } from './code.js?v=7d115bbe43';
-import { downloadOf } from './assets.js?v=7d115bbe43';
-import { renderProse, DOI } from './prose.js?v=7d115bbe43';
+import { h, fmtInt } from './util.js?v=bc310800d0';
+import { setsHref } from './facets.js?v=bc310800d0';
+import { codeTabs } from './code.js?v=bc310800d0';
+import { loaderCode, ALIGN, PAST, hyraxCitation } from './snippets.js?v=bc310800d0';
+import { downloadOf } from './assets.js?v=bc310800d0';
+import { renderProse, DOI } from './prose.js?v=bc310800d0';
 
 const EXAMPLE = 'birds_plants';
-
-const ALIGN = `now <- links[links$layer == "present", ]
-
-# the tip that stands for each taxon, one lookup per side
-side_a <- taxa[taxa$side == "a", ]
-side_b <- taxa[taxa$side == "b", ]
-now$tip_a <- side_a$tip[match(now$a, side_a$taxon)]
-now$tip_b <- side_b$tip[match(now$b, side_b$taxon)]
-
-# presence or absence of a link; taxa without a tip drop out here
-net <- unclass(table(now$tip_a, now$tip_b) > 0) * 1
-
-tree_a <- keep.tip(phy$birds_mt, rownames(net))
-tree_b <- keep.tip(phy$plants_birds_mt, colnames(net))
-net <- net[tree_a$tip.label, tree_b$tip.label]
-dim(net) # 2161 birds, 296 plant families`;
-
-const PAST = `past <- links[links$layer == "eocene_messel", c("a", "b", "evidence", "certainty")]
-nrow(past) # 41 links from Messel, 47.5 Ma`;
 
 export function renderGuide(root, app, query) {
   const ex = app.byId.get(EXAMPLE);
@@ -40,7 +22,7 @@ export function renderGuide(root, app, query) {
           [
             'start',
             'Use the data',
-            h('p', null, 'Every dataset pairs recorded interactions with a taxon-to-tip table in one shared layout, so the same code works across the collection. Examples below use R, though the CSV and Newick files work in any language.'),
+            h('p', null, 'Every dataset pairs recorded interactions with a taxon-to-tip table in one shared layout, so the same code works across the collection. Examples are in R, Python and Julia; the CSV and Newick files work in any language.'),
           ],
           [
             'choose',
@@ -67,20 +49,20 @@ export function renderGuide(root, app, query) {
               li('trees.csv', 'Tree files under trees/, with source and root age (branch lengths in Myr).'),
             ),
             h('p', null, 'layers.csv (when present) gives layer age ranges; README.md documents build notes and caveats. Example: ', h('a', { href: '#/set/' + EXAMPLE }, 'birds and plant families'), ' (every dataset page provides its own snippet).'),
-            codeBlock(loaderCode(EXAMPLE, downloadOf(app, ex).href), 'R: download and read one dataset'),
+            codeTabs((l) => loaderCode(l, EXAMPLE, downloadOf(app, ex).href, app.assets?.release), 'download, read and cite one dataset', true),
           ],
           [
             'align',
             '3. Line up the network with its trees',
             h('p', null, 'Filter to one time layer, map taxa to tips, and align the matrix to tree tip order:'),
-            codeBlock(ALIGN, 'R: a network and two trees in the same order'),
+            codeTabs((l) => ALIGN[l], 'a network and two trees in the same order'),
             h('p', null, 'net, tree_a and tree_b are ready for phylogenetic signal, cophylogeny, ancestral reconstruction or link prediction. For food webs (side = "web"), use the same lookup and tree for both axes.'),
           ],
           [
             'past',
             '4. Compare with the recorded past',
             h('p', null, 'In multi-time datasets, fit on present links and evaluate against held-out past layers:'),
-            codeBlock(PAST, 'R: the past links held back from the fit'),
+            codeTabs((l) => PAST[l], 'the past links held back from the fit'),
             h('p', null, 'Fossil taxa sit on the same tree. Past layers are sparse and biased by preservation: missing past records do not imply absence, and recorded pairs remain bounded by their evidence.'),
           ],
         ],
@@ -132,7 +114,14 @@ export function renderGuide(root, app, query) {
           [
             'credit',
             'Cite and report',
-            h('p', null, 'Cite the original sources and HYRAX (see CITATION.txt, LICENCE.txt or Copy citation on the dataset page). Terms vary across datasets; see ', h('a', { href: '#/about?licences' }, 'Data and licences'), '. Report errors via Report an error on any dataset page.'),
+            h('p', null, 'Cite both the original sources and HYRAX. The code above prints both, and Copy citation on a dataset page copies both. The sources are in CITATION.txt in every zip. For HYRAX: ', hyraxCitation(app.assets?.release)),
+            h('p', null, 'Terms vary across datasets; see ', h('a', { href: '#/about?licences' }, 'Data and licences'), '. Report errors via Report an error on any dataset page.'),
+          ],
+          [
+            'llm',
+            'Use it with an AI assistant',
+            h('p', null, 'The ', h('a', { href: 'llm/hyrax-skill.zip', download: '' }, 'HYRAX skill'), ' teaches a coding assistant to find, load and cite these datasets, and to state their caveats. Unzip it into the skills folder of your assistant (for Claude Code, ', h('code', null, '~/.claude/skills/'), ').'),
+            h('p', null, 'Other assistants can start from ', h('a', { href: 'llms.txt' }, 'llms.txt'), '. ', h('a', { href: 'llm/datasets.json' }, 'datasets.json'), ' lists every dataset with its caveats and citation. Check what an assistant tells you against the dataset page and the original source.'),
           ],
         ],
       ],

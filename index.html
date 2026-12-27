@@ -7,21 +7,22 @@
 <meta name="description" content="HYRAX: species interaction networks paired with dated phylogenies in one format, including historical and fossil layers.">
 <meta name="theme-color" content="#1d2733">
 <!-- The release id (build/stamp.mjs writes it here and as ?v= on every file this page loads), so the browser never mixes files of two releases. -->
-<script>window.HYRAX_V = '7d115bbe43';</script>
-<link rel="icon" href="assets/favicon.svg?v=7d115bbe43" type="image/svg+xml">
+<script>window.HYRAX_V = 'bc310800d0';</script>
+<link rel="alternate" type="text/plain" href="llms.txt" title="For language models">
+<link rel="icon" href="assets/favicon.svg?v=bc310800d0" type="image/svg+xml">
 <!-- no preload for the font: with font-display: swap the text shows at once, and a preloaded 29 kB file ahead of the stylesheet's own bandwidth delayed the first paint -->
-<link rel="stylesheet" href="assets/css/site.css?v=7d115bbe43">
-<link rel="stylesheet" href="assets/css/hero.css?v=7d115bbe43">
+<link rel="stylesheet" href="assets/css/site.css?v=bc310800d0">
+<link rel="stylesheet" href="assets/css/hero.css?v=bc310800d0">
 <!-- The site is one page with hash routes, and the module graph is a chain of imports: each file is only found when its importer has arrived.
      Name the whole graph, and the data each route opens with, here, so they are fetched side by side and not one import behind the other. -->
-<link rel="modulepreload" href="assets/js/main.js?v=7d115bbe43">
-<link rel="modulepreload" href="assets/js/util.js?v=7d115bbe43">
-<link rel="modulepreload" href="assets/js/assets.js?v=7d115bbe43">
-<link rel="modulepreload" href="assets/js/facets.js?v=7d115bbe43">
-<link rel="modulepreload" href="assets/js/treemark.js?v=7d115bbe43">
-<link rel="preload" href="data/index.json?v=7d115bbe43" as="fetch" crossorigin fetchpriority="high">
-<link rel="preload" href="data/assets.json?v=7d115bbe43" as="fetch" crossorigin>
-<link rel="preload" href="data/metaweb/interaction_map_used.csv?v=7d115bbe43" as="fetch" crossorigin>
+<link rel="modulepreload" href="assets/js/main.js?v=bc310800d0">
+<link rel="modulepreload" href="assets/js/util.js?v=bc310800d0">
+<link rel="modulepreload" href="assets/js/assets.js?v=bc310800d0">
+<link rel="modulepreload" href="assets/js/facets.js?v=bc310800d0">
+<link rel="modulepreload" href="assets/js/treemark.js?v=bc310800d0">
+<link rel="preload" href="data/index.json?v=bc310800d0" as="fetch" crossorigin fetchpriority="high">
+<link rel="preload" href="data/assets.json?v=bc310800d0" as="fetch" crossorigin>
+<link rel="preload" href="data/metaweb/interaction_map_used.csv?v=bc310800d0" as="fetch" crossorigin>
 <!-- Run after the stylesheets: the script waits for them, which is the point. Started at once, the route's modules and data (a hundred kB and more) share the
      line with the 10 kB of CSS and the first paint comes at 1.0 s instead of 0.7 s on a 1.6 Mbit/s link; the header and the hero are not earlier for it. -->
 <script>
@@ -47,10 +48,10 @@
     else add('preload', 'assets/hero/1x/all.webp', { as: 'image', imagesrcset: q('assets/hero/1x/all.webp') + ' 1x, ' + q('assets/hero/2x/all.webp') + ' 2x', fetchpriority: 'high' });
   } else if (route === 'sets') mods(['sets', 'linked', 'settable', 'ics', 'review']);
   else if (route === 'set') {
-    mods(['setpage', 'figure', 'place', 'newick', 'review', 'ics', 'linked', 'settable', 'code']);
+    mods(['setpage', 'figure', 'place', 'newick', 'review', 'ics', 'linked', 'settable', 'code', 'snippets']);
     if (/^[\w.-]+$/.test(seg[1] || '')) add('preload', 'data/sets/' + seg[1] + '.json', { as: 'fetch', crossorigin: '', fetchpriority: 'low' }); // 1 to 2 MB: not ahead of the page's own files
   } else if (route === 'metaweb') { mods(['metaweb', 'ics']); add('modulepreload', 'assets/duckdb/duckdb-browser.mjs'); }
-  else if (route === 'guide') mods(['guide', 'prose', 'code']);
+  else if (route === 'guide') mods(['guide', 'prose', 'code', 'snippets']);
   else if (/^(catalogue|metatree|about)$/.test(route)) mods([route].concat({ catalogue: ['waiting'], about: ['prose'] }[route] || []));
 })();
 </script>
@@ -70,11 +71,11 @@
 </header>
 <main id="view" tabindex="-1">
   <p class="boot">Loading the collection</p>
-  <noscript><p class="boot">HYRAX needs JavaScript to read its data files. The data are plain JSON under <a href="data/index.json?v=7d115bbe43">data/</a>.</p></noscript>
+  <noscript><p class="boot">HYRAX needs JavaScript to read its data files. The data are plain JSON under <a href="data/index.json?v=bc310800d0">data/</a>.</p></noscript>
 </main>
 <footer class="foot">
   <p>HYRAX · curated by <a href="https://gvdallariva.net" rel="noopener">Giulio Valentino Dalla Riva</a> · site code <a href="https://github.com/gvdr/hyrax-data/blob/main/LICENSE" rel="noopener">MIT licence</a> · data: see each dataset's licence · <a href="#/catalogue">candidate datasets</a> · <a href="#/about?review">review a dataset</a></p>
 </footer>
-<script type="module" src="assets/js/main.js?v=7d115bbe43"></script>
+<script type="module" src="assets/js/main.js?v=bc310800d0"></script>
 </body>
 </html>

@@ -5,7 +5,11 @@ species-interaction datasets. Each set pairs links with dated trees for both int
 fossil, Pleistocene, Holocene and historical layers.
 
 Browse it at **https://gvdr.github.io/hyrax-data/**. [Use the data](https://gvdr.github.io/hyrax-data/#/guide) goes from
-choosing a dataset to a network and two trees in matching order, in R.
+choosing a dataset to a network and two trees in matching order, in R, Python or Julia.
+
+**With an AI assistant:** [`skill/hyrax/`](skill/hyrax/SKILL.md) is a skill that teaches a coding assistant to find, load and cite the
+datasets and to state their caveats ([zip](https://gvdr.github.io/hyrax-data/llm/hyrax-skill.zip)). Other assistants can start from
+[`llms.txt`](llms.txt). [How it was tested](skill/evals/README.md).
 
 Curated by [Giulio Valentino Dalla Riva](https://gvdallariva.net). Site and build code: MIT licence.
 
@@ -22,6 +26,7 @@ interaction.
 | `data/index.json` | Every set: metadata, counts, time layers, quality scores, stand-in tree flags |
 | `data/sets/<id>.json` | Taxa, links and reference trees (every set) |
 | `data/download/<id>.zip` | The full set for download: CSVs, trees, README, licence and citation (same sets) |
+| `llm/datasets.json` | Every dataset with its caveats and what to cite, for programs and language models |
 | `data/catalogue.json` | Candidate datasets not yet built (metadata only) |
 | `build/` | The scripts that generate `data/` from the HYRAX store (`export.R`, `quality.R`) |
 
