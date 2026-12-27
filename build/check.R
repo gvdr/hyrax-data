@@ -1053,8 +1053,7 @@ if (!file.exists(HJ)) { add("(hero)", "hero_json", if (file.exists("site/build/h
     missing <- character()
     for (res in c("1x", "2x")) for (si in seq_along(m$partners)) for (spot in c("", "-spot")) {
       key <- paste0(if (si == 1L) "all" else paste0("t", si - 2L), spot)
-      has <- which(vapply(m$partners[[si]], function(p) p$total > 0, NA)) - 1L
-      need <- file.path("site/assets/hero", res, paste0(c(key, paste0(key, "-c", has)), ".webp"))
+      need <- file.path("site/assets/hero", res, paste0(key, ".webp"))
       missing <- c(missing, need[!file.exists(need)])
     }
     if (!file.exists("site/assets/img/hero.webp")) missing <- c(missing, "site/assets/img/hero.webp")

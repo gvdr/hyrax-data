@@ -1,6 +1,6 @@
-import { h, fmtInt } from './util.js?v=bc310800d0';
-import { renderProse, DOI } from './prose.js?v=bc310800d0';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=bc310800d0';
+import { h, hyraxFigure, fmtInt } from './util.js?v=ee78aa87d9';
+import { renderProse, DOI } from './prose.js?v=ee78aa87d9';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=ee78aa87d9';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const REPO_URL = 'https://github.com/gvdr/hyrax-data';
@@ -34,6 +34,11 @@ export function renderAbout(root, app, query) {
   section(
     'elefant',
     'ELEFANT and the origins of HYRAX',
+    hyraxFigure([
+      'A rock hyrax (Procavia capensis). The closest living relatives of hyraxes are elephants and sea cows. Drawn from a ',
+      h('a', { href: 'https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg', rel: 'noopener', target: '_blank' }, 'photograph by Kaldari'),
+      ' (CC0).',
+    ]),
     h('p', null, 'HYRAX grew out of work inspired by ', h('a', { href: ELEFANT_URL, rel: 'noopener', target: '_blank' }, 'ELEFANT'), ' (ancestral interaction reconstruction from a contemporary bipartite network and two dated trees). The name ELEFANT, its input layout and its four benchmark datasets (listed under ', h('code', null, 'elefant_*'), ') remain unchanged.'),
     h('p', null, 'The collection addresses a bottleneck noted by Benoit Perez-Lamarque: finding \u201Crobust, well-sampled phylogenies of 2 interacting clades\u201D, gathering open datasets and scoring both halves.'),
   );

@@ -1,5 +1,7 @@
 # Load and render performance
 
+**Since 2026-12-27** the links of a hovered clade are drawn live from `data/hero.json` instead of 248 hover rasters (15 MB); the numbers below predate that and concern the first load, which it does not touch.
+
 Measured on the site as it is served from GitHub Pages (HTTP/2, gzip, `Cache-Control: max-age=600`), with a local server that behaves the same way (`build/perf/server.mjs`), headless Chrome 157 with the cache off, **CPU throttled ×4** and a **"Fast 3G"-like network: 1.6 Mbit/s down, 750 kbit/s up, 150 ms round trip** (Lighthouse's mobile profile; `Network.emulateNetworkConditions` and `Emulation.setCPUThrottlingRate`). The browser has no GPU and the machine one core, so every canvas is rasterised in software: absolute times are pessimistic, ratios are the point. Each figure is the median of 3 runs (2 for metaweb and mobile, 1 for the DevTools "Fast 3G" row). Viewport 1440×900 unless said; mobile is 390 wide at density 2.
 
 | Term | How it is measured |

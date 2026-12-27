@@ -3,7 +3,7 @@
 // Reads data/hero.json (links per type and time unit) and build/hero-geom.bin (the bundled curves, written by hero.R).
 // A frame is opaque: the curves are drawn on a transparent canvas and the result is laid over the slate, so it is what the screen shows.
 
-import { prepareTree, layout, paintTree, paintClades, placeLabels, SLATE, ON, REF_R, FRAME } from '../assets/js/hero-paint.js';
+import { prepareTree, layout, paintTree, paintClades, placeLabels, SLATE, REF_R, FRAME } from '../assets/js/hero-paint.js';
 import { periodOf, hexToRgb } from '../assets/js/ics.js';
 
 const YOUNG = 0.0117; // Ma
@@ -11,7 +11,6 @@ const PLEISTOCENE = 2.58;
 // Width and alpha by link count (five steps), the same for every time class.
 const BIN_ALPHA = [0.0035, 0.005, 0.008, 0.012, 0.02];
 const BIN_LW = [0.5, 0.6, 0.75, 0.95, 1.25];
-const BIN_ALPHA_HOT = [0.022, 0.032, 0.046, 0.065, 0.095];
 const BIN_ALPHA_SPOT = [0.35, 0.45, 0.55, 0.68, 0.8];
 const binOf = (n) => (n < 2 ? 0 : n < 8 ? 1 : n < 40 ? 2 : n < 250 ? 3 : 4);
 const rgbOf = (age) => hexToRgb(periodOf(age).hex);
@@ -41,7 +40,6 @@ function weigh(typeIdx) {
   const e = new Int32Array(ne);
   const g = new Uint8Array(ne);
   const n = new Int32Array(ne);
-  const byClade = M.clades.map(() => []);
   let k = 0;
   for (let q = 0; q < dense.length; q++) {
     if (!dense[q]) continue;
@@ -49,13 +47,9 @@ function weigh(typeIdx) {
     e[k] = ed;
     g[k] = q % A;
     n[k] = dense[q];
-    const ca = M.cladeOf[D.edges.a[ed]];
-    const cb = M.cladeOf[D.edges.b[ed]];
-    byClade[ca].push(k);
-    if (cb !== ca) byClade[cb].push(k);
     k++;
   }
-  return { e, g, n, all: Int32Array.from({ length: ne }, (_, i) => i), byClade: byClade.map((a) => Int32Array.from(a)) };
+  return { e, g, n, all: Int32Array.from({ length: ne }, (_, i) => i) };
 }
 
 /**
@@ -63,7 +57,7 @@ function weigh(typeIdx) {
  * link count alone, the same in every time class; only the colour is the time. With `spot`, recent links are dimmed and older ones drawn
  * brighter than their count (the "Highlight deep time" view).
  */
-function paintEdges(ctx, W, idx, k, cx, cy, Rt, hot, spot) {
+function paintEdges(ctx, W, idx, k, cx, cy, Rt, spot) {
   const { ages } = D;
   const nb = ages.length * 5;
   const counts = new Int32Array(nb + 1);
@@ -92,8 +86,8 @@ function paintEdges(ctx, W, idx, k, cx, cy, Rt, hot, spot) {
     const bin = key % 5;
     const age = ages[Math.floor(key / 5)];
     const [r, gg, b] = rgbOf(age);
-    const lw = BIN_LW[bin] * k * (hot ? 1.15 : 1);
-    const alpha = (hot ? BIN_ALPHA_HOT : BIN_ALPHA)[bin];
+    const lw = BIN_LW[bin] * k;
+    const alpha = BIN_ALPHA[bin];
     if (spot && age > YOUNG) {
       // the spotlight: opaque, a little wider, with a halo for the oldest
       if (age > PLEISTOCENE) {
@@ -139,64 +133,16 @@ const weighed = (typeIdx) => {
   return weights.get(key);
 };
 
-/** The clades that have a link in a state (the frames that exist), in clade order. */
-window.hoverable = (typeIdx) => {
-  const W = weighed(typeIdx);
-  return M.shown.filter((ci) => W.byClade[ci].length).sort((a, b) => a - b);
-};
-
 /**
- * One frame, FRAME x FRAME css pixels at `scale` device pixels per css pixel. Without `clade`: every link of the state. With `clade`: the same dimmed, the links of that clade drawn on top in their brighter "hot" weights, and a dot at each partner family
- * on the rim. The page draws the rest (the tree's upper strokes, the axis, the ticks, the clade arcs and labels) with vectors.
+ * One frame, FRAME x FRAME css pixels at `scale` device pixels per css pixel: every link of the state. The page draws the rest with vectors: the
+ * tree's upper strokes, the axis, the ticks, the clade arcs and labels, and the links of a hovered clade (assets/js/hero-links.js).
  */
-const layers = new Map();
-/** The state's whole drawing (every link), kept: each hover frame of the state starts from a copy of it. */
-function stateLayer(scale, typeIdx, spot) {
-  const key = `${scale}|${typeIdx}|${spot}`;
-  if (!layers.has(key)) {
-    if (layers.size > 2) layers.clear();
-    const cv = canvas(FRAME * scale, FRAME * scale);
-    const ctx = cv.getContext('2d');
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    const W = weighed(typeIdx);
-    paintEdges(ctx, W, W.all, 1, FRAME / 2, FRAME / 2, REF_R, false, spot);
-    layers.set(key, cv);
-  }
-  return layers.get(key);
-}
-
-window.frame = async ({ scale, typeIdx, spot, clade, quality }) => {
-  const base = stateLayer(scale, typeIdx, spot);
-  if (clade == null) return encode(base, quality);
+window.frame = async ({ scale, typeIdx, spot, quality }) => {
   const cv = canvas(FRAME * scale, FRAME * scale);
   const ctx = cv.getContext('2d');
-  ctx.drawImage(base, 0, 0);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  const G = { W: FRAME, H: FRAME, cx: FRAME / 2, cy: FRAME / 2, Rt: REF_R, k: 1, labels: false };
   const W = weighed(typeIdx);
-  ctx.fillStyle = 'rgba(29,39,51,0.80)';
-  ctx.beginPath();
-  ctx.arc(G.cx, G.cy, G.Rt + 3, 0, 2 * Math.PI);
-  ctx.fill();
-  paintEdges(ctx, W, W.byClade[clade], 1.05, G.cx, G.cy, G.Rt, true, spot);
-  const leaves = new Set();
-  for (const q of W.byClade[clade]) {
-    const e = W.e[q];
-    const a = D.edges.a[e];
-    const b = D.edges.b[e];
-    if (M.cladeOf[a] === clade && M.cladeOf[b] === clade) {
-      leaves.add(a);
-      leaves.add(b);
-    } else leaves.add(M.cladeOf[a] === clade ? b : a);
-  }
-  ctx.fillStyle = ON;
-  for (const lf of leaves) {
-    const a = M.th[lf];
-    const r = G.Rt * M.rn[lf];
-    ctx.beginPath();
-    ctx.arc(G.cx + r * Math.cos(a), G.cy + r * Math.sin(a), 1.7, 0, 2 * Math.PI);
-    ctx.fill();
-  }
+  paintEdges(ctx, W, W.all, 1, FRAME / 2, FRAME / 2, REF_R, spot);
   return encode(cv, quality);
 };
 
@@ -211,7 +157,7 @@ window.poster = async ({ size, quality }) => {
   G.Rt = size / 2 - 24 * k;
   const W = weighed(null);
   paintTree(ctx, M, G, 0.2);
-  paintEdges(ctx, W, W.all, k, G.cx, G.cy, G.Rt, false, false);
+  paintEdges(ctx, W, W.all, k, G.cx, G.cy, G.Rt, false);
   paintTree(ctx, M, G, 0.3, true);
   paintClades(ctx, M, G, placeLabels(ctx, M, G), { clade: null, partners: null });
   return encode(cv, quality);

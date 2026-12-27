@@ -1,13 +1,14 @@
 // The circular figure: every recorded link of the metaweb between families of the metatree, drawn as curves bundled along the tree
 // (Holten 2006, hierarchical edge bundling) around a circular tree whose radius is time.
 // The 38,000 curves are not drawn here. Build time draws them into WebP rasters (build/hero-raster.mjs, from the bundled curves of build/hero.R):
-// one per interaction type and time mode, and one per clade for the hover. This file lays the right raster on a canvas, draws the tree, the
-// axis, the clade arcs and labels with vectors, and reads the figure's counts and partners from assets/hero/meta.json.
+// one per interaction type and time mode. This file lays the right raster on a canvas, draws the tree, the axis, the clade arcs and labels with
+// vectors, and reads the figure's counts and partners from assets/hero/meta.json. The links of a hovered clade are drawn live (hero-links.js).
 // Colour is time and nothing else (ics.js): present-day and Holocene links are drawn faint so the deep ones show.
 
-import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=bc310800d0';
-import { periodOf, fmtAge } from './ics.js?v=bc310800d0';
-import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=bc310800d0';
+import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=ee78aa87d9';
+import { periodOf, fmtAge } from './ics.js?v=ee78aa87d9';
+import { loadLinks, arcsOf, paintArcs } from './hero-links.js?v=ee78aa87d9';
+import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=ee78aa87d9';
 
 /** Key of time colours: one entry per chart unit that holds links, with the number of links and its oldest age. */
 function timeKey(D) {
@@ -93,7 +94,7 @@ export function buildHero(app, opts) {
           ),
         ),
       );
-      alt.textContent = `A circular tree of ${fmtInt(c.leaves)} families with ${fmtInt(c.links_between)} recorded links drawn between them. Around the circle, clockwise from the gap at the left: ${order.join(', ')}. Radius is time, from the root at the centre to the present at the rim. The links among the families of the largest clades are overwhelmingly present-day; the few with older dates (Eocene, Messel, 47.5 million years; Cambrian, 505 million years) are drawn in their period colours.`;
+      alt.textContent = `A circular tree of ${fmtInt(c.leaves)} families with ${fmtInt(c.links_between)} recorded links drawn between them. Around the circle, clockwise from the gap at the left: ${order.join(', ')}. Radius is time, from the root at the centre to the present at the rim. The links are overwhelmingly present-day; the few with older dates are drawn in their period colours.`;
 
       if (narrow) {
         // a static picture (the same rasters as the desktop figure, one image); the data are read only for the counts and the order of the clades
@@ -119,10 +120,10 @@ export function buildHero(app, opts) {
       let reveal = 1;
       let drawn = false;
 
-      // ---- the rasters: one per state, one per hovered clade in that state ----
+      // ---- the rasters: one per state ----
       const stateKey = () => (typeIdx == null ? 'all' : 't' + typeIdx) + (spot ? '-spot' : '');
       const hasFrame = (ci) => ci != null && ci >= 0 && D.partners[typeIdx == null ? 0 : typeIdx + 1][ci].total > 0;
-      const urlOf = (ci) => `assets/hero/${res}x/${stateKey()}${hasFrame(ci) ? '-c' + ci : ''}.webp`;
+      const urlOf = () => `assets/hero/${res}x/${stateKey()}.webp`;
       const frames = new Map();
       const loadFrame = (url, priority) => {
         let f = frames.get(url);
@@ -134,7 +135,7 @@ export function buildHero(app, opts) {
         const img = new Image();
         if (priority) img.fetchPriority = priority;
         img.src = vurl(url);
-        f = { img, ready: false, hover: url.includes('-c') };
+        f = { img, ready: false };
         f.p = img.decode().then(() => {
           f.ready = true;
           return f;
@@ -148,11 +149,10 @@ export function buildHero(app, opts) {
       let live = false; // the first picture is on the canvas
       let pendingTimer = 0;
       /**
-       * Lay the raster of the current state, and of the hovered clade in it, on the canvas as soon as it is decoded. Until the clade's raster
-       * is there the state's own raster is shown, dimmed; until that is there the previous one stays.
+       * Lay the raster of the current state on the canvas as soon as it is decoded; until then the previous one stays.
        */
       const refresh = () => {
-        const url = urlOf(state.clade);
+        const url = urlOf();
         const f = loadFrame(url);
         clearTimeout(pendingTimer);
         if (f.ready) {
@@ -161,20 +161,15 @@ export function buildHero(app, opts) {
           schedule();
           return;
         }
-        const base = frames.get(urlOf(null));
-        if (base && base.ready) {
-          shown = base;
-          schedule();
-        } else
-          pendingTimer = setTimeout(() => {
-            if (alive) {
-              status.textContent = 'Drawing this view';
-              el.append(status);
-            }
-          }, 250);
+        pendingTimer = setTimeout(() => {
+          if (alive) {
+            status.textContent = 'Drawing this view';
+            el.append(status);
+          }
+        }, 250);
         f.p.then(
           () => {
-            if (!alive || urlOf(state.clade) !== url) return;
+            if (!alive || urlOf() !== url) return;
             clearTimeout(pendingTimer);
             shown = f;
             status.remove();
@@ -188,6 +183,42 @@ export function buildHero(app, opts) {
             }
           },
         );
+      };
+
+      // ---- the links of the hovered clade, each drawing kept until the figure changes size ----
+      let links = null;
+      const drawings = new Map();
+      const wantLinks = () => {
+        if (links) return;
+        loadLinks().then(
+          (d) => {
+            links = d;
+            if (alive && state.clade != null) schedule();
+          },
+          (e) => console.error(e), // the clade, its partners and the counts still show
+        );
+      };
+      const drawingOf = (ci) => {
+        const key = stateKey() + ci;
+        let d = drawings.get(key);
+        if (!d) {
+          const arcs = arcsOf(links, M, ci, typeIdx);
+          const k = arcs.length > 4000 ? 1 : dpr; // so many faint arcs show no more at double density
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(G.W * k);
+          cv.height = Math.round(G.H * k);
+          const c2 = cv.getContext('2d');
+          c2.setTransform(k, 0, 0, k, 0, 0);
+          d = { cv, step: paintArcs(c2, M, G, arcs, ci, spot) };
+          if (drawings.size >= 8) drawings.delete(drawings.keys().next().value);
+          drawings.set(key, d);
+        }
+        // a slice per frame; a clade the pointer has left is not drawn further until it is hovered again
+        if (d.step) {
+          if (d.step()) d.step = null;
+          else schedule();
+        }
+        return d.cv;
       };
 
       const compose = () => {
@@ -205,10 +236,10 @@ export function buildHero(app, opts) {
         }
         const s = G.Rt / REF_R;
         ctx.drawImage(shown.img, G.cx - (FRAME / 2) * s, G.cy - (FRAME / 2) * s, FRAME * s, FRAME * s);
-        // hovering dims the figure, the tree with it; the clade's own raster is dimmed already
+        // hovering dims the figure, the tree with it, and draws the clade's own links over it
         const dimmed = state.clade != null;
-        if (dimmed && !shown.hover) {
-          ctx.fillStyle = 'rgba(29,39,51,0.80)';
+        if (dimmed) {
+          ctx.fillStyle = 'rgba(29,39,51,0.92)';
           ctx.beginPath();
           ctx.arc(G.cx, G.cy, G.Rt + 3, 0, 2 * Math.PI);
           ctx.fill();
@@ -216,6 +247,7 @@ export function buildHero(app, opts) {
         ctx.globalAlpha = dimmed ? 0.2 : 1;
         ctx.drawImage(topCv, 0, 0, G.W, G.H);
         ctx.globalAlpha = 1;
+        if (links && hasFrame(state.clade)) ctx.drawImage(drawingOf(state.clade), 0, 0, G.W, G.H);
         if (state.leaf >= 0) {
           const a = M.th[state.leaf];
           const r = G.Rt * M.rn[state.leaf];
@@ -239,6 +271,7 @@ export function buildHero(app, opts) {
         view.width = topCv.width = Math.round(W * dpr);
         view.height = topCv.height = Math.round(H * dpr);
         G = layout(M, W, H, true, 1);
+        drawings.clear();
         const ctx = topCv.getContext('2d');
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
@@ -285,6 +318,7 @@ export function buildHero(app, opts) {
             h('p', { class: 'hr-act' }, h('button', { type: 'button', class: 'linkbtn', onclick: () => onClade(fam || c.query) }, `List links for ${fam || c.label}`)),
           );
         }
+        if (next != null) wantLinks();
         if (live) refresh();
         schedule();
       };
@@ -355,7 +389,7 @@ export function buildHero(app, opts) {
           tbtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
           const keep = state.clade;
           state.clade = -1;
-          setHot(keep, state.leaf); // reads the partners of the new type and fetches its raster
+          setHot(keep, state.leaf); // reads the partners of the new type
         });
         tbtns.push(b);
         return b;
@@ -403,18 +437,17 @@ export function buildHero(app, opts) {
         live = true;
         el.dataset.state = 'done';
         ready();
-        // a fast connection (measured, where the browser says): the hover rasters of the clades in the idle time; otherwise each comes when its clade is first hovered
+        // a fast connection (measured, where the browser says): the links for the hover in the idle time; otherwise they come with the first hover
         const conn = navigator.connection;
         if (conn && !conn.saveData && conn.downlink >= 10) {
           const warm = () => {
-            if (!alive) return;
-            for (const ci of M.shown) if (hasFrame(ci)) loadFrame(urlOf(ci), 'low');
+            if (alive) wantLinks();
           };
           idle = window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 2000);
         }
       };
       // the geometry of the page first, so the raster is laid on its final size, then the first raster
-      const baseFrame = loadFrame(urlOf(null), 'high');
+      const baseFrame = loadFrame(urlOf(), 'high');
       try {
         await Promise.all([baseFrame.p, Promise.race([document.fonts.load(`500 12px Geist`), new Promise((r) => setTimeout(r, 400))]).catch(() => {})]);
       } catch {

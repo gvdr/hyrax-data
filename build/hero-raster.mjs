@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Renders the rasters of the overview hero with headless Chrome: assets/hero/{1x,2x}/<state>.webp and <state>-c<clade>.webp, and the mobile
-// picture assets/img/hero.webp. No dependency beyond node >= 22 and a Chrome or Chromium. See build/README.md.
-//   node site/build/hero-raster.mjs [--quality 0.9] [--poster-quality 0.8] [--scales 1,2] [--chrome /path/to/chrome] [--only poster|base|hover] [--out dir]
+// Renders the rasters of the overview hero with headless Chrome: assets/hero/{1x,2x}/<state>.webp, and the mobile picture assets/img/hero.webp. No dependency beyond node >= 22 and a Chrome or Chromium. See build/README.md.
+//   node site/build/hero-raster.mjs [--quality 0.9] [--poster-quality 0.8] [--scales 1,2] [--chrome /path/to/chrome] [--only poster|base] [--out dir]
 // `--out` writes under another folder instead of site/ (to try a quality setting).
 // Needs site/data/hero.json and site/build/hero-geom.bin (both written by `Rscript site/build/hero.R` from datasets/).
 import fs from 'node:fs';
@@ -79,9 +78,7 @@ try {
       for (const spot of [false, true]) {
         const key = (typeIdx == null ? 'all' : 't' + typeIdx) + (spot ? '-spot' : '');
         const dir = `assets/hero/${scale}x/`;
-        const spec = { scale, typeIdx, spot, quality };
-        if (!only || only === 'base') await save(dir + key + '.webp', await ev(`frame(${JSON.stringify({ ...spec, clade: null })})`));
-        if (!only || only === 'hover') for (const c of await ev(`hoverable(${typeIdx})`)) await save(dir + key + '-c' + c + '.webp', await ev(`frame(${JSON.stringify({ ...spec, clade: c })})`));
+        if (!only || only === 'base') await save(dir + key + '.webp', await ev(`frame(${JSON.stringify({ scale, typeIdx, spot, quality })})`));
       }
     }
   }

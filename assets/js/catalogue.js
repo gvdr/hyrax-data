@@ -1,6 +1,6 @@
-import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=bc310800d0';
-import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=bc310800d0';
-import { kindWord } from './facets.js?v=bc310800d0';
+import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=ee78aa87d9';
+import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=ee78aa87d9';
+import { kindWord } from './facets.js?v=ee78aa87d9';
 
 const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', sort: 'id', dir: 1 };
 

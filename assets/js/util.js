@@ -1,4 +1,4 @@
-export { fmtAge } from './ics.js?v=bc310800d0';
+export { fmtAge } from './ics.js?v=ee78aa87d9';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -180,6 +180,11 @@ export function icon(name) {
   const svg = s('svg', { viewBox: '0 0 16 16', width: 14, height: 14, 'aria-hidden': 'true', class: 'ic' });
   svg.append(s('path', { d: paths[name], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   return svg;
+}
+
+/** The hyrax the collection is named like, engraved from a photograph (build/hyrax.py). */
+export function hyraxFigure(caption) {
+  return h('figure', { class: 'hyrax-fig' }, h('img', { src: vurl('assets/img/hyrax.svg'), width: 976, height: 565, alt: caption ? 'A rock hyrax in profile, drawn in level lines like rock strata' : '' }), caption ? h('figcaption', null, caption) : null);
 }
 
 /** A shared tooltip element, positioned near the pointer. */
