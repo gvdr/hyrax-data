@@ -335,7 +335,10 @@ Every `details` has the same mark: a 12px chevron in the text's colour, pointing
 A dataset's title is shown with a capital first letter and with × between two sides (`shownTitle` in `facets.js`). The files keep the source's own form, and search finds both. Kinds are shown in words ("food web", "reference tree"), never as their code.
 
 ### Nothing to compare
-A set with one time layer, one age and no description has the sentence and the ruler, no table. A set with one evidence type has a sentence, no bar.
+A dataset with one time layer, one age and no description has the sentence and the ruler, no table. A dataset with one evidence type has a sentence, no bar.
+
+### Wording
+Interface copy uses "dataset" / "datasets" consistently (never "set" / "sets"). Keep copy concise and direct: state what something is without contrastive padding ("X rather than Y"), and do not repeat what headings or tables already say.
 
 ### Buttons
 Two forms, 38px, 14px/600, 2px radius, 1px ink border, icon left at 8px gap. **Primary** slate fill, white text, hover slate-raised. **Secondary** white, hover wash. Download buttons sit in a bordered card with a one-line statement; for metadata-only sets the card states the licence reason instead of offering a file.

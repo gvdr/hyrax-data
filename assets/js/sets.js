@@ -1,7 +1,7 @@
-import { h, fmtInt } from './util.js?v=fce204f3d3';
-import { resetLinked } from './linked.js?v=fce204f3d3';
-import { isNetwork, segmented } from './facets.js?v=fce204f3d3';
-import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=fce204f3d3';
+import { h, fmtInt } from './util.js?v=7d115bbe43';
+import { resetLinked } from './linked.js?v=7d115bbe43';
+import { isNetwork, segmented } from './facets.js?v=7d115bbe43';
+import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=7d115bbe43';
 
 const VIEWS = [
   ['list', 'List'],
@@ -29,8 +29,8 @@ export function renderSets(root, app, query) {
     parts.set(view, null);
     const part =
       view === 'timeline'
-        ? (await import('./ruler.js?v=fce204f3d3')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
-        : (await import('./plot.js?v=fce204f3d3')).buildPlot(sets, { navigate });
+        ? (await import('./ruler.js?v=7d115bbe43')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
+        : (await import('./plot.js?v=7d115bbe43')).buildPlot(sets, { navigate });
     if (!alive) return part.destroy();
     parts.set(view, part);
     (view === 'timeline' ? rulerSlot : plotSlot).append(part.el);
@@ -49,7 +49,7 @@ export function renderSets(root, app, query) {
     'section',
     { class: 'page-head' },
     h('h1', null, 'Datasets'),
-    h('p', null, `${fmtInt(nets)} interaction networks, listed with the best tree coverage first: the percentage is the share of links whose taxa are tips of a dated tree. Where few are, many datasets also come as a network of families. Open one to see its trees and matrix, sources and licence, or download it from here. `, h('a', { href: '#/guide' }, 'How to use the data'), '.'),
+    h('p', null, `${fmtInt(nets)} interaction networks, sorted by share of links on dated tree tips. Open any row for its trees, matrix, sources and download. `, h('a', { href: '#/guide' }, 'How to use the data'), '.'),
   );
   const views = segmented('View', VIEWS, FILTER.view, (v) => {
     show(v);
@@ -61,7 +61,7 @@ export function renderSets(root, app, query) {
       { class: 'page sets-page' },
       head,
       h('section', { class: 'sets-panel full', 'aria-label': 'Datasets' }, table.bar, h('div', { class: 'view-row' }, views, table.count), rulerSlot, plotSlot, table.wrap),
-      h('p', { class: 'after-table' }, 'Looking for something that is not here? The ', h('a', { href: '#/catalogue' }, 'candidate list'), ' shows what is planned and what is waiting for its source files.'),
+      h('p', { class: 'after-table' }, 'Planned and pending datasets are listed in the ', h('a', { href: '#/catalogue' }, 'candidate list'), '.'),
     ),
   );
   show(FILTER.view);

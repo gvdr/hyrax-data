@@ -1,10 +1,10 @@
 // Tree-and-matrix figure on canvas: dated trees drawn to scale on the margins, the interaction matrix between
 // them, cells coloured by the time layer of the link. Built for ~10,000 tips and ~120,000 links.
 
-import { parseNewick } from './newick.js?v=fce204f3d3';
-import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=fce204f3d3';
-import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=fce204f3d3';
-import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=fce204f3d3';
+import { parseNewick } from './newick.js?v=7d115bbe43';
+import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=7d115bbe43';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=7d115bbe43';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=7d115bbe43';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
@@ -964,7 +964,7 @@ export function buildFigure(model) {
       cc = `, columns ${fmtInt(Math.floor(view.c0) + 1)} to ${fmtInt(c1)} of ${fmtInt(cols.n)}`;
     }
     const labelled = rpitch >= 9 || (cols && cpitch >= 10);
-    status.textContent = `${rr}${cc}. ${labelled ? '' : 'Zoom in to read labels. '}Scroll to zoom, drag to pan, Shift and drag to zoom to a box.`;
+    status.textContent = `${rr}${cc}. ${labelled ? '' : 'Zoom in for labels. '}Scroll to zoom, drag to pan, Shift+drag to box-zoom.`;
   }
 
   // ---- hover ----
@@ -1067,7 +1067,7 @@ export function buildFigure(model) {
       const q = b ? pos - b.start : -1;
       if (b && b.members[q] > 0) {
         const nm = b.members[q];
-        out.push(h('div', { class: 'tm' }, `Collapsed genus tip from the published tree (${nm > 1 ? `${nm} taxa` : '1 taxon'} in this set).`));
+        out.push(h('div', { class: 'tm' }, `Collapsed genus tip from the published tree (${nm > 1 ? `${nm} taxa` : '1 taxon'} in this dataset).`));
         out.push(h('div', { class: 'tm' }, `tree ${model.trees[b.tree].id}`));
       } else if (b && b.fanTaxon && b.fanTaxon[q] >= 0) {
         out.push(h('div', { class: 'tm' }, 'Placed at a node; position within it unknown.'));
@@ -1080,7 +1080,7 @@ export function buildFigure(model) {
       if (pf) out.push(h('div', { class: 'tm' }, `${T.placement[i]}: ${feasibilityWords(pf)}`));
     } else {
       out.push(h('div', { class: 'tn' }, role ? h('span', { class: 'role' }, role + ' ') : null, h('b', null, nameAt(model, axis, pos) || 'tip')));
-      out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}, tip without a taxon${model.treeOnly ? '' : ' in this set'}` : 'not in a tree'));
+      out.push(h('div', { class: 'tm' }, b ? `tree ${model.trees[b.tree].id}, tip without a taxon${model.treeOnly ? '' : ' in this dataset'}` : 'not in a tree'));
     }
     return out;
   }

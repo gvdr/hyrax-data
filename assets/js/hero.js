@@ -5,9 +5,9 @@
 // axis, the clade arcs and labels with vectors, and reads the figure's counts and partners from assets/hero/meta.json.
 // Colour is time and nothing else (ics.js): present-day and Holocene links are drawn faint so the deep ones show.
 
-import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=fce204f3d3';
-import { periodOf, fmtAge } from './ics.js?v=fce204f3d3';
-import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=fce204f3d3';
+import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=7d115bbe43';
+import { periodOf, fmtAge } from './ics.js?v=7d115bbe43';
+import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=7d115bbe43';
 
 /** Key of time colours: one entry per chart unit that holds links, with the number of links and its oldest age. */
 function timeKey(D) {
@@ -78,8 +78,8 @@ export function buildHero(app, opts) {
       const clades = M.clades;
       const order = M.shown.map((i) => clades[i].label);
       capEl.replaceChildren(
-        `${fmtInt(c.links_between)} recorded links between ${fmtInt(c.leaves)} families from all datasets, on one tree with the present at the rim; radius is square-root time. A compilation across studies, not one ecosystem. Some pollination networks are counted twice: on their own, and pooled by family in one set.`,
-        ...(full ? [] : [' ', h('a', { href: '#/metaweb' }, 'Explore the links')]),
+        `${fmtInt(c.links_between)} recorded links across ${fmtInt(c.leaves)} families on one tree (present at the rim, square-root time). Compiled across studies; some pollination networks appear both individually and pooled by family.`,
+        ...(full ? [] : [' ', h('a', { href: '#/metaweb' }, 'Explore the metaweb')]),
       );
       const key = timeKey(D);
       keyEl.replaceChildren(
@@ -261,7 +261,7 @@ export function buildHero(app, opts) {
         if (next == null) {
           state.partners = null;
           reading.replaceChildren(
-            h('p', { class: 'hr-text' }, 'Hover a clade to highlight its partners; click to list its links.'),
+            h('p', { class: 'hr-text' }, 'Hover a clade to highlight partners; click to list links.'),
           );
         } else {
           const P = D.partners[typeIdx == null ? 0 : typeIdx + 1][next];
@@ -279,10 +279,10 @@ export function buildHero(app, opts) {
               'p',
               { class: 'hr-text' },
               P.total
-                ? `${fmtInt(P.total)} recorded links${typeIdx == null ? '' : ' of this type'} between its families and ${top.length} other ${top.length === 1 ? 'clade' : 'clades'}${within && !top.length ? ' (all within the clade)' : ''}${parts.length ? `: ${parts.join(', ')}${top.length > 4 ? ' and others' : ''}.` : '.'}`
-                : `No recorded links${typeIdx == null ? '' : ' of this type'} between its families and the rest of the metatree.`,
+                ? `${fmtInt(P.total)} links${typeIdx == null ? '' : ' of this type'} with ${top.length} other ${top.length === 1 ? 'clade' : 'clades'}${within && !top.length ? ' (all within-clade)' : ''}${parts.length ? `: ${parts.join(', ')}${top.length > 4 ? ', …' : ''}.` : '.'}`
+                : `No recorded links${typeIdx == null ? '' : ' of this type'} to other clades.`,
             ),
-            h('p', { class: 'hr-act' }, h('button', { type: 'button', class: 'linkbtn', onclick: () => onClade(fam || c.query) }, `List the links of ${fam || c.label}`)),
+            h('p', { class: 'hr-act' }, h('button', { type: 'button', class: 'linkbtn', onclick: () => onClade(fam || c.query) }, `List links for ${fam || c.label}`)),
           );
         }
         if (live) refresh();

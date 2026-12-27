@@ -1,18 +1,18 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=fce204f3d3';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=fce204f3d3';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=fce204f3d3';
-import { buildModel, buildFigure } from './figure.js?v=fce204f3d3';
-import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=fce204f3d3';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=fce204f3d3';
-import { typeWords, timeWords, segmented } from './facets.js?v=fce204f3d3';
-import { filterToQuery } from './settable.js?v=fce204f3d3';
-import { loaderCode, codeBlock } from './code.js?v=fce204f3d3';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=fce204f3d3';
-import { resetLinked } from './linked.js?v=fce204f3d3';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=7d115bbe43';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=7d115bbe43';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=7d115bbe43';
+import { buildModel, buildFigure } from './figure.js?v=7d115bbe43';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=7d115bbe43';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=7d115bbe43';
+import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=7d115bbe43';
+import { filterToQuery } from './settable.js?v=7d115bbe43';
+import { loaderCode, codeBlock } from './code.js?v=7d115bbe43';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=7d115bbe43';
+import { resetLinked } from './linked.js?v=7d115bbe43';
 
 const setCache = new Map();
 
-const EVIDENCE_NOTE = 'ordered from strongest to weakest evidence';
+const EVIDENCE_NOTE = 'strongest first';
 const METRICS = [
   ['row_tree_support', 'Tree support, rows', 'mean share of posterior trees that contain each clade'],
   ['col_tree_support', 'Tree support, columns', 'mean share of posterior trees that contain each clade'],
@@ -90,8 +90,8 @@ function reasonText(s) {
 
 /** The weak ingredients a quality score can fall back on, in plain words. */
 const KIND_PLAIN = {
-  alternative_trees: { short: 'alternative trees', words: 'This tree lacks a posterior sample and clade support values, so support is estimated from agreement with other published trees of the same taxa. Because that check is coarser than posterior support, it appears as a hollow marker on an uncertainty range rather than a headline score.' },
-  refs_proxy: { short: 'reference proxy', words: 'These links lack record counts, so completeness is estimated from how many references list each link. Because reference counts are a rough proxy for reporting frequency, the result appears as a hollow marker on an uncertainty range rather than a headline score.' },
+  alternative_trees: { short: 'alternative trees', words: 'No posterior sample or clade support; estimated from agreement with other published trees and shown as a hollow marker on a range.' },
+  refs_proxy: { short: 'reference proxy', words: 'No record counts; estimated from reference counts per link and shown as a hollow marker on a range.' },
 };
 const BASIS_TEXT = { licence: 'allowed by an open licence', licence_nc: 'allowed under a non-commercial licence (CC BY-NC)', facts_no_licence: 'as factual data: the source states no licence', restricted: 'restricted by the source' };
 const SIDE_NAME = { a: 'Side a', b: 'Side b', web: 'All taxa' };
@@ -118,8 +118,8 @@ function provenanceBlock(s, set, dl) {
   const out = h(
     'div',
     { class: 'prov' },
-    h('p', { class: 'prose' }, 'Each taxon is mapped to a tip on a published dated tree, a collapsed genus tip, a taxonomically added tip, an internal node (drawn as a fan without implying position within the clade), or left unplaced. Grafted and taxon trees are provided as separate opt-in variants alongside the published tree.'),
-    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain narrow' }, h('caption', { class: 'sr' }, 'Taxa by the source of their tip, per side'), h('thead', null, head), h('tbody', null, body))),
+    h('p', { class: 'prose' }, 'Taxon-to-tip mapping per side. Grafted and taxon trees are opt-in variants alongside the published tree.'),
+    h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain narrow' }, h('caption', { class: 'sr' }, 'Taxa by tip source, per side'), h('thead', null, head), h('tbody', null, body))),
   );
   const derived = (set ? set.trees : []).filter((t) => t.role === 'grafted' || t.role === 'scaffold');
   for (const t of derived) {
@@ -130,8 +130,8 @@ function provenanceBlock(s, set, dl) {
         'div',
         { class: 'valid' },
         h('h3', null, t.id, h('span', { class: 'sub-inline' }, t.role === 'scaffold' ? ' · taxon tree, not a phylogeny' : ` · extends ${t.base || 'the published tree'}`)),
-        h('p', { class: 'sub' }, `${fmtInt(nTips)} of ${fmtInt(t.n_tips)} tips were added outside a published dated tree.`),
-        v.lines.length ? h('ul', { class: 'vlines' }, v.lines.map((l) => h('li', null, l))) : h('p', { class: 'sub' }, 'No hold-out validation is recorded for this tree.'),
+        h('p', { class: 'sub' }, `${fmtInt(nTips)} of ${fmtInt(t.n_tips)} tips added outside a published dated tree.`),
+        v.lines.length ? h('ul', { class: 'vlines' }, v.lines.map((l) => h('li', null, l))) : h('p', { class: 'sub' }, 'No hold-out validation recorded.'),
       ),
     );
   }
@@ -142,7 +142,7 @@ function provenanceBlock(s, set, dl) {
         { class: 'sub' },
         'In the ',
         h('a', { href: dl.href, download: dl.asset ? null : '' }, 'download'),
-        ': grafted.csv (every grafted tip with its method, anchor, source and seed), graft_validation.csv (the hold-out and sensitivity tests) and graft_review.csv (name matches to check by hand), and WHICH_TREE.md. ',
+        ': grafted.csv, graft_validation.csv, graft_review.csv and WHICH_TREE.md. ',
         h('a', { href: '#/about?trees' }, 'How trees are assembled'),
         '.',
       ),
@@ -152,7 +152,7 @@ function provenanceBlock(s, set, dl) {
 }
 
 
-const NOT_ASSESSABLE_FOSSILS = 'Not assessable for this set: its trees keep only the fossils placed on them, so a placement cannot be tested against the posterior.';
+const NOT_ASSESSABLE_FOSSILS = 'Not assessable: trees keep only the placed fossils, so placements cannot be tested against a posterior.';
 const reasonsText = (m) => Object.entries(m || {}).map(([k, n]) => `${FEASIBILITY_NOTE[k] || k} (${fmtInt(n)})`).join('; ');
 
 /** Header line of the node placements: the distribution of the feasibility over the set's assessable node-placed taxa (index entry). */
@@ -161,15 +161,15 @@ function nodePlacementText(s) {
   if (!f) return null;
   const na = f.n_taxa - f.n_assessable;
   const reasons = Object.keys(f.not_assessable || {});
-  if (!f.n_assessable) return reasons.length === 1 && reasons[0] === 'fossil_only_tree' ? `${NOT_ASSESSABLE_FOSSILS} (${fmtInt(f.n_taxa)} taxa are placed at a node.)` : `Not assessable for this set (${fmtInt(f.n_taxa)} taxa placed at a node): ${reasonsText(f.not_assessable)}.`;
-  return `${fmtInt(f.n_taxa)} ${f.n_taxa === 1 ? 'taxon' : 'taxa'} placed at a node; of the ${fmtInt(f.n_assessable)} assessable, the rule holds in 95% or more of the draws for ${fmtInt(f.ge95)}, in 50% to under 95% for ${fmtInt(f.from50_to95)}, in under 50% for ${fmtInt(f.lt50)} (consistency with the posterior, not correctness)${na ? `; ${fmtInt(na)} not assessable (${reasonsText(f.not_assessable)})` : ''}`;
+  if (!f.n_assessable) return reasons.length === 1 && reasons[0] === 'fossil_only_tree' ? `${NOT_ASSESSABLE_FOSSILS} (${fmtInt(f.n_taxa)} node-placed taxa.)` : `Not assessable (${fmtInt(f.n_taxa)} node-placed taxa): ${reasonsText(f.not_assessable)}.`;
+  return `${fmtInt(f.n_taxa)} node-placed ${f.n_taxa === 1 ? 'taxon' : 'taxa'}; of ${fmtInt(f.n_assessable)} assessable, rule holds in ≥95% of draws for ${fmtInt(f.ge95)}, 50–95% for ${fmtInt(f.from50_to95)}, <50% for ${fmtInt(f.lt50)} (posterior consistency, not correctness)${na ? `; ${fmtInt(na)} not assessable (${reasonsText(f.not_assessable)})` : ''}`;
 }
 
 /** Header line of the overlaps: the sets that record the same interactions (same pair of taxa, type and time layer). */
 function overlapsText(s, app) {
   const o = s.overlaps;
   if (!o || !s.counts.links) return null;
-  if (!o.n_sets) return 'none: no other set records the same pair of taxa with the same interaction type and time layer';
+  if (!o.n_sets) return 'none (no shared taxon pair, interaction type and time layer in other datasets)';
   const link = (id) => (app.byId.has(id) ? h('a', { href: '#/set/' + id }, id) : id);
   return [
     o.top.map((x, i) => [i ? '; ' : null, link(x.id), ` (${fmtInt(x.shared_interactions)} shared ${x.shared_interactions === 1 ? 'interaction' : 'interactions'})`]),
@@ -211,7 +211,7 @@ function nodePlacementBlock(set) {
     h('tr', null, h('td', null, name(k)), h('td', null, set.taxa.placement[f.taxa[k]]), h('td', { class: 'n' }, f.note[k] != null ? '–' : f.on_reference[k] ? `reference tree only: ${f.resolved[k] ? 'holds' : 'does not hold'}` : `${fmtInt(f.resolved[k])} of ${fmtInt(f.n_instances[k])} draws`), h('td', { class: 'n' }, f.note[k] != null ? '–' : `${Math.round(share(k) * 100)}%`), h('td', null, failWords(k)));
   const table = (list) =>
     h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain compact' }, h('thead', null, h('tr', null, ['Taxon', 'Placement', 'Holds in', 'Share', 'Where it fails'].map((c, i) => h('th', { scope: 'col', class: i === 2 || i === 3 ? 'n' : '' }, c)))), h('tbody', null, list.map(row))));
-  const intro = h('p', { class: 'prose' }, `${fmtInt(n)} ${n === 1 ? 'taxon is' : 'taxa are'} placed at a node (the stem, crown or most recent common ancestor of a named group) rather than on a tip of their own.`);
+  const intro = h('p', { class: 'prose' }, `${fmtInt(n)} ${n === 1 ? 'taxon is' : 'taxa are'} placed at an internal node (stem, crown or MRCA) with no own tip.`);
   const reasonCount = {};
   for (const k of not) reasonCount[f.note[k]] = (reasonCount[f.note[k]] || 0) + 1;
   const onlyFossils = Object.keys(reasonCount).length === 1 && reasonCount.fossil_only_tree;
@@ -219,21 +219,21 @@ function nodePlacementBlock(set) {
     ? h(
         'div',
         null,
-        h('p', { class: 'prose' }, assessable.length ? `${fmtInt(not.length)} of them are not assessable: ${reasonsText(reasonCount)}. For these the share of draws would measure the list of members of the group, not the posterior, so none is shown and they are left out of the counts above.` : onlyFossils ? NOT_ASSESSABLE_FOSSILS : `Not assessable for this set: ${reasonsText(reasonCount)}. The share of draws would measure the list of members of the group, not the posterior, so none is shown.`),
+        h('p', { class: 'prose' }, assessable.length ? `${fmtInt(not.length)} not assessable (${reasonsText(reasonCount)}), excluded from the counts above.` : onlyFossils ? NOT_ASSESSABLE_FOSSILS : `Not assessable: ${reasonsText(reasonCount)}.`),
       )
     : null;
   if (!assessable.length) {
-    const all0 = h('details', { class: 'summary' }, h('summary', null, `All ${fmtInt(n)} node-placed taxa, with the reason`));
+    const all0 = h('details', { class: 'summary' }, h('summary', null, `All ${fmtInt(n)} node-placed taxa`));
     let b0 = false;
     all0.addEventListener('toggle', () => {
       if (!all0.open || b0) return;
       b0 = true;
       all0.append(table(ks.slice(0, 5000)));
     });
-    return h('div', { class: 'nodeplace' }, intro, notBlock, h('p', { class: 'prose' }, h('b', null, 'Consistency, not correctness. '), 'Where a share is shown it says how consistent the placement rule is with the posterior; it never says that a placement is right, and nothing here validates any ancient interaction.'), all0);
+    return h('div', { class: 'nodeplace' }, intro, notBlock, h('p', { class: 'prose' }, h('b', null, 'Posterior consistency, not correctness. '), 'Nothing here validates an ancient interaction.'), all0);
   }
   const worst = assessable.filter((k) => share(k) < 1).sort((a, b) => share(a) - share(b) || a - b);
-  const all = h('details', { class: 'summary' }, h('summary', null, `All ${fmtInt(n)} node-placed taxa, least consistent first${not.length ? ', then the not assessable' : ''}`));
+  const all = h('details', { class: 'summary' }, h('summary', null, `All ${fmtInt(n)} node-placed taxa, least consistent first${not.length ? ' (plus not assessable)' : ''}`));
   let built = false;
   all.addEventListener('toggle', () => {
     if (!all.open || built) return;
@@ -246,14 +246,13 @@ function nodePlacementBlock(set) {
     'div',
     { class: 'nodeplace' },
     intro,
-    h('p', { class: 'prose' }, `For each of the ${fmtInt(m)} assessable ones, the placement rule was run on ${nDraws.length === 1 ? `each of the ${fmtInt(nDraws[0])} draws` : `every posterior draw the set holds (${fmtInt(nDraws[0])} to ${fmtInt(nDraws[nDraws.length - 1])} per tree)`} and counted where it resolves to one node. It fails in a draw when a named group is not a clade there (not monophyletic), when an anchor is missing from the tree, or when it names no single node (ambiguous: a label on several tips, or the crown of a single tip).`),
-    h('p', { class: 'prose' }, h('b', null, 'Consistency, not correctness. '), 'The share is how consistent the placement rule is with the posterior. It does not say that the placement is right: a rule that resolves in every draw can still be wrong, and nothing here validates any ancient interaction.'),
+    h('p', { class: 'prose' }, `Each rule was tested across ${nDraws.length === 1 ? `all ${fmtInt(nDraws[0])} draws` : `${fmtInt(nDraws[0])}–${fmtInt(nDraws[nDraws.length - 1])} draws per tree`}; failures occur when a named group is non-monophyletic, an anchor is missing, or no single node matches. `, h('b', null, 'Posterior consistency, not correctness: '), 'these shares measure agreement with the draws, and nothing here validates an ancient interaction.'),
     notBlock,
     h('div', { class: 'tbl-scroll' }, h('table', { class: 'plain narrow' }, h('caption', { class: 'sr' }, 'Assessable node-placed taxa by the share of draws in which the placement resolves'), h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Placement resolves in'), h('th', { scope: 'col', class: 'n' }, 'Taxa'), h('th', { scope: 'col', class: 'n' }, 'Share of assessable taxa'))), h('tbody', null, bands.map(([label, test]) => {
       const c = assessable.filter((k) => test(share(k))).length;
       return h('tr', null, h('th', { scope: 'row' }, label), h('td', { class: 'n' }, fmtInt(c)), h('td', { class: 'n' }, `${((c / m) * 100).toFixed(c === m || c === 0 ? 0 : 1)}%`));
     })))),
-    h('p', { class: 'sub' }, `${fmtInt(everyDraw)} of ${fmtInt(m)} resolve in every draw. Hover a taxon in the figure to see its own count. The same counts, with the reason for each taxon that is not assessable, are in placement_feasibility.csv of the download.`),
+    h('p', { class: 'sub' }, `${fmtInt(everyDraw)} of ${fmtInt(m)} resolve in every draw. Hover a taxon in the figure for its count; full results are in placement_feasibility.csv.`),
     worst.length ? h('div', null, h('h3', null, `Least consistent placements${worst.length > 10 ? ' (10 of ' + fmtInt(worst.length) + ')' : ''}`), table(worst.slice(0, 10))) : null,
     all,
   );
@@ -309,19 +308,19 @@ function treePicker(variants, set, onPick, current, app) {
   const table = h(
     'details',
     { class: 'chooser' },
-    h('summary', null, 'Which tree should I use? ', h('span', { class: 'sub-inline' }, 'Use the published tree for headline analyses, and grafted or taxon trees for sensitivity checks and group-level work.')),
+    h('summary', null, 'Which tree should I use? ', h('span', { class: 'sub-inline' }, 'Published tree for main analyses; grafted or taxon trees for sensitivity or group-level checks.')),
     h(
       'div',
       { class: 'tbl-scroll' },
       h(
         'table',
         { class: 'plain compact' },
-        h('caption', { class: 'sr' }, 'Tree variants of this set and the analyses each suits'),
+        h('caption', { class: 'sr' }, 'Tree variants of this dataset and the analyses each suits'),
         h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Tree'), h('th', { scope: 'col' }, 'What it is'), h('th', { scope: 'col' }, 'Grafted tips'), h('th', { scope: 'col', class: 'n' }, 'Age error when tested'), h('th', { scope: 'col' }, 'Posterior'), h('th', { scope: 'col' }, 'Suits'))),
         h('tbody', null, rows),
       ),
     ),
-    h('p', { class: 'sub' }, 'Use grafted trees for sensitivity analyses only. In our simulations interaction signal and network reconstruction stayed within tolerance up to 10% grafted tips when anchored at a family and 60% at a genus, but trait rates and Blomberg\u2019s K were distorted at every share. ', h('a', { href: '#/guide?tree-choice' }, 'Which tree to use'), '.'),
+    h('p', { class: 'sub' }, 'Grafted trees are for sensitivity checks only: simulations stayed within tolerance up to 10% family-anchored and 60% genus-anchored grafts, while trait rates and Blomberg\u2019s K were biased at every share. ', h('a', { href: '#/guide?tree-choice' }, 'Which tree to use'), '.'),
   );
   return { seg, table, setCurrent: (v) => buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === v))) };
 }
@@ -412,8 +411,8 @@ function layersTable(s, descriptions) {
   return h(
     'div',
     { class: 'tbl-scroll' },
-    h('table', { class: descriptions ? 'plain' : 'plain narrow' }, h('caption', { class: 'sr' }, 'Time layers of this set'), h('thead', null, head), h('tbody', null, body)),
-    taxaOnly ? h('p', { class: 'sub' }, 'Layers with zero links record fossil taxa without dated interactions; the oldest link age reflects the earliest layer that contains links.') : null,
+    h('table', { class: descriptions ? 'plain' : 'plain narrow' }, h('caption', { class: 'sr' }, 'Time layers of this dataset'), h('thead', null, head), h('tbody', null, body)),
+    taxaOnly ? h('p', { class: 'sub' }, 'Zero-link layers hold fossil taxa without dated interactions.') : null,
   );
 }
 
@@ -433,12 +432,12 @@ function evidenceBlock(s) {
   const total = keys.reduce((n, k) => n + ev[k], 0);
   if (!keys.length) return h('p', { class: 'muted' }, 'This dataset contains no interaction links.');
   const label = (k) => EVIDENCE_LABEL[k] || k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
-  if (keys.length === 1) return h('p', { class: 'prose' }, `All ${fmtInt(total)} links have the same evidence type: `, h('b', null, label(keys[0])), '.');
+  if (keys.length === 1) return h('p', { class: 'prose' }, `All ${fmtInt(total)} links: `, h('b', null, label(keys[0])), '.');
   const max = Math.max(...keys.map((k) => ev[k]));
   return h(
     'div',
     { class: 'evidence' },
-    h('p', { class: 'sub' }, `${fmtInt(total)} links by evidence type, ${EVIDENCE_NOTE}.`),
+    h('p', { class: 'sub' }, `${fmtInt(total)} links by evidence type (${EVIDENCE_NOTE}).`),
     h(
       'ul',
       null,
@@ -459,13 +458,13 @@ function evidenceBlock(s) {
 function qualityBlock(s, qtext) {
   const isRef = s.kind === 'tree_resource';
   const q = s.quality;
-  if (!q) return h('p', { class: 'muted' }, 'Quality scores have not yet been computed for this dataset.');
+  if (!q) return h('p', { class: 'muted' }, 'Quality scores are not available for this dataset.');
   const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
   // A withheld score says why, gives the range it could take, and shows a weak estimate where one exists.
   const withheldNote = (lo, hi, weak, kind) => {
-    const bits = [`Withheld: ${joinReasons(q.withheld_reason) ? joinReasons(q.withheld_reason).replace(/[.]$/, '') : 'an ingredient the score needs is missing for this set'}.`];
-    if (isNum(lo) && isNum(hi) && hi > lo) bits.push(`It could lie between ${fmtScore(lo)} and ${fmtScore(hi)}.`);
-    if (isNum(weak)) bits.push(`A weak estimate, from ${KIND_PLAIN[kind] ? KIND_PLAIN[kind].short : kind || 'a weaker ingredient'}, is ${fmtScore(weak)}.`);
+    const bits = [`Withheld: ${joinReasons(q.withheld_reason) ? joinReasons(q.withheld_reason).replace(/[.]$/, '') : 'a required component is missing'}.`];
+    if (isNum(lo) && isNum(hi) && hi > lo) bits.push(`Possible range: ${fmtScore(lo)}–${fmtScore(hi)}.`);
+    if (isNum(weak)) bits.push(`Weak estimate (${KIND_PLAIN[kind] ? KIND_PLAIN[kind].short : kind || 'proxy'}): ${fmtScore(weak)}.`);
     return bits.join(' ');
   };
   const meter = (label, v, hint, w) =>
@@ -482,7 +481,7 @@ function qualityBlock(s, qtext) {
   return h(
     'div',
     { class: 'quality' },
-    h('div', { class: 'meters' }, meter('Phylogeny robustness', q.phylo_score, 'Tree support and how few tips are stand-ins.', [q.phylo_lo, q.phylo_hi, q.phylo_score_weak, q.phylo_support_kind]), meter('Sampling completeness', q.sampling_score, 'Link completeness, singleton share and effort.', isRef ? 'ref' : [q.sampling_lo, q.sampling_hi, q.sampling_score_weak, q.completeness_kind])),
+    h('div', { class: 'meters' }, meter('Phylogeny robustness', q.phylo_score, 'Posterior clade support and share of non-stand-in tips.', [q.phylo_lo, q.phylo_hi, q.phylo_score_weak, q.phylo_support_kind]), meter('Sampling completeness', q.sampling_score, 'Estimated link completeness, singleton share and sampling effort.', isRef ? 'ref' : [q.sampling_lo, q.sampling_hi, q.sampling_score_weak, q.completeness_kind])),
     ...[q.phylo_support_kind, q.completeness_kind].filter((k) => KIND_PLAIN[k]).map((k) => h('p', { class: 'basis' }, h('b', null, 'Weak estimate: ' + KIND_PLAIN[k].short + '. '), KIND_PLAIN[k].words)),
     typeof q.weak_basis === 'string' && q.weak_basis.trim() ? h('p', { class: 'basis' }, h('b', null, 'Basis for weak estimates: '), formatCounts(q.weak_basis)) : null,
     typeof q.basis === 'string' && q.basis.trim() ? h('p', { class: 'basis' }, h('b', null, 'Scoring basis: '), formatCounts(q.basis)) : null,
@@ -497,7 +496,7 @@ function qualityBlock(s, qtext) {
           caveats.includes(qtext.notes) ? null : fact('Notes', qtext.notes),
         )
       : null,
-    h('p', { class: 'sub' }, 'Screening summaries rather than validated quality benchmarks. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
+    h('p', { class: 'sub' }, 'Screening summaries only. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
   );
 }
 
@@ -537,12 +536,12 @@ function treeCards(set, s, app) {
           fact(t.ultrametric ? 'Root age' : 'Root to youngest tip', t.root_age_ma != null ? t.ultrametric ? fmtAge(t.root_age_ma) : fmtAge(t.root_age_ma).replace(' Ma', ' Myr') : null),
           fact('Branch lengths', t.ultrametric ? 'ultrametric' : 'not ultrametric (tips have different ages)'),
           !t.ultrametric && !anchored.has(ti)
-            ? fact('Calendar time', `Unanchored in absolute time: no tip carries a calendar age, so branch lengths measure Myr back from the youngest tip rather than Ma.${s.counts.links && !set.taxa.tree.includes(ti) ? ' Omitted from the figure because no taxon in this set maps to it.' : ''}`)
+            ? fact('Calendar time', `Unanchored in calendar time (no dated tips; branch lengths are Myr back from the youngest tip).${s.counts.links && !set.taxa.tree.includes(ti) ? ' Omitted from figure: no mapped taxa.' : ''}`)
             : null,
           standIn ? fact('Stand-in', standIn.reason) : null,
           fact('Choice', t.choice),
           fact('Source', t.source),
-          fact('Posterior', p ? (posteriorLink(app, t) ? [posteriorLink(app, t), `. ${p.source}`] : `${fmtInt(p.n_samples)} samples. ${p.source}${p.in_download ? ' Included in the download.' : ' Omitted from the zip (file too large).'}`) : 'No posterior sample available.'),
+          fact('Posterior', p ? (posteriorLink(app, t) ? [posteriorLink(app, t), `. ${p.source}`] : `${fmtInt(p.n_samples)} samples. ${p.source}${p.in_download ? ' Included in zip.' : ' Omitted from zip (too large).'}`) : 'No posterior sample.'),
         ),
       );
     }),
@@ -555,9 +554,9 @@ const VIEWS = {
     label: 'Families',
     folder: '_family',
     text: (s, v) => [
-      `The links pooled by family: ${fmtInt(v.links)} pairs of families, placed on a dated family tree`,
-      v.nematode_tree ? ' and, for nematodes, a tree of their own' : '',
-      `. ${Math.round(100 * viewShare(s, 'family'))}% of the dataset\u2019s links join two families on a tree, against ${Math.round((100 * s.links_on_trees.both) / s.counts.links)}% of species pairs. It suits questions about deep history and says nothing about species within a family. `,
+      `Links pooled by family: ${fmtInt(v.links)} family pairs on a dated family tree`,
+      v.nematode_tree ? ' (plus a nematode tree)' : '',
+      `. Covers ${Math.round(100 * viewShare(s, 'family'))}% of links, vs ${Math.round((100 * s.links_on_trees.both) / s.counts.links)}% at species level. Suited to deep-time questions across families. `,
       h('a', { href: '#/guide?families' }, 'When to use it'),
       '.',
     ],
@@ -566,8 +565,8 @@ const VIEWS = {
     label: 'Open Tree',
     folder: '_opentree',
     text: (s, v) => [
-      `The same links, with ${v.sides.map((x) => (x === 'web' ? 'all taxa' : `side ${x}`)).join(' and ')} on the dated Open Tree of Life, which holds more of these species than the dataset\u2019s own trees. `,
-      `${Math.round(100 * viewShare(s, 'opentree'))}% of the links join two species on a tree, against ${Math.round((100 * s.links_on_trees.both) / s.counts.links)}%. Only species close to a published date are used; other ages are interpolated, so trust the branching more than the branch lengths.`,
+      `Same links with ${v.sides.map((x) => (x === 'web' ? 'all taxa' : `side ${x}`)).join(' and ')} mapped onto the dated Open Tree of Life: `,
+      `${Math.round(100 * viewShare(s, 'opentree'))}% of links on tips, vs ${Math.round((100 * s.links_on_trees.both) / s.counts.links)}% on this dataset\u2019s own trees. Ages away from published calibrations are interpolated; trust topology over branch lengths.`,
     ],
   },
 };
@@ -589,14 +588,13 @@ function figureCaption(model) {
   const rest = n - tipTaxa - genTaxa - atNode;
   const v = model.view ? model.view.variant : 'published';
   const over = model.view && model.view.fraction && Object.values(model.view.fraction).some((x) => x > GRAFT_TESTED_MAX);
-  const lead = v === 'grafted' ? ` Showing the grafted variant (sensitivity analyses only): dashed, lighter branches indicate taxonomically added tips${over ? ', more than 60% on at least one side (above the simulated range)' : ''}.` : v === 'scaffold' ? ' Showing the classification-based taxon tree: node ages are first-appearance bounds and dashed branches represent the taxonomic scaffold.' : v === 'collapsed' ? ' Showing the genus-collapsed view of the published tree (one tip per monophyletic genus, without imputation).' : '';
-  const cover = ` ${fmtInt(tipTaxa)} of ${fmtInt(n)} taxa are tips of a drawn tree${genTips ? `; ${fmtInt(genTips)} genera are tips of the published tree cut at genus, and hold ${fmtInt(genTaxa)} taxa` : ''}${atNode ? `; ${fmtInt(atNode)} are placed at a node and drawn as a fan of short dashed branches with a hollow end, with no position inside the clade implied` : ''}${rest > 0 ? `; ${fmtInt(rest)} ${rest === 1 ? 'has' : 'have'} no place in these trees${model.unresolved ? ` (${fmtInt(model.unresolved)} name${model.unresolved === 1 ? 's' : ''} a node the tree does not contain)` : ''}` : ''}.`;
-  const tail = ' Cells are coloured by the time layer of the link.' + lead + cover;
+  const lead = v === 'grafted' ? ` Grafted variant (sensitivity only; dashed branches are added tips${over ? ', >60% on at least one side' : ''}).` : v === 'scaffold' ? ' Taxon tree (first-appearance age bounds; dashed branches are taxonomic scaffold).' : v === 'collapsed' ? ' Genus-collapsed published tree (one tip per monophyletic genus).' : '';
+  const cover = ` ${fmtInt(tipTaxa)} of ${fmtInt(n)} taxa on tree tips${genTips ? `; ${fmtInt(genTaxa)} on ${fmtInt(genTips)} collapsed genera` : ''}${atNode ? `; ${fmtInt(atNode)} node-placed (dashed fans)` : ''}${rest > 0 ? `; ${fmtInt(rest)} unplaced${model.unresolved ? ` (${fmtInt(model.unresolved)} unresolved node)` : ''}` : ''}. Cells coloured by time layer.`;
   if (model.isWeb) {
-    return (model.rows.hasTree ? 'One tree on both axes, drawn to scale in Ma; tips in tree order.' : 'This set has no tree for its taxa, so rows and columns are listed without one.') + ' Rows are consumers, columns are what they eat.' + tail;
+    return (model.rows.hasTree ? 'One dated tree (Ma) on both axes.' : 'No tree for this dataset.') + ' Rows: consumers; columns: resources.' + lead + cover;
   }
-  const side = (axis, which, where) => (axis.hasTree ? `the tree of side ${which} on the ${where}` : `no tree for side ${which} (its taxa have no tip), so its ${where} are listed without one`);
-  return `${side(model.rows, 'a', 'rows').replace(/^./, (c) => c.toUpperCase())}; ${side(model.cols, 'b', 'columns')}. Trees are drawn to scale in Ma with tips in tree order.${tail}`;
+  const side = (axis, which, where) => (axis.hasTree ? `side ${which} tree on ${where}` : `no tree for side ${which}`);
+  return `${side(model.rows, 'a', 'rows').replace(/^./, (c) => c.toUpperCase())}; ${side(model.cols, 'b', 'columns')} (scale in Ma).${lead}${cover}`;
 }
 
 function figureSummary(model, s) {
@@ -650,12 +648,12 @@ export function renderSet(root, app, id) {
     actions.append(
       h('a', { class: 'btn primary', href: dl.href, download: dl.asset ? null : '' }, icon('down'), `Download zip${dl.size ? ' (' + fmtBytes(dl.size) + ')' : ''}`),
       ...(dl.asset ? [h('p', { class: 'sub' }, `This file is ${hostedNote(dl.asset)}.`)] : []), // (Element.append would print a null as the word)
-      h('p', { class: 'sub' }, `Links, taxa and trees, with README, licence and citation.${s.posterior && s.posterior.trees ? ' Posterior samples are separate files, linked under Trees below.' : ''}`),
+      h('p', { class: 'sub' }, `CSV tables, Newick trees, README, licence and citation.${s.posterior && s.posterior.trees ? ' Posteriors are linked under Trees below.' : ''}`),
     );
-    if (s.basis === 'licence_nc') actions.append(h('p', { class: 'sub facts-note' }, 'Released under CC BY-NC: reusable for non-commercial work with attribution.'));
-    if (s.basis === 'facts_no_licence') actions.append(h('p', { class: 'sub facts-note' }, 'Shared as factual data (no licence stated by the source); please cite the original source.'));
+    if (s.basis === 'licence_nc') actions.append(h('p', { class: 'sub facts-note' }, 'CC BY-NC: non-commercial reuse with attribution.'));
+    if (s.basis === 'facts_no_licence') actions.append(h('p', { class: 'sub facts-note' }, 'Shared as factual data (no licence stated); cite the original source.'));
   } else {
-    actions.append(h('p', { class: 'nodata' }, h('b', null, 'No data are published for this set.'), ` Redistribution is recorded as ${reason.word}; the reason is explained below.`));
+    actions.append(h('p', { class: 'nodata' }, h('b', null, 'No data published for this dataset.'), ` Redistribution is ${reason.word}; see below.`));
   }
   const sourceUrl = isHttp(s.source_url) ? s.source_url : null;
   if (sourceUrl) actions.append(h('a', { class: 'btn', href: sourceUrl, target: '_blank', rel: 'noopener' }, 'Original source', icon('external')));
@@ -669,8 +667,8 @@ export function renderSet(root, app, id) {
   const usesTrees = idsOf(s.uses_trees);
   const refNote = isRef
     ? [
-        h('p', { class: 'ref-note' }, 'Standalone reference phylogeny without interaction links, used by interaction datasets to place taxa.'),
-        usedBy.length ? h('p', { class: 'ref-used' }, h('b', null, 'Used by: '), setLinks(usedBy)) : h('p', { class: 'ref-used' }, 'Published as a standalone dated phylogeny; not yet referenced by an interaction set.'),
+        h('p', { class: 'ref-note' }, 'Standalone dated phylogeny without interaction links.'),
+        usedBy.length ? h('p', { class: 'ref-used' }, h('b', null, 'Used by: '), setLinks(usedBy)) : h('p', { class: 'ref-used' }, 'Not yet referenced by an interaction dataset.'),
       ]
     : null;
 
@@ -693,7 +691,7 @@ export function renderSet(root, app, id) {
   const listQuery = filterToQuery();
   // Facts that decide whether the dataset fits stay in view; the rest are one click away.
   const moreFacts = [
-    fact('Kind', s.kind === 'tree_resource' ? 'reference tree' : s.kind),
+    fact('Kind', kindWord(s.kind)),
     fact('Interaction, as recorded', s.interaction),
     fact('Time frame', s.time_frame),
     fact('Placed on a tree', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : null),
@@ -747,7 +745,7 @@ export function renderSet(root, app, id) {
         h(
           'div',
           null,
-          h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Read the notes under Trees below before relying on branch lengths or tip placement.' : 'Only metadata is published here, so the tree itself cannot be shown.', standIns.some((e) => derivedIds.has(e.tree_id)) ? ' Grafted and taxon trees are opt-in variants for sensitivity checks rather than the default view.' : ''),
+          h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Check Trees below before relying on branch lengths or tip placement.' : 'Metadata only; tree files are not published.', standIns.some((e) => derivedIds.has(e.tree_id)) ? ' Grafted and taxon trees are opt-in sensitivity variants.' : ''),
           h('ul', null, standIns.map((e) => h('li', null, h('b', null, e.tree_id), e.clade ? ` (${e.clade})` : '', e.reason ? ': ' + e.reason : '', /[.!?]$/.test(e.reason || '') ? '' : '.'))),
         ),
       ),
@@ -765,22 +763,22 @@ export function renderSet(root, app, id) {
         h(
           'p',
           { class: 'prose' },
-          `HYRAX publishes full datasets wherever redistribution is permitted (open or non-commercial licences, or factual records without a stated licence). Because this source restricts redistribution, only metadata, counts, time layers, and quality scores are shown here. ${reason.why}`,
+          `HYRAX publishes full datasets when redistribution is permitted. Because this source restricts redistribution, only metadata, counts, time layers and quality scores are shown. ${reason.why}`,
         ),
         h('dl', { class: 'facts' }, fact('Licence', s.licence), fact('Redistribution', s.redistribution)),
         sourceUrl
           ? h('p', null, h('a', { class: 'btn', href: sourceUrl, target: '_blank', rel: 'noopener' }, 'Go to the source', icon('external')))
-          : h('p', { class: 'prose' }, 'This set is compiled from several sources. Each is listed in the citation above, with a link where it has a DOI.'),
+          : h('p', { class: 'prose' }, 'Compiled from multiple sources; see the citation above.'),
       );
 
   // ---- layers ----
   const mini = layerRuler(s.layers);
   const layersSec = h('section', { class: 'block', 'aria-labelledby': 'layers-h' }, h('h2', { id: 'layers-h' }, s.layers.length > 1 ? `${s.layers.length} time layers` : s.layers.length === 1 ? 'One time layer' : 'No time layers'));
   if (!s.layers.length) {
-    layersSec.append(h('p', { class: 'prose' }, 'Standalone reference tree without interaction links or time layers.'));
+    layersSec.append(h('p', { class: 'prose' }, 'Standalone reference tree; no interaction layers.'));
   } else {
-    if (s.layers.length === 1) layersSec.append(h('p', { class: 'prose' }, `All links in this dataset belong to a single time layer: ${s.layers[0].layer}, ${fmtAge(s.layers[0].age_ma)} (${ageWords(s.layers[0].age_ma)}).`));
-    else layersSec.append(h('p', { class: 'prose' }, 'Each link is tagged by its time layer, plotted below on a log age scale (layers within the same geological period use distinct tints).'));
+    if (s.layers.length === 1) layersSec.append(h('p', { class: 'prose' }, `Single time layer: ${s.layers[0].layer} (${fmtAge(s.layers[0].age_ma)}${s.layers[0].age_ma > 0 ? ', ' + ageWords(s.layers[0].age_ma) : ''}).`));
+    else layersSec.append(h('p', { class: 'prose' }, 'Links by time layer on a log age scale.'));
     cleanups.push(mini.destroy);
     layersSec.append(mini.el);
   }
@@ -806,17 +804,17 @@ export function renderSet(root, app, id) {
   };
   const q = s.quality;
   const score = (v) => (v == null ? 'withheld' : fmtScore(v));
-  const trees = fold('Trees', `${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}: sources, dating and posterior samples`);
-  const prov = fold('Where the tips come from', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa have a tip` : '');
+  const trees = fold('Trees', `${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`);
+  const prov = fold('Tip provenance', s.counts.taxa ? `${fmtInt(s.counts.tip_placed)} of ${fmtInt(s.counts.taxa)} taxa on tips` : '');
   const f = s.placement_feasibility;
-  const nodes = fold('Taxa placed at a node', f ? `${fmtInt(f.n_taxa)} ${f.n_taxa === 1 ? 'taxon' : 'taxa'}, ${f.n_assessable ? `${fmtInt(f.n_assessable)} testable across the posterior trees` : 'none testable across the posterior trees'}` : '');
-  const quality = fold('Quality', q ? `Phylogeny ${score(q.phylo_score)}${isRef ? '' : `, sampling ${score(q.sampling_score)}`}${fewRefs(q) ? '; few listed references, read with care' : ''}` : 'not scored');
-  const review = fold('Review', `${STATUS_WORD[rv.status]}, ${rv.open_data_errors ? fmtInt(rv.open_data_errors) : 'no'} open data ${rv.open_data_errors === 1 ? 'error' : 'errors'}`);
+  const nodes = fold('Node placements', f ? `${fmtInt(f.n_taxa)} ${f.n_taxa === 1 ? 'taxon' : 'taxa'}, ${f.n_assessable ? `${fmtInt(f.n_assessable)} testable` : 'none testable'}` : '');
+  const quality = fold('Quality', q ? `Phylogeny ${score(q.phylo_score)}${isRef ? '' : `, sampling ${score(q.sampling_score)}`}${fewRefs(q) ? ' (few references)' : ''}` : 'not scored');
+  const review = fold('Review', `${STATUS_WORD[rv.status]}, ${rv.open_data_errors ? fmtInt(rv.open_data_errors) : 'no'} open ${rv.open_data_errors === 1 ? 'error' : 'errors'}`);
   quality.body.append(qualityBlock(s, null));
   review.body.append(
     h('p', { class: 'rv-line' }, statusMark(s), ' ', errorsLink(), '.'),
     reviewerBlock(s),
-    h('p', { class: 'sub' }, 'Independent reviewers check datasets against their original sources, and the maintainer confirms each verdict. ', h('a', { href: '#/about?review' }, 'How datasets are reviewed'), '.'),
+    h('p', { class: 'sub' }, 'Reviews check datasets against original sources and are confirmed by the maintainer. ', h('a', { href: '#/about?review' }, 'How datasets are reviewed'), '.'),
     h('p', null, h('a', { class: 'btn', href: reviewUrl(s.id), target: '_blank', rel: 'noopener' }, 'Review this dataset', icon('external'))),
   );
   page.append(
@@ -975,7 +973,7 @@ export function renderSet(root, app, id) {
           treeChoice = Number(sel.value);
           build();
         });
-        intro.push(h('p', { class: 'prose' }, 'Standalone dated phylogeny drawn to scale in Ma. On non-ultrametric trees, tips end at their respective ages and carry a marker in their geological period colour.'));
+        intro.push(h('p', { class: 'prose' }, 'Dated phylogeny drawn to scale in Ma. Non-ultrametric tips end at their age with a geological period marker.'));
         intro.push(h('div', { class: 'pick' }, h('label', { for: 'treepick' }, 'Tree'), sel));
       }
       figSlot.append(...intro, holder, summaryHolder);

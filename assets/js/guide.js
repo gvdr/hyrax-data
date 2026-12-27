@@ -1,11 +1,11 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code is R and was run on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=fce204f3d3';
-import { setsHref } from './facets.js?v=fce204f3d3';
-import { loaderCode, codeBlock } from './code.js?v=fce204f3d3';
-import { downloadOf } from './assets.js?v=fce204f3d3';
-import { renderProse, DOI } from './prose.js?v=fce204f3d3';
+import { h, fmtInt } from './util.js?v=7d115bbe43';
+import { setsHref } from './facets.js?v=7d115bbe43';
+import { loaderCode, codeBlock } from './code.js?v=7d115bbe43';
+import { downloadOf } from './assets.js?v=7d115bbe43';
+import { renderProse, DOI } from './prose.js?v=7d115bbe43';
 
 const EXAMPLE = 'birds_plants';
 
@@ -40,50 +40,48 @@ export function renderGuide(root, app, query) {
           [
             'start',
             'Use the data',
-            h('p', null, 'Every dataset on this site is a network of recorded interactions between taxa, with a table that says which tip of which dated tree each taxon corresponds to. The layout is the same in all of them, so code written for one dataset reads the others.'),
-            h('p', null, 'This page goes from choosing a dataset to a network and two trees in matching order. The code is in R; the files are plain CSV and Newick, so any other language works too.'),
+            h('p', null, 'Every dataset pairs recorded interactions with a taxon-to-tip table in one shared layout, so the same code works across the collection. Examples below use R, though the CSV and Newick files work in any language.'),
           ],
           [
             'choose',
             '1. Choose a dataset',
-            h('p', null, 'The ', h('a', { href: setsHref() }, 'Datasets'), ' page filters on the three things that usually decide whether a dataset fits:'),
+            h('p', null, 'Filter on the ', h('a', { href: setsHref() }, 'Datasets'), ' page by:'),
             h(
               'ul',
               null,
-              li('Trees.', 'A dated tree on both sides, one side, or none. A side counts as having a tree when at least a quarter of its taxa are on it; the dataset page gives the exact share.'),
-              li('Time.', 'Most datasets hold present-day links only. To compare a reconstruction with recorded past links, pick one with ', h('a', { href: setsHref({ age: 'past' }) }, 'present and past links'), '.'),
+              li('Trees.', 'Dated tree on both sides, one side, or none (a side counts at ≥25% coverage; exact shares appear on each dataset page).'),
+              li('Time.', 'Present-only or ', h('a', { href: setsHref({ age: 'past' }) }, 'present and past links'), '.'),
               li('Interaction.', 'Predation, herbivory, parasitism, frugivory and seed dispersal, pollination, or symbiosis.'),
             ),
-            h('p', null, 'Then read two parts of the dataset page before downloading: the notice at the top, if there is one, which says when a tree is a stand-in; and the evidence types, which range from direct observation to model prediction.'),
+            h('p', null, 'Before downloading, check any stand-in tree banner at the top of the dataset page and the evidence breakdown.'),
           ],
           [
             'load',
             '2. Download and load',
-            h('p', null, 'Each zip unpacks to one folder. Three tables carry the data:'),
+            h('p', null, 'Each zip unpacks to one folder with three core tables:'),
             h(
               'ul',
               null,
-              li('links.csv', 'has one row per recorded link: the two taxa (a and b), the interaction, the time layer, the evidence type, and the references.'),
-              li('taxa.csv', 'has one row per taxon: its side, name, age, and the tree and tip it corresponds to.'),
-              li('trees.csv', 'lists the tree files under trees/, with their source and root age. Branch lengths are in millions of years.'),
+              li('links.csv', 'One row per link: taxa (a, b), interaction, time layer, evidence type and references.'),
+              li('taxa.csv', 'One row per taxon: side, name, age, tree and tip.'),
+              li('trees.csv', 'Tree files under trees/, with source and root age (branch lengths in Myr).'),
             ),
-            h('p', null, 'layers.csv, where present, gives the age range of each time layer. README.md records how the dataset was built and its known problems. This example uses ', h('a', { href: '#/set/' + EXAMPLE }, 'birds and plant families'), '; the page of every dataset has the same code with its own address.'),
+            h('p', null, 'layers.csv (when present) gives layer age ranges; README.md documents build notes and caveats. Example: ', h('a', { href: '#/set/' + EXAMPLE }, 'birds and plant families'), ' (every dataset page provides its own snippet).'),
             codeBlock(loaderCode(EXAMPLE, downloadOf(app, ex).href), 'R: download and read one dataset'),
           ],
           [
             'align',
             '3. Line up the network with its trees',
-            h('p', null, 'Keep one time layer, replace each taxon by its tip, and order the rows and columns as the tips of the two trees.'),
+            h('p', null, 'Filter to one time layer, map taxa to tips, and align the matrix to tree tip order:'),
             codeBlock(ALIGN, 'R: a network and two trees in the same order'),
-            h('p', null, 'net, tree_a and tree_b are now ready for your method: phylogenetic signal, cophylogeny, ancestral reconstruction, link prediction.'),
-            h('p', null, 'In a food web both ends of a link are on one side, called web, with one tree. Use the same lookup for a and b, and the same tree for rows and columns.'),
+            h('p', null, 'net, tree_a and tree_b are ready for phylogenetic signal, cophylogeny, ancestral reconstruction or link prediction. For food webs (side = "web"), use the same lookup and tree for both axes.'),
           ],
           [
             'past',
             '4. Compare with the recorded past',
-            h('p', null, 'In a dataset with past layers, fit on the present-day links only, then see how your method ranks the pairs that were recorded in the past.'),
+            h('p', null, 'In multi-time datasets, fit on present links and evaluate against held-out past layers:'),
             codeBlock(PAST, 'R: the past links held back from the fit'),
-            h('p', null, 'The fossil taxa are tips of the same tree, so the past links sit on the same phylogeny as the present ones. Past layers are small and shaped by what is preserved: a pair with no past record is not evidence that the two did not interact, and a recorded pair is only as good as its evidence.'),
+            h('p', null, 'Fossil taxa sit on the same tree. Past layers are sparse and biased by preservation: missing past records do not imply absence, and recorded pairs remain bounded by their evidence.'),
           ],
         ],
       ],
@@ -93,7 +91,7 @@ export function renderGuide(root, app, query) {
           [
             'tree-choice',
             'Which tree to use',
-            h('p', null, 'Some datasets offer more than one version of their trees. Run the main analysis on the published tree, or on the genus-collapsed one where species are missing. Use a tree with grafted tips only to check that a result holds.'),
+            h('p', null, 'Some datasets include multiple tree variants. Use the published tree (or genus-collapsed view) for main analyses; keep grafted trees for sensitivity checks.'),
             h(
               'div',
               { class: 'tbl-scroll' },
@@ -106,42 +104,39 @@ export function renderGuide(root, app, query) {
                   'tbody',
                   null,
                   [
-                    ['Interaction signal (Mantel-type) and ancestral-network reconstruction', 'Main analysis', 'Genus-level means', 'Sensitivity check, within the limits below', 'No'],
-                    ['Trait rates (\u03C3\u00B2), Blomberg\u2019s K and other branch-length statistics', 'Main analysis, where dated', 'No (collapsing biases rates)', 'No (inflates \u03C3\u00B2, lowers K)', 'No (ages are bounds)'],
+                    ['Interaction signal (Mantel-type) and ancestral-network reconstruction', 'Main analysis', 'Genus-level means', 'Sensitivity check, within limits below', 'No'],
+                    ['Trait rates (\u03C3\u00B2), Blomberg\u2019s K and other branch-length statistics', 'Main analysis, where dated', 'No (biases rates)', 'No (inflates \u03C3\u00B2, lowers K)', 'No (ages are bounds)'],
                     ['Comparing groups (phylum, class)', 'Where sampled', 'Yes', 'No', 'Group level only'],
                   ].map((r) => h('tr', null, h('th', { scope: 'row' }, r[0]), r.slice(1).map((c) => h('td', null, c)))),
                 ),
               ),
             ),
-            h('p', null, 'The limits come from a ', h('a', { href: 'methods/samemask-README.md' }, 'simulation of 800 worlds'), ' in which tips were removed, grafted back, and compared with the full tree. Signal and reconstruction stayed within tolerance up to 60% grafted tips when species were added inside a sampled genus (the most that was tested), but only up to 10% when whole genera were added inside a family. Trait rates and K were biased at every fraction. The models are simplified, so take the limits as guidance; WHICH_TREE.md in each download gives the shares for that dataset. ', DOI('10.1111/evo.12817', 'Rabosky 2015'), ' explains why rates suffer most.'),
-            h('p', null, h('a', { href: '#/about?trees' }, 'How each kind of tree is assembled'), '.'),
+            h('p', null, 'Limits come from an ', h('a', { href: 'methods/samemask-README.md' }, '800-world simulation'), ' masking and re-grafting tips: interaction signal and reconstruction stayed within tolerance up to 60% genus-anchored grafts (highest tested) and 10% family-anchored grafts, while trait rates and Blomberg\u2019s K were biased at every share (', DOI('10.1111/evo.12817', 'Rabosky 2015'), '). WHICH_TREE.md reports the shares per dataset. ', h('a', { href: '#/about?trees' }, 'How trees are assembled'), '.'),
           ],
           [
             'families',
             'When few species are on a tree',
-            h('p', null, 'For many groups, most of all moths and parasitic worms, no published dated tree holds most of the species. The Datasets page shows the share of links whose taxa are tips of a tree. Where families do clearly better, the dataset page offers a second version, Families, with its own download.'),
-            h('p', null, 'There the links are pooled by family and each tip is a family. A link says that at least one member of one family interacts with at least one member of the other; n_species_links says how many links of the dataset it stands for, and members.csv gives the family of every taxon. Use it for questions about deep history, such as whether old lineages keep their partners. It cannot answer questions about species within a family, and large, well-studied families have more links for that reason alone.'),
-            h('p', null, 'The family tree is that of ', DOI('10.1111/jse.13053', 'Del Risco et al. 2024'), '. Its ages agree well with a dated tree of insect families built from sequences (rank correlation 0.98 over 784 families), but about two thirds of the splits differ, so check any result that rests on which families are sisters. Nematode families use the tree of ', DOI('10.1038/s41559-026-03128-9', 'Lu et al. 2026'), '. We found no dated tree files for tapeworms, flukes and monogeneans, so links with them stay off the tree.'),
+            h('p', null, 'When species-level tree coverage is low (such as moths or parasitic worms), datasets with better family coverage offer a Families version with its own download.'),
+            h('p', null, 'Links are pooled by family: each link means at least one member of each family interacts (n_species_links gives the underlying count; members.csv lists member taxa). Useful for deep-time comparisons; larger, better-studied families naturally accumulate more links.'),
+            h('p', null, 'Family trees come from ', DOI('10.1111/jse.13053', 'Del Risco et al. 2024'), ' (ages correlate strongly with an insect sequence tree, r = 0.98 over 784 families, though ~2/3 of splits differ\u2014check results sensitive to sister relationships) and ', DOI('10.1038/s41559-026-03128-9', 'Lu et al. 2026'), ' for nematodes. Tapeworms, flukes and monogeneans lack dated trees and remain unplaced.'),
           ],
           [
             'evidence',
             'Evidence and quality',
-            h('p', null, 'Filter links.csv on evidence and certainty when your question needs stronger records. In a compiled dataset a missing link usually means that nobody recorded it, not that it was looked for and absent.'),
-            h('p', null, 'Some records name a genus or a family and not a species. The columns a_scope and b_scope of links.csv say how to read each side: taxon is this one species or unit, some_member is at least one member of the group, without saying which. The columns a_scope_basis and b_scope_basis say whether that comes from the source or is our default reading of the name. For questions at species level, links[links$a_scope == "taxon" & links$b_scope == "taxon", ] leaves the group records out.'),
-            h('p', null, 'The four GloBI food webs also have a support_rank for each link, strongest first: 1 two independent sources, 2 one study or database, 3 an expert list only, 4 repeated iNaturalist observations, 5 a single one. It is an order we chose, not a probability, so filter or sort by it rather than averaging it. For example, links[links$support_rank <= 2, ] keeps the links with a published study or two independent sources.'),
-            h('p', null, 'Two scores from 0 to 1 help with screening: how robust the trees are, and how completely the links were sampled. A score is withheld when a main ingredient is missing, so a dash is not a zero. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
-            h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference. '), 'Nothing here establishes that a particular ancient interaction took place.'),
+            h('p', null, 'Filter links.csv by evidence and certainty when stronger records are needed. Missing links in compiled networks usually reflect unsampled pairs.'),
+            h('p', null, 'For genus- or family-level records, a_scope and b_scope distinguish a single taxon (taxon) from a group record (some_member, meaning at least one member), with a_scope_basis and b_scope_basis noting provenance. Filter to a_scope == "taxon" & b_scope == "taxon" for species-level analyses.'),
+            h('p', null, 'GloBI food webs add support_rank (1 = two independent sources, 2 = one study/database, 3 = expert list, 4 = repeated iNaturalist, 5 = single iNaturalist). Use it as an ordinal filter (e.g. support_rank <= 2), not a numeric score.'),
+            h('p', null, 'Quality scores (0\u20131) summarise tree robustness and sampling completeness; a dash means a required component is missing, not zero. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
+            h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference; '), 'nothing here validates a particular ancient interaction.'),
           ],
           [
             'credit',
             'Cite and report',
-            h('p', null, 'Cite the original sources of each dataset you use, then HYRAX. CITATION.txt and LICENCE.txt in the download have the wording, and the dataset page has a Copy citation button. The terms differ between datasets: some have an open licence, some are non-commercial, and some come from sources that state none. ', h('a', { href: '#/about?licences' }, 'Data and licences'), ' explains each case.'),
-            h('p', null, 'If you find a wrong link, name or date, use Report an error on the dataset page.'),
+            h('p', null, 'Cite the original sources and HYRAX (see CITATION.txt, LICENCE.txt or Copy citation on the dataset page). Terms vary across datasets; see ', h('a', { href: '#/about?licences' }, 'Data and licences'), '. Report errors via Report an error on any dataset page.'),
           ],
         ],
       ],
     ],
     query,
   );
-  return null;
 }

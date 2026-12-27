@@ -2,7 +2,7 @@
 // fill says whether the rows (side a), the columns (side b), both or neither are on a tree. The colours are muted, tested
 // for deuteranopia and protanopia (see DESIGN.md), and every use carries a text label, so colour is never the only channel.
 
-import { h } from './util.js?v=fce204f3d3';
+import { h, fmtInt } from './util.js?v=7d115bbe43';
 
 /** A side counts as "on a tree" when at least this share of its taxa can be drawn on one. */
 export const TREE_MIN = 0.25;
@@ -97,11 +97,11 @@ export function coverText(s) {
   const part = (k) => {
     const x = c.sides[k];
     const own = ownShare(s, k);
-    const tips = own != null && pc(own) !== pc(x.share) ? `, ${pc(own)} with a tip of their own` : '';
-    return `${SIDE_WORD[k] || k}: ${pc(x.share)} of ${x.total} taxa on a tree${tips}${x.has ? '' : ` (under ${Math.round(TREE_MIN * 100)}%)`}`;
+    const tips = own != null && pc(own) !== pc(x.share) ? ` (${pc(own)} own tips)` : '';
+    return `${SIDE_WORD[k] || k}: ${pc(x.share)} of ${fmtInt(x.total)} taxa${tips}${x.has ? '' : ` (<${Math.round(TREE_MIN * 100)}%)`}`;
   };
   const keys = c.split ? ['a', 'b'] : Object.keys(c.sides);
-  if (c.state === 'ref') return `${STATE_WORD.ref}: a dated tree with no interaction data`;
+  if (c.state === 'ref') return `${STATE_WORD.ref}: dated phylogeny without interaction links`;
   return `${STATE_WORD[c.state]}. ${keys.map(part).join(' · ')}`;
 }
 
@@ -121,10 +121,10 @@ function shareLabel(s, state) {
 export function linkCoverText(s) {
   const v = linkShare(s);
   if (v == null) return '';
-  const own = `${floorPc(v)} of the links ${treeCover(s).state === 'both' ? 'join two taxa that are both tips' : 'have a tip on the side with a tree'}`;
+  const own = `${floorPc(v)} of links ${treeCover(s).state === 'both' ? 'connect two tree tips' : 'have a tip on the tree side'}`;
   const more = [
-    [viewShare(s, 'opentree'), 'with the dated Open Tree'],
-    [viewShare(s, 'family'), 'as a network of families'],
+    [viewShare(s, 'opentree'), 'on the dated Open Tree'],
+    [viewShare(s, 'family'), 'at family level'],
   ].filter(([x]) => x != null);
   return own + more.map(([x, w]) => `; ${floorPc(x)} ${w}`).join('') + '.';
 }

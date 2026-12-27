@@ -1,6 +1,6 @@
-import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=fce204f3d3';
-import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=fce204f3d3';
-import { register, bindHot, setHot } from './linked.js?v=fce204f3d3';
+import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=7d115bbe43';
+import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=7d115bbe43';
+import { register, bindHot, setHot } from './linked.js?v=7d115bbe43';
 
 /**
  * The deep-time ruler: one tick per set at its oldest layer, Cambrian to present on a log scale.
@@ -13,15 +13,15 @@ export function buildRuler(sets, { navigate, onAgeFilter }) {
   const cap = h(
     'p',
     { class: 'ruler-cap' },
-    h('b', null, 'Oldest link layer of each dataset'),
+    h('b', null, 'Oldest link layer per dataset'),
     `, Cambrian to present on a log scale (age + 0.01 Ma).${sets.some((s) => !s.open) ? ' Tall ticks: published data. Short ticks: metadata only.' : ''}`,
-    unplaced ? ` ${unplaced} standalone reference trees have no link layers and are omitted.` : null,
+    unplaced ? ` ${unplaced} standalone reference trees omitted.` : null,
   );
   const ticks = h('div', { class: 'ticks' });
   const rw = h('div', {
     class: 'rw',
     role: 'group',
-    'aria-label': 'Sets placed by the age of their oldest layer. Left and right arrow keys move between sets; Enter opens one.',
+    'aria-label': 'Datasets placed by the age of their oldest layer. Left and right arrow keys move between datasets; Enter opens one.',
   });
   const axis = h('div', { class: 'axis', 'aria-hidden': 'true' });
   let bar = periodBar(1200);

@@ -2,11 +2,11 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=fce204f3d3';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=fce204f3d3';
-import { buildHero } from './hero.js?v=fce204f3d3';
-import { fmtAge, ageWords } from './ics.js?v=fce204f3d3';
-import { assetFor, hostedNote } from './assets.js?v=fce204f3d3';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=7d115bbe43';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=7d115bbe43';
+import { buildHero } from './hero.js?v=7d115bbe43';
+import { fmtAge, ageWords } from './ics.js?v=7d115bbe43';
+import { assetFor, hostedNote } from './assets.js?v=7d115bbe43';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -15,29 +15,29 @@ const TYPES = ['pollination', 'frugivory_seed_dispersal', 'herbivory', 'predatio
 const TYPE_WORD = { frugivory_seed_dispersal: 'frugivory and seed dispersal', mutualism_other: 'other mutualism' };
 const typeWord = (t) => TYPE_WORD[t] || (t || '–').replace(/_/g, ' ');
 const BASIS_WORD = { licence: 'open licence', facts_no_licence: 'factual data, no licence', licence_nc: 'non-commercial (CC BY-NC)' };
-const TB_WORD = { direct: 'direct', generic_trophic: 'generic trophic', stage_context: 'from the set\u2019s context' };
+const TB_WORD = { direct: 'direct', generic_trophic: 'generic trophic', stage_context: 'dataset context' };
 
 const DOWNLOADS = [
-  ['taxa.csv', 'every taxon, merged or stage-local'],
-  ['links.csv.gz', 'every link, compressed'],
-  ['stage_taxa.csv.gz', 'each set\u2019s taxon rows with their metaweb id, compressed'],
-  ['sources.csv', 'the sets: title, citation, licence and basis (cite these)'],
-  ['review.csv', 'names that were not merged, listed for review'],
-  ['interaction_vocabulary.csv', 'the nine types, the role of each partner (a, b) and the usual effect on it'],
-  ['LICENCE.txt', 'licence of the tables'],
-  ['taxa.parquet', 'taxa.csv in Parquet, as read by this page'],
-  ['links.parquet', 'links.csv.gz in Parquet, as read by this page'],
-  ['sources.parquet', 'sources.csv in Parquet, as read by this page'],
-  ['stage_taxa.parquet', 'stage_taxa.csv.gz in Parquet, as read by this page'],
-  ['interactions.parquet', 'the de-duplicated interactions (one row per pair of taxa, type and time layer, with the sources behind it)'],
+  ['taxa.csv', 'all taxa (merged or dataset-local)'],
+  ['links.csv.gz', 'all links (gzipped)'],
+  ['stage_taxa.csv.gz', 'dataset taxon rows mapped to metaweb IDs (gzipped)'],
+  ['sources.csv', 'datasets: title, citation, licence and redistribution basis (cite these)'],
+  ['review.csv', 'unmerged names flagged for review'],
+  ['interaction_vocabulary.csv', 'the nine interaction categories, partner roles (a, b) and typical effects'],
+  ['LICENCE.txt', 'table licence'],
+  ['taxa.parquet', 'taxa.csv in Parquet (used by this page)'],
+  ['links.parquet', 'links.csv.gz in Parquet (used by this page)'],
+  ['sources.parquet', 'sources.csv in Parquet (used by this page)'],
+  ['stage_taxa.parquet', 'stage_taxa.csv.gz in Parquet (used by this page)'],
+  ['interactions.parquet', 'de-duplicated interactions (one row per taxon pair, type and time layer)'],
 ];
 
 const CANNED = [
   {
     key: 'shared',
-    title: 'Species in the most sets',
-    note: 'Merged species ordered by the number of sets in which they have a link.',
-    sql: `SELECT accepted_name, n_link_stages AS sets_with_links, n_stages AS sets, n_links
+    title: 'Species in the most datasets',
+    note: 'Merged species ordered by number of datasets with links.',
+    sql: `SELECT accepted_name, n_link_stages AS datasets_with_links, n_stages AS datasets, n_links
 FROM taxa
 WHERE rank = 'species' AND merged
 ORDER BY n_link_stages DESC, n_links DESC
@@ -46,8 +46,8 @@ LIMIT 50`,
   {
     key: 'fossil',
     title: 'Fossil taxa with links',
-    note: 'Taxa recorded as fossil in at least one set, oldest first.',
-    sql: `SELECT accepted_name, rank, max_age_ma, n_links, stages
+    note: 'Taxa recorded as fossil in at least one dataset, oldest first.',
+    sql: `SELECT accepted_name, rank, max_age_ma, n_links, stages AS datasets
 FROM taxa
 WHERE has_fossil AND n_links > 0
 ORDER BY max_age_ma DESC NULLS LAST, n_links DESC
@@ -56,8 +56,8 @@ LIMIT 100`,
   {
     key: 'types',
     title: 'Links by interaction type',
-    note: 'Predation includes the generic trophic links that the sources do not split (type_basis = generic_trophic).',
-    sql: `SELECT interaction, type_basis, count(*) AS n_links, count(DISTINCT stage_id) AS sets
+    note: 'Generic trophic records are filed under predation (type_basis = generic_trophic).',
+    sql: `SELECT interaction, type_basis, count(*) AS n_links, count(DISTINCT stage_id) AS datasets
 FROM links
 GROUP BY ALL
 ORDER BY n_links DESC`,
@@ -65,7 +65,7 @@ ORDER BY n_links DESC`,
   {
     key: 'bands',
     title: 'Interaction type by age band',
-    note: 'Ages are those of the time layer of each link; a link without an age is counted as unknown.',
+    note: 'Time-layer ages per link (unaged links counted as unknown).',
     sql: `SELECT interaction,
   CASE WHEN age_ma IS NULL THEN '6 unknown'
        WHEN age_ma = 0 THEN '1 present'
@@ -83,8 +83,8 @@ ORDER BY interaction, age_band`,
 // The de-duplicated layer exists only in builds from the data model: its query is offered when counts.json counts interactions.
 const INTERACTIONS_QUERY = {
   key: 'unique',
-  title: 'Unique interactions (de-duplicated across sets)',
-  note: 'Links are the rows of each set; records merge the rows that come from one source; unique interactions merge records of the same pair of taxa, type and time layer across sources. In 2+ sources counts the interactions with records from at least two distinct, non-predicted sources (distinct citations; shared upstream data are not detected). n_sources and the source list are in the interactions table.',
+  title: 'Unique interactions (de-duplicated)',
+  note: 'Links are dataset rows; records merge rows per source; unique interactions merge records sharing a taxon pair, type and time layer across sources. in_2plus_sources counts interactions supported by 2+ distinct non-inferred citations (upstream reuse not tracked).',
   sql: `WITH u AS (
   SELECT interaction, count(*) AS unique_interactions, sum(n_records)::BIGINT AS records,
          count(*) FILTER (WHERE n_sources_not_inferred >= 2) AS in_2plus_sources
@@ -118,7 +118,7 @@ function setsCell(app, list) {
   const ids = String(list).split(';');
   const links = (xs) => xs.map((s, i) => [i ? ', ' : null, setLink(app, s)]);
   if (ids.length <= 4) return h('td', null, links(ids));
-  return h('td', null, links(ids.slice(0, 3)), h('details', { class: 'mw-more' }, h('summary', null, `${ids.length - 3} more sets`), links(ids.slice(3))));
+  return h('td', null, links(ids.slice(0, 3)), h('details', { class: 'mw-more' }, h('summary', null, `${ids.length - 3} more datasets`), links(ids.slice(3))));
 }
 
 function resultTable(cols, rows, cell) {
@@ -142,12 +142,12 @@ export function renderMetaweb(root, app, query) {
   const page = h(
     'article',
     { class: 'page metaweb' },
-    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All recorded links across HYRAX in a single table, linking taxa across datasets on exact or synonym GBIF matches. Search for a taxon to inspect its recorded partners, query the tables with SQL, or ', h('button', { type: 'button', class: 'linkbtn', onclick: () => figSlot.scrollIntoView({ block: 'start' }) }, 'explore the figure of all links'), '.')),
+    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All HYRAX links in one queryable table, with taxa merged across datasets on exact or synonym GBIF matches. Search a taxon, run SQL, or ', h('button', { type: 'button', class: 'linkbtn', onclick: () => figSlot.scrollIntoView({ block: 'start' }) }, 'explore the figure'), '.')),
     app?.index?.frozen_products?.metaweb ? h('div', { class: 'banner', role: 'note' }, h('p', null, h('strong', null, `Frozen as of ${app.index.frozen_products.metaweb.as_of}. `), app.index.frozen_products.metaweb.note)) : null,
     h(
       'div',
       { class: 'banner mw-banner' },
-      h('div', null, h('p', null, h('b', null, 'Combined index of all recorded links across HYRAX. '), 'Treat this as a searchable compilation rather than an ecological network: sampling effort varies widely across studies, interaction types and time periods are pooled, and an absent pair simply means no record is included. Some pollination networks are counted twice in the totals: the mut_poll_wol_m_pl sets are also pooled by family in mut_poll_global_compilations_wol_families. Leave one of the two out before you count evidence.')),
+      h('div', null, h('p', null, h('b', null, 'Combined index, not an ecological network. '), 'Sampling effort varies across studies, types and ages are pooled, and missing pairs only mean no record is included. Pollination networks in mut_poll_wol_m_pl also appear pooled by family in mut_poll_global_compilations_wol_families; exclude one before counting evidence.')),
     ),
     h('div', { class: 'mw-facts' }, 'Loading counts…'),
     status,
@@ -159,7 +159,7 @@ export function renderMetaweb(root, app, query) {
     hero = buildHero(app, {
       controls: true,
       title: 'All links on one tree',
-      framing: 'Links between families, drawn along the metatree. Filter by interaction, or bring out the few links from deep time.',
+      framing: 'Family-level links bundled along the metatree. Filter by interaction type or highlight deep time.',
       onClade: (name) => showClade && showClade(name),
     });
     figSlot.append(hero.el);
@@ -264,24 +264,24 @@ export function renderMetaweb(root, app, query) {
       h(
         'p',
         null,
-        `${fmtInt(tc.n)} taxa and ${fmtInt(lc.n)} links from ${fmtInt(sc.n)} sets`,
-        lc.inf > 0 ? `, plus ${fmtInt(lc.inf)} model-predicted GloBI links (evidence inferred_model, flagged inferred; part of no set)` : null,
-        ixc ? `. Merged across sets, ${fmtInt(ixc.n)} unique interactions` : null,
+        `${fmtInt(tc.n)} taxa and ${fmtInt(lc.n)} links from ${fmtInt(sc.n)} datasets`,
+        lc.inf > 0 ? `, plus ${fmtInt(lc.inf)} model-predicted GloBI links` : null,
+        ixc ? ` (${fmtInt(ixc.n)} unique interactions)` : null,
         '.',
       ),
       h(
         'details',
         { class: 'summary' },
         h('summary', null, 'How taxa and links are counted'),
-        h('p', null, `${fmtInt(tc.merged)} taxa are merged across sets via exact or synonym matches to accepted GBIF IDs, while ${fmtInt(tc.local)} remain local to their original set. Fuzzy and higher-rank names are never merged and are listed in `, h('a', { href: DATA + 'review.csv' }, 'review.csv'), '.', bb.length ? ` GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (dataset key ${counts.backbone_dataset_key})` : ''}.` : null),
-        ixc ? h('p', null, `Unique interactions are links of the same pair of taxa, type and time layer merged across sets. ${fmtInt(ixc.multi)} of them are supported by records from 2+ distinct sources (distinct citations, model predictions left out; shared upstream data are not detected).`) : null,
-        h('p', null, 'Predation includes generic trophic links that the sources do not split (type_basis = generic_trophic).'),
+        h('p', null, `${fmtInt(tc.merged)} taxa merge across datasets via exact or synonym GBIF matches; ${fmtInt(tc.local)} stay local. Fuzzy and above-species names are never merged (see `, h('a', { href: DATA + 'review.csv' }, 'review.csv'), ').', bb.length ? ` GBIF Backbone ${counts.backbone_version || ''}${counts.backbone_dataset_key ? ` (${counts.backbone_dataset_key})` : ''}.` : null),
+        ixc ? h('p', null, `Unique interactions merge records sharing a taxon pair, interaction type and time layer; ${fmtInt(ixc.multi)} have records from 2+ distinct citations (model predictions excluded; upstream reuse not tracked).`) : null,
+        h('p', null, 'Generic trophic records are filed under predation (type_basis = generic_trophic).'),
       ),
     );
 
     // ---- licence note: every link is included (HYRAX is non-commercial research); non-commercial source terms pass through to reusers ----
     const licBar = lc.nc > 0
-      ? h('div', { class: 'mw-lic' }, h('span', { class: 'sub' }, `${fmtInt(lc.nc)} links from ${fmtInt(lc.nc_sets)} ${lc.nc_sets === 1 ? 'set come' : 'sets come'} under non-commercial terms (CC BY-NC, licence_basis = licence_nc); those terms pass through to any reuse. Filter licence_basis <> 'licence_nc' to leave them out.`))
+      ? h('div', { class: 'mw-lic' }, h('span', { class: 'sub' }, `${fmtInt(lc.nc)} links from ${fmtInt(lc.nc_sets)} ${lc.nc_sets === 1 ? 'dataset' : 'datasets'} carry CC BY-NC terms (licence_basis = licence_nc). Filter licence_basis <> 'licence_nc' to exclude them.`))
       : null;
 
     // ---- taxon search ----
@@ -311,7 +311,7 @@ export function renderMetaweb(root, app, query) {
       hits.replaceChildren(
         ...(rows.length
           ? rows.map((r) => {
-              const b = h('button', { type: 'button', role: 'option' }, h('b', null, r.accepted_name), h('span', { class: 'sub-inline' }, ` ${r.rank || ''} · ${fmtInt(r.n_links)} links${r.merged ? '' : ' · one set only'}`));
+              const b = h('button', { type: 'button', role: 'option' }, h('b', null, r.accepted_name), h('span', { class: 'sub-inline' }, ` ${r.rank || ''} · ${fmtInt(r.n_links)} links${r.merged ? '' : ' · one dataset only'}`));
               b.addEventListener('click', () => pick(r.mid));
               return h('li', null, b);
             })
@@ -369,14 +369,14 @@ export function renderMetaweb(root, app, query) {
           h('dt', null, 'Classification'),
           h('dd', null, cls || '–'),
           h('dt', null, 'Identity'),
-          h('dd', null, t.kind === 'gbif' ? ['GBIF ', t.gbif_key ? h('a', { href: 'https://www.gbif.org/species/' + encodeURIComponent(t.gbif_key), target: '_blank', rel: 'noopener' }, String(t.gbif_key)) : null, t.merged ? ', merged across sets' : ''] : 'Local to one set (unmatched in the GBIF Backbone, so not merged across datasets)'),
+          h('dd', null, t.kind === 'gbif' ? ['GBIF ', t.gbif_key ? h('a', { href: 'https://www.gbif.org/species/' + encodeURIComponent(t.gbif_key), target: '_blank', rel: 'noopener' }, String(t.gbif_key)) : null, t.merged ? ', merged across datasets' : ''] : 'Local to one dataset (no GBIF match)'),
           t.flag || t.review ? [h('dt', null, 'Flag'), h('dd', null, [t.flag, t.review ? ' (listed in review.csv)' : null])] : null,
-          h('dt', null, 'In sets'),
-          h('dd', null, stages.length ? stages.map((s, i) => [i ? ', ' : null, setLink(app, s)]) : '–', ` (${fmtInt(t.n_stages)} sets, ${fmtInt(t.n_link_stages)} with links)`),
+          h('dt', null, 'In datasets'),
+          h('dd', null, stages.length ? stages.map((s, i) => [i ? ', ' : null, setLink(app, s)]) : '–', ` (${fmtInt(t.n_stages)} datasets, ${fmtInt(t.n_link_stages)} with links)`),
           h('dt', null, 'Links'),
           h('dd', null, fmtInt(t.n_links)),
           t.has_fossil ? [h('dt', null, 'Fossil'), h('dd', null, `recorded as fossil${t.max_age_ma != null ? `, oldest ${fmtAge(t.max_age_ma)}` : ''}`)] : null,
-          h('dt', null, 'Names in the sets'),
+          h('dt', null, 'Names in datasets'),
           h('dd', null, names.slice(0, 12).join('; ') + (names.length > 12 ? `; and ${names.length - 12} more` : '')),
         ),
       );
@@ -408,7 +408,7 @@ export function renderMetaweb(root, app, query) {
       const all = partnerRows.slice(0, 5000);
       const capped = partnerRows.length > 5000;
       if (!all.length) {
-        partnersEl.replaceChildren(h('h3', null, 'Partners across sets'), h('p', null, 'No link is recorded for this taxon.'));
+        partnersEl.replaceChildren(h('h3', null, 'Partners across datasets'), h('p', null, 'No link is recorded for this taxon.'));
         return;
       }
       const opt = (v, w) => h('option', { value: v }, w);
@@ -441,18 +441,18 @@ export function renderMetaweb(root, app, query) {
         });
         return b;
       };
-      const sortSel = h('select', { 'aria-label': 'Sort' }, opt('age', 'Oldest first'), opt('partner', 'By partner'), opt('stage', 'By set'));
+      const sortSel = h('select', { 'aria-label': 'Sort' }, opt('age', 'Oldest first'), opt('partner', 'By partner'), opt('stage', 'By dataset'));
       sortSel.value = flt.sort;
       sortSel.addEventListener('change', () => {
         flt.sort = sortSel.value;
         drawPartners();
       });
-      const filters = h('div', { class: 'filters mw-filters' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, viewBtn('links', 'Links'), viewBtn('partners', 'By partner')), sel('Any interaction type', 'interaction', typesHere.map((t) => [t, typeWord(t)])), sel('Any set', 'stage', stagesHere.map((s) => [s, s])), sel('Any age', 'band', bandsHere.map((b) => [b, b])), flt.view === 'links' ? sortSel : null, h('p', { class: 'count' }, `${fmtInt(rowsF.length)} of ${fmtInt(all.length)} links${capped ? ' (first 5,000 of more)' : ''}`));
+      const filters = h('div', { class: 'filters mw-filters' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, viewBtn('links', 'Links'), viewBtn('partners', 'By partner')), sel('Any interaction', 'interaction', typesHere.map((t) => [t, typeWord(t)])), sel('Any dataset', 'stage', stagesHere.map((s) => [s, s])), sel('Any age', 'band', bandsHere.map((b) => [b, b])), flt.view === 'links' ? sortSel : null, h('p', { class: 'count' }, `${fmtInt(rowsF.length)} of ${fmtInt(all.length)} links${capped ? ' (first 5,000 of more)' : ''}`));
       const chips = h('p', { class: 'mw-chips' }, [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => h('span', { class: 'lay-chip' }, h('span', { class: 'ln' }, typeWord(t)), h('span', { class: 'lc' }, fmtInt(n)))));
       let table;
       if (flt.view === 'links') {
         const cols = ['partner', 'interaction', 'type_basis', 'evidence', 'age', 'stage_id', 'n_records', 'n_refs', 'licence_basis'];
-        const head = ['Partner', 'Type', 'Type basis', 'Evidence', 'Age', 'Set', 'Records', 'Refs', 'Licence'];
+        const head = ['Partner', 'Type', 'Type basis', 'Evidence', 'Age', 'Dataset', 'Records', 'Refs', 'Licence'];
         table = h(
           'div',
           { class: 'tbl-scroll' },
@@ -503,7 +503,7 @@ export function renderMetaweb(root, app, query) {
           h(
             'table',
             { class: 'plain compact mw-table' },
-            h('thead', null, h('tr', null, ['Partner', 'Links', 'Types', 'Sets', 'Ages'].map((c, i) => h('th', { scope: 'col', class: i === 1 ? 'n' : '' }, c)))),
+            h('thead', null, h('tr', null, ['Partner', 'Links', 'Types', 'Datasets', 'Ages'].map((c, i) => h('th', { scope: 'col', class: i === 1 ? 'n' : '' }, c)))),
             h(
               'tbody',
               null,
@@ -523,7 +523,7 @@ export function renderMetaweb(root, app, query) {
           list.length > 500 ? h('p', { class: 'sub' }, `The first 500 of ${fmtInt(list.length)} partners are shown.`) : null,
         );
       }
-      partnersEl.replaceChildren(h('h3', null, 'Partners across sets'), filters, chips, table, h('p', { class: 'sub' }, 'Presence-only records: an omitted taxon has no recorded link here, which does not imply absence of interaction. Predation includes generic trophic links.'));
+      partnersEl.replaceChildren(h('h3', null, 'Partners across datasets'), filters, chips, table, h('p', { class: 'sub' }, 'Presence-only records: absence here does not imply no interaction. Predation includes generic trophic links.'));
     }
 
     // ---- canned and free queries ----
@@ -542,7 +542,7 @@ export function renderMetaweb(root, app, query) {
         const shown = rows.slice(0, 500);
         sqlOut.replaceChildren(
           h('p', { class: 'sub' }, `${rows.length > 500 ? 'First 500 rows (add LIMIT or aggregate for fewer)' : fmtInt(rows.length) + (rows.length === 1 ? ' row' : ' rows')} in ${Math.round(performance.now() - t0)} ms.`),
-          resultTable(cols, shown, (c, v) => (c === 'licence_basis' && v ? h('td', null, badge(v)) : c === 'stage_id' && v ? h('td', null, setLink(app, v)) : c === 'sets' && typeof v === 'string' && v ? setsCell(app, v) : null)),
+          resultTable(cols, shown, (c, v) => (c === 'licence_basis' && v ? h('td', null, badge(v)) : c === 'stage_id' && v ? h('td', null, setLink(app, v)) : (c === 'datasets' || c === 'sets') && typeof v === 'string' && v ? setsCell(app, v) : null)),
         );
       } catch (e) {
         sqlOut.replaceChildren(h('p', { class: 'err' }, String(e.message || e)));
@@ -566,7 +566,7 @@ export function renderMetaweb(root, app, query) {
 
     // ---- sources and downloads ----
     const srcWrap = h('div');
-    const srcBtn = h('button', { type: 'button', class: 'linkbtn' }, `Show the ${fmtInt(sc.n)} sets and their licence basis`);
+    const srcBtn = h('button', { type: 'button', class: 'linkbtn' }, `Show all ${fmtInt(sc.n)} datasets and licence terms`);
     srcBtn.addEventListener('click', async () => {
       srcBtn.remove();
       const { cols, rows } = await run('SELECT stage_id, title, interaction_label, region, time_frame, basis, licence, n_taxa, n_links FROM sources ORDER BY stage_id');
@@ -576,7 +576,7 @@ export function renderMetaweb(root, app, query) {
     body.replaceChildren(
       licBar,
       h('section', { class: 'block', 'aria-labelledby': 'mw-s' }, h('h2', { id: 'mw-s' }, 'Find a taxon'), h('div', { class: 'mw-search' }, input, hits), card, partnersEl),
-      h('section', { class: 'block', 'aria-labelledby': 'mw-q' }, h('h2', { id: 'mw-q' }, 'Queries'), h('p', { class: 'prose' }, `The tables are taxa, links, sources, stage_taxa${hasIx ? ' and interactions' : ''}. Pick a query, edit the SQL and run it again (Ctrl+Enter). Queries run in your browser on a downloaded copy of the tables, so nothing you run can change the published data.`), h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Canned queries' }, cannedBtns), sqlNote, sqlBox, h('p', null, runBtn), sqlOut),
+      h('section', { class: 'block', 'aria-labelledby': 'mw-q' }, h('h2', { id: 'mw-q' }, 'Queries'), h('p', { class: 'prose' }, `Tables: taxa, links, sources, stage_taxa${hasIx ? ', interactions' : ''}. Queries run locally in your browser (Ctrl+Enter to run).`), h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Canned queries' }, cannedBtns), sqlNote, sqlBox, h('p', null, runBtn), sqlOut),
       h(
         'section',
         { class: 'block', 'aria-labelledby': 'mw-r' },
@@ -584,15 +584,15 @@ export function renderMetaweb(root, app, query) {
         h(
           'ul',
           { class: 'mw-how' },
-          h('li', null, h('b', null, 'Identifiers. '), 'GBIF-matched taxa carry an ID of the form gbif:<key> (exact or synonym match to an accepted GBIF ID); unmatched names stay local as <set>:<taxon>.'),
-          h('li', null, h('b', null, 'Interaction types. '), 'Source labels are mapped to nine standard categories. The type_basis column records whether a category comes directly from the link (direct), from a generic trophic record filed under predation, or from the dataset\u2019s overall context.'),
-          h('li', null, h('b', null, 'Time. '), 'age_ma gives the age of the link\u2019s time layer rather than a dated specimen observation; present-day and fossil records share one table.'),
-          h('li', null, h('b', null, 'Licence. '), 'licence_basis records the redistribution basis of the source dataset. Links under CC BY-NC may only be reused for non-commercial work with attribution.'),
-          hasIx ? h('li', null, h('b', null, 'Unique interactions. '), 'The interactions table has one row per pair of taxa (concepts), interaction type and time layer, merging the records of several sets and sources: n_sources counts distinct sources (citations), n_sources_not_inferred leaves out model predictions, and sources and sets list where it comes from. Two sources are not checked for independence: one may reuse the other\u2019s data.') : null,
-          h('li', null, h('b', null, 'Names. '), 'Fuzzy, ambiguous, or above-species names remain local to their dataset and are listed in review.csv.'),
+          h('li', null, h('b', null, 'Identifiers. '), 'gbif:<key> for exact or synonym GBIF matches; <dataset>:<taxon> for unmatched names.'),
+          h('li', null, h('b', null, 'Interaction types. '), 'Mapped to nine categories; type_basis marks direct links, generic trophic records under predation, or dataset-level context.'),
+          h('li', null, h('b', null, 'Time. '), 'age_ma is the time layer\u2019s age, not a specimen date; present and fossil records share one table.'),
+          h('li', null, h('b', null, 'Licence. '), 'licence_basis gives the source dataset\u2019s terms; CC BY-NC links are non-commercial.'),
+          hasIx ? h('li', null, h('b', null, 'Unique interactions. '), 'One row per taxon pair, type and time layer across datasets; n_sources counts distinct citations (upstream reuse is not tracked).') : null,
+          h('li', null, h('b', null, 'Names. '), 'Fuzzy, ambiguous and above-species names stay local and appear in review.csv.'),
         ),
       ),
-      h('section', { class: 'block', 'aria-labelledby': 'mw-d' }, h('h2', { id: 'mw-d' }, 'Downloads and sources'), h('p', { class: 'prose' }, 'Please cite the original sources for any links you use (listed with URLs and licences in sources.csv), along with HYRAX itself (see About).'), downloadList(), srcBtn, srcWrap),
+      h('section', { class: 'block', 'aria-labelledby': 'mw-d' }, h('h2', { id: 'mw-d' }, 'Downloads and sources'), h('p', { class: 'prose' }, 'Cite the original sources (in sources.csv) alongside HYRAX.'), downloadList(), srcBtn, srcWrap),
     );
     sqlBox.value = CANNED[0].sql;
     sqlNote.textContent = 'Pick a query above, or write your own.';
@@ -609,12 +609,12 @@ export function renderMetaweb(root, app, query) {
 SELECT coalesce(p.family, '(no family)') AS partner_family, count(*) AS n_links,
   count(*) FILTER (is_a) AS as_a, count(*) FILTER (NOT is_a) AS as_b,
   string_agg(DISTINCT e.interaction, ', ' ORDER BY e.interaction) AS types, max(e.age_ma) AS oldest_age_ma,
-  string_agg(DISTINCT e.stage_id, ';' ORDER BY e.stage_id) AS sets
+  string_agg(DISTINCT e.stage_id, ';' ORDER BY e.stage_id) AS datasets
 FROM ends e LEFT JOIN taxa p ON p.mid = e.partner
 GROUP BY ALL
 ORDER BY n_links DESC
 LIMIT 200`;
-      sqlNote.textContent = `Links of ${name} in the metaweb, grouped by partner family. In as_a links ${name} is the consumer, visitor, parasite or symbiont; in as_b links it is the one eaten, visited or lived on. The last column opens the sets the links come from.`;
+      sqlNote.textContent = `Links of ${name}, grouped by partner family (as_a: consumer, visitor, parasite or symbiont; as_b: eaten, visited or host).`;
       cannedBtns.forEach((x) => x.setAttribute('aria-pressed', 'false'));
       history.replaceState(null, '', '#/metaweb?clade=' + encodeURIComponent(name));
       await runSql();

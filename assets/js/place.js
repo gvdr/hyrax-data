@@ -4,7 +4,7 @@
 // it as a short, marked stub hanging from the node (or from the middle of the stem branch) where it was placed, so that
 // no position inside the clade is implied. This module finds that node and builds the tree with the fan leaves added.
 
-import { assemble } from './newick.js?v=fce204f3d3';
+import { assemble } from './newick.js?v=7d115bbe43';
 
 /** Pixel length of a fan stub, and so of the margin kept for it at the young end of a tree. */
 export const FAN_PX = 10;
@@ -272,19 +272,19 @@ const isCollapsedId = (t) => t.role === 'collapsed' || /_collapsed$/.test(t.id);
 
 export const VARIANT_INFO = {
   published: {
-    what: 'Original phylogeny as published by its authors; taxa without tips appear as fans at their assigned nodes.',
-    suits: 'Headline analyses.',
+    what: 'Original published phylogeny; node-placed taxa appear as fans.',
+    suits: 'Main analyses.',
   },
   collapsed: {
-    what: 'Published tree pruned to one tip per monophyletic genus, shared by all taxa in that genus without imputation.',
-    suits: 'Genus-level analyses and unit-level means where species are missing from sampled genera.',
+    what: 'Published tree pruned to one tip per monophyletic genus, without imputation.',
+    suits: 'Genus-level analyses when species are missing.',
   },
   grafted: {
-    what: 'Published tree augmented by taxonomic addition (TACT) across at least 100 posterior draws; grafted branches are dashed.',
-    suits: 'Sensitivity runs for interaction signal (Mantel-type) and ancestral reconstruction, up to 10% grafted tips when anchored at a family and 60% at a genus. Avoid for trait rates (σ²), Blomberg\u2019s K, or other branch-length statistics.',
+    what: 'Published tree with missing species added via TACT (≥100 draws; dashed branches).',
+    suits: 'Sensitivity checks for interaction signal and reconstruction (≤10% family-anchored, ≤60% genus-anchored). Avoid for trait rates (σ²) and Blomberg\u2019s K.',
   },
   scaffold: {
-    what: 'Classification-based taxon tree from the Paleobiology Database, with node ages as first-appearance bounds rather than divergence times.',
+    what: 'PBDB classification tree; node ages are first-appearance bounds.',
     suits: 'Broad group-level comparisons only.',
   },
 };

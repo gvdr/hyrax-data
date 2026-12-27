@@ -1,12 +1,12 @@
-import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=fce204f3d3';
-import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=fce204f3d3';
-import { register, unregister, bindHot } from './linked.js?v=fce204f3d3';
-import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=fce204f3d3';
+import { h, s as svg, tip, roving, fmtInt, fmtAge, fmtScore, clamp, observeWidth, fewRefs, joinReasons } from './util.js?v=7d115bbe43';
+import { ageColour, periodOf, UNITS, PRESENT } from './ics.js?v=7d115bbe43';
+import { register, unregister, bindHot } from './linked.js?v=7d115bbe43';
+import { treeCover, coverText, keySwatch, TREE_COLOURS } from './treemark.js?v=7d115bbe43';
 
 const INK = '#1d2733';
 const NO_AGE = '#cfd6de';
 const META_WHY = 'Metadata only (redistribution restricted by source).';
-const FEW_REFS = 'Few listed references: completeness is inflated by construction, so this set is excluded from the top-right interpretation.';
+const FEW_REFS = 'Few listed references: completeness is inflated by construction; excluded from the top-right reading.';
 
 /** Tooltip lines of a set on the plot: scores, size, and the two caveats that change how the dot reads. */
 function dotLines(x, scores) {
@@ -37,8 +37,8 @@ function rangeOf(x) {
 /** Tooltip of a set drawn as a range: the range, the known axis, the weak estimate and the reason. */
 function rangeLines(x, r) {
   const f = (v) => fmtScore(v);
-  const out = [h('b', null, x.id), h('br'), `${r.axis === 'phylo' ? 'Phylogeny' : 'Sampling'} ${f(r.lo)} to ${f(r.hi)}: one ingredient missing`, h('br'), `${r.axis === 'phylo' ? 'Sampling' : 'Phylogeny'} ${f(r.fixed)}`];
-  if (r.weak != null) out.push(h('br'), `Weak estimate ${f(r.weak)} (${KIND_WORDS[r.kind] || r.kind || 'weak ingredient'})`);
+  const out = [h('b', null, x.id), h('br'), `${r.axis === 'phylo' ? 'Phylogeny' : 'Sampling'} ${f(r.lo)} to ${f(r.hi)}: one component missing`, h('br'), `${r.axis === 'phylo' ? 'Sampling' : 'Phylogeny'} ${f(r.fixed)}`];
+  if (r.weak != null) out.push(h('br'), `Weak estimate ${f(r.weak)} (${KIND_WORDS[r.kind] || r.kind || 'weak proxy'})`);
   if (x.quality.withheld_reason) out.push(h('br'), joinReasons(x.quality.withheld_reason));
   out.push(h('br'), `${fmtInt(x.counts.taxa)} taxa · oldest layer ${x.oldest == null ? 'none' : fmtAge(x.oldest)}`);
   out.push(h('br'), coverText(x));
@@ -65,18 +65,18 @@ export function buildPlot(sets, { navigate }) {
   const sub = h(
     'p',
     { class: 'sub' },
-    `${scored.length} ${scored.length === 1 ? 'dataset has' : 'datasets have'} both scores, one dot each${ranged.length ? `; ${ranged.length} with one ingredient missing ${ranged.length === 1 ? 'is' : 'are'} drawn as a range` : ''}. Fill: which sides have a tree. Ring: oldest period or epoch reached. Size: taxa.`,
+    `${scored.length} ${scored.length === 1 ? 'dataset has' : 'datasets have'} both scores${ranged.length ? `; ${ranged.length} with one missing component shown as a range` : ''}. Fill: tree coverage. Ring: oldest period. Size: taxa.`,
   );
   const key = h(
     'ul',
     { class: 'key' },
     sets.some((x) => !x.open) ? h('li', null, h('span', { class: 'mk open', 'aria-hidden': 'true' }), 'Solid outline: data published') : null,
-    sets.some((x) => !x.open) ? h('li', null, h('span', { class: 'mk meta', 'aria-hidden': 'true' }), 'Dashed outline: metadata only, the source restricts redistribution') : null,
+    sets.some((x) => !x.open) ? h('li', null, h('span', { class: 'mk meta', 'aria-hidden': 'true' }), 'Dashed outline: metadata only (redistribution restricted)') : null,
     // Fill: which sides have a tree (rows are side a, columns side b).
     ...['both', 'rows', 'cols', 'none'].map((st) => h('li', null, keySwatch(st), { both: 'Tree on both sides', rows: 'Rows only', cols: 'Columns only', none: 'No tree' }[st])),
-    ranged.length ? h('li', null, svg('svg', { class: 'kg-r', width: 14, height: 18, viewBox: '0 0 14 18', 'aria-hidden': 'true' }, svg('line', { x1: 7, y1: 3, x2: 7, y2: 15, class: 'k-ink' }), svg('line', { x1: 7, y1: 3, x2: 7, y2: 15, class: 'k-fill' }), svg('line', { x1: 2, y1: 3, x2: 12, y2: 3, class: 'k-tick' }), svg('line', { x1: 2, y1: 15, x2: 12, y2: 15, class: 'k-tick' })), 'Range: one ingredient missing') : null,
+    ranged.length ? h('li', null, svg('svg', { class: 'kg-r', width: 14, height: 18, viewBox: '0 0 14 18', 'aria-hidden': 'true' }, svg('line', { x1: 7, y1: 3, x2: 7, y2: 15, class: 'k-ink' }), svg('line', { x1: 7, y1: 3, x2: 7, y2: 15, class: 'k-fill' }), svg('line', { x1: 2, y1: 3, x2: 12, y2: 3, class: 'k-tick' }), svg('line', { x1: 2, y1: 15, x2: 12, y2: 15, class: 'k-tick' })), 'Range: one component missing') : null,
     ranged.some((x) => rangeOf(x).weak != null) ? h('li', null, svg('svg', { class: 'kg-r', width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true' }, svg('circle', { cx: 7, cy: 7, r: 3.6, class: 'k-hollow' })), 'Hollow mark: weak estimate (alternative trees / reference proxy)') : null,
-    scored.some((x) => fewRefs(x.quality)) ? h('li', null, h('span', { class: 'mk caveat', 'aria-hidden': 'true' }, '*'), 'Few listed references: faded, and left out of the top-right reading') : null,
+    scored.some((x) => fewRefs(x.quality)) ? h('li', null, h('span', { class: 'mk caveat', 'aria-hidden': 'true' }, '*'), 'Few listed references: faded, excluded from top-right reading') : null,
   );
   // Period key: the chart units that the oldest layers of these sets fall in, oldest first.
   const used = new Set(sets.filter((x) => x.oldest != null).map((x) => periodOf(x.oldest).name));
@@ -95,9 +95,9 @@ export function buildPlot(sets, { navigate }) {
   }
   const groups = [...byReason.entries()].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
   const squares = [];
-  const sqBox = h('div', { class: 'sq-groups', role: 'group', 'aria-label': 'Sets with scores withheld, grouped by reason' });
+  const sqBox = h('div', { class: 'sq-groups', role: 'group', 'aria-label': 'Datasets with scores withheld, grouped by reason' });
   for (const [reason, list] of groups) {
-    const row = h('div', { class: 'squares', role: 'group', 'aria-label': `${reason}: ${list.length} sets` });
+    const row = h('div', { class: 'squares', role: 'group', 'aria-label': `${reason}: ${list.length} datasets` });
     for (const x of list) {
       const a = h('a', {
         class: 'sq ' + (x.open ? 'open' : 'meta'),
@@ -122,8 +122,8 @@ export function buildPlot(sets, { navigate }) {
   const ns = h(
     'details',
     { class: 'ns' },
-    h('summary', null, `${listed.length} datasets that cannot be drawn, by reason`),
-    h('p', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'dataset' : 'datasets'} missing a primary component${ranged.length ? ` (${ranged.length} shown as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} grouped here)` : ''}. Square colour shows oldest period.${treeRes.length ? ` ${treeRes.length} standalone reference trees have no links and are omitted.` : ''}`),
+    h('summary', null, `${listed.length} datasets not plotted, by reason`),
+    h('p', { class: 'sub' }, `${withheld.length} ${withheld.length === 1 ? 'dataset' : 'datasets'} missing a primary component${ranged.length ? ` (${ranged.length} shown as ${ranged.length === 1 ? 'a range' : 'ranges'} above, ${listed.length} listed here)` : ''}. Square colour shows oldest period.${treeRes.length ? ` ${treeRes.length} standalone reference trees omitted.` : ''}`),
     sqBox,
   );
 
@@ -141,7 +141,7 @@ export function buildPlot(sets, { navigate }) {
     const ih = H - m.t - m.b;
     const X = (v) => m.l + v * iw;
     const Y = (v) => m.t + (1 - v) * ih;
-    const root = svg('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Quality plot. ${scored.length} sets with both scores, ${ranged.length} drawn as ranges.` });
+    const root = svg('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Quality plot. ${scored.length} datasets with both scores, ${ranged.length} drawn as ranges.` });
     root.append(svg('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: '#fff', stroke: '#cfd6de' }));
     for (const v of [0, 0.25, 0.5, 0.75, 1]) {
       root.append(svg('line', { x1: m.l, x2: m.l + iw, y1: Y(v), y2: Y(v), class: 'grid' }));
@@ -151,7 +151,7 @@ export function buildPlot(sets, { navigate }) {
     }
     root.append(svg('text', { x: m.l + iw / 2, y: H - 6, 'text-anchor': 'middle', class: 'ax' }, 'Sampling completeness (0 to 1)'));
     root.append(svg('text', { transform: `translate(13 ${m.t + ih / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'ax' }, 'Phylogeny robustness (0 to 1)'));
-    root.append(svg('text', { x: m.l + iw, y: m.t - 8, 'text-anchor': 'end', class: 'corner' }, W < 520 ? 'top right: robust tree, well sampled' : 'top right: robust tree, well sampled (excluding * sets)'));
+    root.append(svg('text', { x: m.l + iw, y: m.t - 8, 'text-anchor': 'end', class: 'corner' }, W < 520 ? 'top right: robust tree, well sampled' : 'top right: robust tree, well sampled (excluding *)'));
 
     dots = [];
     // Largest first so small dots stay on top, and the pre-Quaternary dots are painted last of all.
@@ -247,7 +247,7 @@ export function buildPlot(sets, { navigate }) {
         const [x2, y2] = pt(c2, f);
         return svg('line', { x1, y1, x2, y2, ...extra });
       };
-      const label = `${x.id}: ${v ? 'phylogeny' : 'sampling'} ${fmtScore(r.lo)} to ${fmtScore(r.hi)}, one ingredient missing; ${v ? 'sampling' : 'phylogeny'} ${fmtScore(r.fixed)}${r.weak != null ? `; weak estimate ${fmtScore(r.weak)}, ${KIND_WORDS[r.kind] || r.kind}` : ''}, ${fmtInt(x.counts.taxa)} taxa, ${x.open ? 'open' : 'metadata only, the source restricts redistribution'}`;
+      const label = `${x.id}: ${v ? 'phylogeny' : 'sampling'} ${fmtScore(r.lo)} to ${fmtScore(r.hi)}, one component missing; ${v ? 'sampling' : 'phylogeny'} ${fmtScore(r.fixed)}${r.weak != null ? `; weak estimate ${fmtScore(r.weak)}, ${KIND_WORDS[r.kind] || r.kind}` : ''}, ${fmtInt(x.counts.taxa)} taxa, ${x.open ? 'open' : 'metadata only, the source restricts redistribution'}`;
       const g = svg('a', { href: '#/set/' + x.id, class: 'dot rng ' + (x.open ? 'open' : 'meta'), 'aria-label': label, tabindex: -1 });
       const [hx, hy] = pt(Math.min(a1, a2) - 7, f - 9);
       g.append(svg('rect', { class: 'halo', x: hx, y: hy, width: v ? 18 : Math.abs(a2 - a1) + 14, height: v ? Math.abs(a2 - a1) + 14 : 18, rx: 4 }));

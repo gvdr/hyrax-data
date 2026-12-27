@@ -1,6 +1,6 @@
-import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=fce204f3d3';
-import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=fce204f3d3';
-import { kindWord } from './facets.js?v=fce204f3d3';
+import { h, icon, fetchJSON, isHttp, fmtInt, linkify } from './util.js?v=7d115bbe43';
+import { WAIT_ORDER, WAIT_LABEL } from './waiting.js?v=7d115bbe43';
+import { kindWord } from './facets.js?v=7d115bbe43';
 
 const state = { q: '', kind: '', time: '', status: '', access: '', waiting: '', sort: 'id', dir: 1 };
 
@@ -249,7 +249,7 @@ export async function renderCatalogue(root, app, query) {
     h(
       'div',
       { class: 'page catalogue-page' },
-      h('section', { class: 'page-head' }, h('p', { class: 'crumb' }, h('a', { href: '#/sets' }, 'Datasets'), ' / candidates'), h('h1', null, 'Candidate datasets'), h('p', null, `The planning list behind HYRAX: ${fmtInt(app.catalogue.n)} studies considered for the collection. For data you can use now, go to `, h('a', { href: '#/sets' }, 'Datasets'), '. Sizes, licences, and access notes come from the planning survey, and entries checked only via literature search still need verification. Built candidates link to their dataset; the others say what is missing.')),
+      h('section', { class: 'page-head' }, h('p', { class: 'crumb' }, h('a', { href: '#/sets' }, 'Datasets'), ' / candidates'), h('h1', null, 'Candidate datasets'), h('p', null, `${fmtInt(app.catalogue.n)} candidate studies considered for HYRAX (for published data, see `, h('a', { href: '#/sets' }, 'Datasets'), '). Sizes, licences and access notes come from the planning survey; literature-only entries still need verification. Built entries link to their dataset.')),
       h('section', { class: 'sets-panel full', 'aria-label': 'Candidates' }, bar, waitBar, wrap),
     ),
   );
