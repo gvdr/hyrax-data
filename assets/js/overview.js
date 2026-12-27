@@ -1,9 +1,9 @@
 // The home page: what the collection is, the ways into it, and what a download holds. The tools (table, timeline, quality plot) are on the
 // Datasets page and the interactive figure is on the Metaweb page.
 
-import { h, fmtInt } from './util.js?v=ee78aa87d9';
-import { buildHero } from './hero.js?v=ee78aa87d9';
-import { TYPES, TREES, TIMES, isNetwork, setsHref } from './facets.js?v=ee78aa87d9';
+import { h, fmtInt } from './util.js?v=b5ae1e16d8';
+import { buildHero } from './hero.js?v=b5ae1e16d8';
+import { TYPES, TREES, TIMES, isNetwork, setsHref } from './facets.js?v=b5ae1e16d8';
 
 const testOf = (list, key) => list.find((x) => x[0] === key)[2];
 

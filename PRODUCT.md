@@ -81,5 +81,6 @@ trees are recorded in `stand_in` and penalised in `phylo_score`.
 
 ## Brand commitments
 
-The collection is named HYRAX, while the published source method retains its original name, ELEFANT. The public site
+The collection is named HYRAX, after the two hyraxes of the curator's work on the Serengeti food web (2012 onwards). It did not come out of ELEFANT, a later
+method by Perez-Lamarque and colleagues whose four networks are in the collection under their own name. The public site
 uses its own stratigraphic-chart visual system rather than inheriting the earlier private viewer.

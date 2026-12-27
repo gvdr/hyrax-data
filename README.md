@@ -14,8 +14,8 @@ datasets and to state their caveats ([zip](https://gvdr.github.io/hyrax-data/llm
 Curated by [Giulio Valentino Dalla Riva](https://gvdallariva.net). Site and build code: MIT licence.
 
 The collection supports work on how much present-day interaction networks and dated phylogenies can tell us about
-past interactions, inspired by ELEFANT (a method for reconstructing ancestral interactions from a contemporary network
-and two dated trees). These datasets serve as inputs for inference rather than proof of any particular ancient
+past interactions, a question its curator has worked on [since 2012](https://www.gvdallariva.net/blog/from-two-hyraxes-to-an-elefant).
+It includes the four networks of ELEFANT (Perez-Lamarque et al. 2026), a method for reconstructing ancestral interactions. These datasets serve as inputs for inference rather than proof of any particular ancient
 interaction.
 
 ## What is here
