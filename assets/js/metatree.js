@@ -1,11 +1,11 @@
 // The Metatree page: one dated tree of the clade chronograms of the store, with the evidence for how far to trust it.
 // Static: everything comes from data/metatree/summary.json (and links to the files beside it). No query engine.
 
-import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=abfe67b548';
-import { assetFor } from './assets.js?v=abfe67b548';
+import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=77b33fe24b';
+import { assetFor } from './assets.js?v=77b33fe24b';
+import { renderProse } from './prose.js?v=77b33fe24b';
 
 const DATA = 'data/metatree/';
-const SECONDARY = 'secondary calibration';
 
 const fmtMa = (v) => (v == null || !Number.isFinite(Number(v)) ? '–' : Number(v) >= 100 ? Math.round(Number(v)).toLocaleString('en-US') : (Math.round(Number(v) * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 }));
 const fmtRatio = (v) => (v == null || !Number.isFinite(Number(v)) ? '–' : (Math.round(Number(v) * 100) / 100).toFixed(2));
@@ -76,9 +76,8 @@ function parseCsv(text) {
   return rows.filter((r) => r.length === head.length).map((r) => Object.fromEntries(head.map((k, i) => [k, r[i]])));
 }
 
-function section(id, title, ...kids) {
-  return h('section', { class: 'block', 'aria-labelledby': id }, h('h2', { id }, title), kids);
-}
+/** A long table or list, folded under what it holds. */
+const fold = (title, ...kids) => h('details', { class: 'mt-fold' }, h('summary', null, title), kids);
 
 function plainTable(head, rows, opts = {}) {
   return h(
@@ -92,8 +91,6 @@ function plainTable(head, rows, opts = {}) {
     ),
   );
 }
-
-const badge = (text, cls = 't2') => h('span', { class: 'flag ' + cls }, text);
 
 // ---- clade overview tree --------------------------------------------------------------------------------------------
 
@@ -141,10 +138,10 @@ function overviewTree(S) {
     n.kids.forEach((k) => walk(k, depth + k.len));
     if (!n.kids.length) leaves.push(n);
   })(root, 0);
-  const ROW = 42;
+  const ROW = 32;
   const left = 16;
-  const right = 330;
-  const W = 1000;
+  const right = 236;
+  const W = 640;
   const top = 26;
   const plotR = W - right;
   const H = top + leaves.length * ROW + 40;
@@ -207,7 +204,7 @@ function overviewTree(S) {
     const { label, tips } = leafInfo(l.name);
     els.push(s('line', { x1: x, x2: plotR + 6, y1: l.y, y2: l.y, class: 'mt-lead' }));
     els.push(s('rect', { x: x - 4, y: l.y - 4, width: 8, height: 8, class: 'mt-leaf' }, s('title', null, `${label}: crown ${fmtMa(rootAge - l.depth)} Ma`)));
-    els.push(s('text', { x: plotR + 12, y: l.y + 4, class: 'mt-lab' }, label.length > 40 ? label.slice(0, 39) + '…' : label, tips != null ? s('tspan', { class: 'mt-n' }, `  ${fmtInt(tips)}`) : null));
+    els.push(s('text', { x: plotR + 12, y: l.y + 4, class: 'mt-lab' }, label.length > 29 ? label.slice(0, 28) + '…' : label, tips != null ? s('tspan', { class: 'mt-n' }, `  ${fmtInt(tips)}`) : null));
   }
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', class: 'mt-svg', 'aria-label': 'The 13 top-level clades hung from the backbone, joins labelled with the median of their 100 draws, on a time axis' }, els);
   return h('div', { class: 'tbl-scroll' }, h('div', { class: 'mt-svgwrap' }, svg));
@@ -232,16 +229,20 @@ function cladeTable(S) {
     return h(
       'tr',
       { class: nested ? 'nested' : '' },
-      h('th', { scope: 'row' }, nested ? h('span', { class: 'mt-nest', 'aria-hidden': 'true' }, '↳ ') : null, c.label, nested ? h('span', { class: 'sub-inline' }, ` nested in ${host ? host.label : c.nested_in}`) : null),
+      h(
+        'th',
+        { scope: 'row' },
+        nested ? h('span', { class: 'mt-nest', 'aria-hidden': 'true' }, '↳ ') : null,
+        c.label,
+        nested ? h('span', { class: 'sub-inline' }, ` in ${host ? host.label : c.nested_in}`) : null,
+        h('details', { class: 'mt-cite' }, h('summary', null, 'Source and licence'), h('span', null, c.source), c.version ? h('span', null, c.version) : null, c.citation ? h('span', null, c.citation) : null, h('span', null, `Licence: ${c.licence || '–'}`)),
+      ),
       h('td', { class: 'n' }, fmtInt(c.tips)),
-      h('td', { class: 'mt-share' }, h('span', { class: 'mt-bar', style: `width:${Math.max(0.6, Number(c.share) * 100).toFixed(2)}%`, 'aria-hidden': 'true' }), h('span', { class: 'mt-pct' }, pct(c.share, c.share < 0.01 ? 2 : 1))),
-      h('td', { class: 'n' }, single ? [fmtMa(c.crown_median_ma), h('span', { class: 'sub-inline' }, ' one published tree')] : [fmtMa(c.crown_median_ma), h('span', { class: 'sub-inline' }, ` [${fmtMa(c.crown_q025_ma)}–${fmtMa(c.crown_q975_ma)}]`)]),
-      h('td', { class: 'n' }, `${fmtInt(c.samples_used)} of ${fmtInt(c.samples_available)}`),
-      h('td', null, h('span', null, c.source), c.version || c.citation ? h('details', { class: 'mt-cite' }, h('summary', null, 'Version and citation'), c.version ? h('span', null, c.version) : null, c.citation ? h('span', null, c.citation) : null) : null),
-      h('td', null, c.licence || '–'),
+      h('td', { class: 'n' }, fmtMa(c.crown_median_ma), single ? null : h('span', { class: 'sub-inline mt-block mt-size' }, `${fmtMa(c.crown_q025_ma)}–${fmtMa(c.crown_q975_ma)}`)),
+      h('td', { class: 'n' }, single ? 'one tree' : `${fmtInt(c.samples_used)} of ${fmtInt(c.samples_available)}`),
     );
   });
-  return plainTable([['Clade'], ['Tips', 1], ['Share of tips'], ['Crown, Ma (median [95%])', 1], ['Samples used of available', 1], ['Source'], ['Licence']], rows, { cls: 'mt-clades' });
+  return plainTable([['Clade'], ['Tips', 1], ['Crown, Ma', 1], ['Samples used', 1]], rows, { cls: 'mt-clades' });
 }
 
 function joinTable(S) {
@@ -254,18 +255,14 @@ function joinTable(S) {
     return h(
       'tr',
       null,
-      h('td', { class: 'n' }, String(j.node)),
-      h('td', null, j.label || h('span', { class: 'muted' }, '(unnamed in Open Tree)')),
-      h('td', null, h('details', { class: 'mt-cite' }, h('summary', null, `${ids.length} clade${ids.length === 1 ? '' : 's'}`), h('span', null, names.join(', ')))),
+      h('th', { scope: 'row' }, j.label ? j.label.replace(/_/g, ' ') : 'Unnamed', h('details', { class: 'mt-cite' }, h('summary', null, `Joins ${ids.length} clade${ids.length === 1 ? '' : 's'}`), h('span', null, names.join(', ')), h('span', null, `Node ${j.node}. Age from: ${j.status || '–'}`))),
       h('td', { class: 'n' }, fmtMa(j.ref_age_ma)),
       h('td', { class: 'n' }, `${fmtMa(j.q025)}–${fmtMa(j.q975)}`),
       h('td', { class: 'n' }, j.delrisco_ma == null ? '–' : fmtMa(j.delrisco_ma) + dr),
       h('td', { class: 'n' }, j.ttol_ma == null ? '–' : fmtMa(j.ttol_ma) + tt),
-      h('td', null, j.status || '–'),
-      h('td', null, badge(SECONDARY)),
     );
   });
-  return plainTable([['Node', 1], ['Taxon'], ['Joins'], ['Reference age, Ma', 1], ['Draws, 95%', 1], ['Del Risco', 1], ['TTOL', 1], ['Status'], ['Dating']], rows);
+  return plainTable([['Join'], ['Age, Ma', 1], ['In the draws (95%)', 1], ['Del Risco', 1], ['TTOL', 1]], rows, { cls: 'mt-joins' });
 }
 
 function validationBlock(S) {
@@ -303,7 +300,7 @@ function validationBlock(S) {
     li(
       h('b', null, 'Join ages vs independent estimates. '),
       jt.length ? `TTOL (${jt.length} nodes): median ratio ${fmtRatio(median(jt))} (range ${fmtRatio(Math.min(...jt))} to ${fmtRatio(Math.max(...jt))}; ${within} of ${jt.length} within 25%). ` : null,
-      'VertLife outgroup splits and literature checks:',
+      'Outgroup splits of VertLife and literature values are in the table below.',
     ),
   );
   const ji = (V.join_vs_independent || []).map((r) =>
@@ -333,10 +330,10 @@ function fileRow(f, app) {
   const asset = assetFor(app, DATA + name);
   const base = name.split('/').pop();
   const note = FILE_NOTE[name] || FILE_NOTE[base] || (/^metatree_posterior_part/.test(base) ? 'posterior draws, one Newick tree per line (compressed)' : '');
-  return h('tr', null, h('td', null, h('a', { href: asset ? asset.url : DATA + name, download: asset ? null : '' }, name)), h('td', { class: 'n' }, fmtBytes(asset ? asset.size : f.bytes)), h('td', null, note, asset ? h('span', { class: 'sub-inline mt-block' }, `Hosted as a GitHub release asset${asset.sha256 ? ` (sha256 ${asset.sha256.slice(0, 12)}…)` : ''}`) : null), h('td', { class: 'mt-md5', title: 'md5 ' + (f.md5 || '') }, f.md5 ? f.md5.slice(0, 8) : ''));
+  return h('tr', null, h('td', null, h('a', { href: asset ? asset.url : DATA + name, download: asset ? null : '' }, name)), h('td', { class: 'n mt-size' }, fmtBytes(asset ? asset.size : f.bytes)), h('td', null, note));
 }
 
-export async function renderMetatree(root, app) {
+export async function renderMetatree(root, app, query) {
   document.title = 'Metatree · HYRAX';
   root.replaceChildren(h('div', { class: 'page state' }, h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading the metatree summary'), h('div', { class: 'prog' }, h('i')))));
   let S;
@@ -384,66 +381,67 @@ export async function renderMetatree(root, app) {
   };
   mainFiles.sort((a, b) => order(a) - order(b) || nameOf(a).localeCompare(nameOf(b)));
 
-  const page = h(
-    'article',
-    { class: 'page metatree' },
-    h('header', { class: 'page-head' }, h('h1', null, 'Metatree'), h('p', null, 'Composite dated tree combining HYRAX\u2019s published clade chronograms, with deep inter-clade joins dated by secondary calibration.')),
-    app?.index?.frozen_products?.metatree ? h('div', { class: 'banner', role: 'note' }, h('p', null, h('strong', null, `Frozen as of ${app.index.frozen_products.metatree.as_of}. `), app.index.frozen_products.metatree.note)) : null,
-    h(
-      'div',
-      { class: 'banner mt-banner' },
-      h('div', null, h('p', null, h('b', null, 'Secondary-calibrated deep joins. '), 'Built for cross-clade comparative analyses, not primary divergence-time estimation; like all HYRAX data, this is an analytical input and does not establish ancient interactions.')),
-    ),
-    h(
-      'p',
-      { class: 'mt-facts' },
-      `${fmtInt(c.tips)} tips · ${fmtInt(c.clades)} clades (${fmtInt(c.top_level_clades)} top-level${nested ? `, ${fmtInt(nested)} nested` : ''}) · ${fmtInt(c.draws)} posterior draws · root ${fmtMa(c.root_age_ma)} Ma. `,
-      S.backbone ? `Backbone: ${S.backbone.source || 'Open Tree of Life synthetic tree'}, synthesis ${S.backbone.synthesis}${S.backbone.ott ? ` (OTT ${S.backbone.ott})` : ''}${S.backbone.manual ? `; one manual placement: ${S.backbone.manual}` : ''}. ` : null,
-      S.built ? `Built ${String(S.built).slice(0, 10)}${S.seed ? `, seed ${S.seed}` : ''}. ` : null,
-      h('a', { href: DATA + 'README.md' }, 'Build notes'),
-      '.',
-    ),
+  const v = validationBlock(S);
+  const inVariants = (f) => nameOf(f).startsWith('variants/');
+  const FIRST = /^(metatree_reference\.tre\.gz|metatree_posterior_part\d+of\d+\.tre\.gz|tips\.csv\.gz|clades\.csv)$/;
+  const fileTable = (fs) => plainTable([['File'], ['Size', 1], ['What it is']], fs.map((f) => fileRow(f, app)));
+  const frozen = app?.index?.frozen_products?.metatree;
+  const p = (...k) => h('p', null, ...k);
 
-    section('mt-clades', 'Clades', h('p', { class: 'prose' }, 'Each published chronogram attaches intact at its crown. Nested clades replace overlapping tips of their host tree and appear indented below it. Crown ages show median and 95% intervals across samples.'), cladeTable(S)),
-
-    S.overview_newick
-      ? section('mt-tree', 'Backbone connecting the clades', h('p', { class: 'prose' }, `Backbone joining the ${fmtInt(c.top_level_clades)} top-level clades. Squares mark crowns, numbers show tip counts, and join labels give median draw ages.`), overviewTree(S))
-      : null,
-
-    section(
-      'mt-joins',
-      'Joins between clades',
-      h('p', { class: 'prose' }, 'Inter-clade nodes are dated against Del Risco et al. (2024), falling back to TTOL (Hedges et al. 2015). Deep joins carry substantial secondary-calibration uncertainty.'),
-      joinTable(S),
-      h('p', { class: 'sub' }, '* reference tree could not date this node. Ages in Ma; “Draws, 95%” reflects the error model below.'),
-    ),
-
-    (() => {
-      const v = validationBlock(S);
-      return section(
-        'mt-val',
-        'Validation',
-        h('p', { class: 'prose' }, 'Consistency checks and comparisons against independent chronograms (', h('a', { href: DATA + 'validation.csv' }, 'validation.csv'), ').'),
-        v.list,
-        v.independent,
-        h('p', { class: 'prose' }, h('b', null, 'Secondary-date error model. '), 'Draws perturb join ages using empirical Del Risco / clade-chronogram age ratios at family-level nodes:'),
-        v.emTable,
-        h('p', { class: 'prose' }, h('b', null, 'Age-order conflicts. '), 'Rules applied when a draw violates parent\u2013child age order (unlisted joins stay ordered in every draw):'),
-        conflictTable(S),
-      );
-    })(),
-
-    section(
-      'mt-dl',
-      'Downloads',
-      h('p', { class: 'prose' }, parts.length ? `${fmtInt(c.draws)} posterior draws split across ${parts.length} gzipped files (~${partMb} MB each, ${Math.round(totalMb)} MB total, ${drawsPerPart} trees per file).${parts.some((f) => assetFor(app, DATA + nameOf(f))) ? ' Posteriors are hosted as GitHub release assets.' : ''}` : `${fmtInt(c.draws)} posterior draws, one Newick tree per line.`),
-      plainTable([['File'], ['Size', 1], ['What it is'], ['md5']], mainFiles.map((f) => fileRow(f, app))),
-    ),
-
-    section(
-      'mt-var',
-      'Variants',
-      h('p', { class: 'prose' }, 'Default files contain published clades only. Two opt-in variants are provided separately (', has('variants/README.md') ? h('a', { href: DATA + 'variants/README.md' }, 'variants/README.md') : 'variants README', '):'),
+  return renderProse(
+    root,
+    [
+      [
+        'The tree',
+        [
+          [
+            'about',
+            'Metatree',
+            frozen ? h('p', { class: 'frame' }, h('b', null, `Frozen as of ${frozen.as_of}. `), frozen.note) : null,
+            p('One dated tree that joins the published clade trees behind HYRAX. Each clade tree is kept as published; the joins between them are dated from other studies.'),
+            h(
+              'ul',
+              null,
+              h('li', null, h('b', null, `${fmtInt(c.tips)} tips`), ` in ${fmtInt(c.clades)} clades: ${fmtInt(c.top_level_clades)} at the top level${nested ? ` and ${fmtInt(nested)} nested in them` : ''}.`),
+              h('li', null, h('b', null, `${fmtInt(c.draws)} draws`), ' that vary the clade trees and the dates of the joins younger than 478 Ma.'),
+              h('li', null, h('b', null, `Root at ${fmtMa(c.root_age_ma)} Ma`), ', the last common ancestor of bacteria and eukaryotes.'),
+            ),
+            h('p', { class: 'frame' }, h('b', null, 'For comparisons across clades, not for dating them. '), 'The deep joins rest on secondary dates. Like all HYRAX data, the tree is an input for analysis and does not establish ancient interactions.'),
+          ],
+          S.overview_newick ? ['backbone', 'How the clades connect', p(`The ${fmtInt(c.top_level_clades)} top-level clades on the Open Tree of Life. Squares are crowns, the numbers at the joins are median ages in Ma, and the numbers after the names are tips.`), overviewTree(S), S.backbone ? h('p', { class: 'sub' }, `Topology: ${S.backbone.source || 'Open Tree of Life synthetic tree'}, ${S.backbone.synthesis}${S.backbone.ott ? ` (taxonomy ${S.backbone.ott})` : ''}${S.backbone.manual ? `. Placed by hand: ${S.backbone.manual}` : ''}.`) : null] : null,
+          ['clades', 'The clades', p('Every clade is one published tree, attached whole at its crown. A nested clade (\u21B3) replaces the tips it shares with its host. Crown ages are medians, with the 95% interval across samples.'), cladeTable(S)],
+        ].filter(Boolean),
+      ],
+      [
+        'How far to trust it',
+        [
+          ['joins', 'Dates of the joins', p('The joins are dated with the family tree of Del Risco et al. (2024), or with the TimeTree of Life (TTOL; Hedges et al. 2015) where that cannot be used. The older joins have the same age in every draw: neither study gives an interval, so their uncertainty is not known.'), joinTable(S), h('p', { class: 'sub' }, '* this tree could not date the join.')],
+          ['checks', 'Checks against other trees', v.list, v.independent ? fold('Joins against outgroup splits and the literature', v.independent) : null, p('Every row is in ', h('a', { href: DATA + 'validation.csv' }, 'validation.csv'), '.')],
+          [
+            'draws',
+            'What the draws vary',
+            p('A draw takes one sample of each clade tree and shifts the joins younger than 478 Ma by an error. The error is the spread between Del Risco et al. and the clade trees at the families both have.'),
+            v.emTable ? fold('Size of the error by age', v.emTable) : null,
+            p('Where a shifted join would be younger than a clade under it, the join is made older, or a nested clade hangs from an older branch, so that every parent stays older than its children.'),
+            (S.conflicts || []).length ? fold('Where that happened, and how often', conflictTable(S)) : null,
+          ],
+        ],
+      ],
+      [
+        'Get it',
+        [
+          [
+            'files',
+            'Downloads',
+            p(parts.length ? `The ${fmtInt(c.draws)} draws come in ${parts.length} files of ${drawsPerPart} trees (about ${partMb} MB each).` : `${fmtInt(c.draws)} draws, one Newick tree per line.`),
+            fileTable(mainFiles.filter((f) => FIRST.test(nameOf(f)))),
+            fold('All other files: joins, checks, draws and provenance', fileTable(mainFiles.filter((f) => !FIRST.test(nameOf(f))))),
+            S.built ? h('p', { class: 'sub' }, `Built ${String(S.built).slice(0, 10)}${S.seed ? `, seed ${S.seed}` : ''}. `, h('a', { href: DATA + 'README.md' }, 'Build notes'), '.') : null,
+          ],
+          [
+            'variants',
+            'Variants',
+            p('The files above hold published clades only. Two variants add taxa they lack (', has('variants/README.md') ? h('a', { href: DATA + 'variants/README.md' }, 'how they were made') : 'see the build notes', ').'),
       h(
         'ul',
         { class: 'mt-how' },
@@ -468,10 +466,12 @@ export async function renderMetatree(root, app) {
           ` provides a family-level tree${fb.n_tips != null ? ` (${fmtInt(fb.n_tips)} Del Risco families${fb.n_fam_store != null ? ` of ${fmtInt(fb.n_fam_store)} resolved HYRAX families` : ''})` : ''}.`,
         ),
       ),
-      files.some((f) => nameOf(f).startsWith('variants/')) ? plainTable([['File'], ['Size', 1], ['What it is'], ['md5']], files.filter((f) => nameOf(f).startsWith('variants/')).sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map((f) => fileRow(f, app))) : null,
-    ),
-
-    section('mt-lic', 'Licences', h('p', { class: 'prose' }, 'Licences vary by clade (GTDB bacteria: CC BY-SA 4.0). Cite every clade source you use from the table above or ', h('a', { href: DATA + 'clades.csv' }, 'clades.csv'), '.')),
+            files.some(inVariants) ? fold('Files of the variants', fileTable(files.filter(inVariants).sort((a, b) => nameOf(a).localeCompare(nameOf(b))))) : null,
+          ],
+          ['cite', 'Licences and citation', p('Licences differ between clades (the bacteria, from GTDB, are CC BY-SA 4.0). Cite the source of every clade you use: it is under each clade above and in ', h('a', { href: DATA + 'clades.csv' }, 'clades.csv'), '. Then ', h('a', { href: '#/about?cite' }, 'cite HYRAX'), '.')],
+        ],
+      ],
+    ],
+    query,
   );
-  root.replaceChildren(page);
 }

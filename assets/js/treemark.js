@@ -2,7 +2,7 @@
 // fill says whether the rows (side a), the columns (side b), both or neither are on a tree. The colours are muted, tested
 // for deuteranopia and protanopia (see DESIGN.md), and every use carries a text label, so colour is never the only channel.
 
-import { h, fmtInt } from './util.js?v=abfe67b548';
+import { h, fmtInt } from './util.js?v=77b33fe24b';
 
 /** A side counts as "on a tree" when at least this share of its taxa can be drawn on one. */
 export const TREE_MIN = 0.25;

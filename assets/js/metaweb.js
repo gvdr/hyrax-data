@@ -2,11 +2,12 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=abfe67b548';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=abfe67b548';
-import { buildHero } from './hero.js?v=abfe67b548';
-import { fmtAge, ageWords } from './ics.js?v=abfe67b548';
-import { assetFor, hostedNote } from './assets.js?v=abfe67b548';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=77b33fe24b';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=77b33fe24b';
+import { buildHero } from './hero.js?v=77b33fe24b';
+import { fmtAge, ageWords } from './ics.js?v=77b33fe24b';
+import { assetFor, hostedNote } from './assets.js?v=77b33fe24b';
+import { buildGroups, parseGroup } from './metaweb-group.js?v=77b33fe24b';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -135,14 +136,15 @@ export function renderMetaweb(root, app, query) {
   let hasIx = false; // the build has the de-duplicated interactions table (counts.json: interactions)
   const status = h('div', { class: 'loading', role: 'status' }, h('p', null, 'Loading DuckDB query engine…'), h('div', { class: 'prog' }, h('i')), h('p', { class: 'sub' }, 'About 35 MB, downloaded once from this site and cached by your browser.'));
   const body = h('div', { class: 'mw-body', hidden: true });
-  // The interactive figure of all links, under the search and the tables; built when the reader gets near it.
+  // The interactive figure of all links, above the search and the tables. It needs no query engine, so it can be used while that loads.
   const figSlot = h('div', { class: 'mw-fig' });
   let hero = null;
-  let showClade = null; // lists the links of a clade in the query box, once the engine runs
+  let showClade = null; // opens the group of a clade, once the engine runs
+  let wanted = null; // the clade clicked before that
   const page = h(
     'article',
     { class: 'page metaweb' },
-    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All HYRAX links in one queryable table, with taxa merged across datasets on exact or synonym GBIF matches. Search a taxon, run SQL, or ', h('button', { type: 'button', class: 'linkbtn', onclick: () => figSlot.scrollIntoView({ block: 'start' }) }, 'explore the figure'), '.')),
+    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All HYRAX links in one queryable table, with taxa merged across datasets on exact or synonym GBIF matches. Explore the figure, look up a species or a whole group, or run SQL.')),
     app?.index?.frozen_products?.metaweb ? h('div', { class: 'banner', role: 'note' }, h('p', null, h('strong', null, `Frozen as of ${app.index.frozen_products.metaweb.as_of}. `), app.index.frozen_products.metaweb.note)) : null,
     h(
       'div',
@@ -150,9 +152,9 @@ export function renderMetaweb(root, app, query) {
       h('div', null, h('p', null, h('b', null, 'Combined index, not an ecological network. '), 'Sampling effort varies across studies, types and ages are pooled, and missing pairs only mean no record is included. Pollination networks in mut_poll_wol_m_pl also appear pooled by family in mut_poll_global_compilations_wol_families; exclude one before counting evidence.')),
     ),
     h('div', { class: 'mw-facts' }, 'Loading counts…'),
+    figSlot,
     status,
     body,
-    figSlot,
   );
   root.replaceChildren(page);
   const stopNear = whenNear(figSlot, 300, () => {
@@ -160,7 +162,11 @@ export function renderMetaweb(root, app, query) {
       controls: true,
       title: 'All links on one tree',
       framing: 'Family-level links bundled along the metatree. Filter by interaction type or highlight deep time.',
-      onClade: (name) => showClade && showClade(name),
+      onClade: (name) => {
+        if (showClade) return showClade(name);
+        wanted = name;
+        status.scrollIntoView({ block: 'center' });
+      },
     });
     figSlot.append(hero.el);
   });
@@ -285,12 +291,32 @@ export function renderMetaweb(root, app, query) {
       : null;
 
     // ---- taxon search ----
-    const input = h('input', { type: 'search', class: 'find', placeholder: 'Search a taxon by accepted or original name', 'aria-label': 'Search a taxon', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'mw-hits' });
+    const input = h('input', { type: 'search', class: 'find', placeholder: 'Species or group, such as Homo sapiens or Primates', 'aria-label': 'Search a taxon or a group', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'mw-hits' });
     const hits = h('ul', { class: 'mw-hits', id: 'mw-hits', role: 'listbox', hidden: true });
     const card = h('div', { class: 'mw-card', 'aria-live': 'polite' });
     const partnersEl = h('div', { class: 'mw-partners' });
     let token = 0;
     let timer = 0;
+    let focal = null;
+    const closeHits = () => {
+      hits.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+    };
+    const groups = buildGroups({
+      app,
+      run,
+      db: () => db,
+      card,
+      out: partnersEl,
+      typeWord,
+      taxonLink: (mid, text) => taxonLink(mid, text),
+      onOpen: (g) => {
+        focal = null;
+        token++;
+        closeHits();
+        input.value = g.name;
+      },
+    });
     async function search() {
       const text = input.value.trim();
       const mine = ++token;
@@ -301,21 +327,24 @@ export function renderMetaweb(root, app, query) {
       }
       const pat = '%' + likeEscape(text) + '%';
       const pre = likeEscape(text) + '%';
+      const found = await groups.search(pre);
       const { rows } = await run(
-        `SELECT mid, accepted_name, rank, n_links, merged, kind FROM taxa WHERE accepted_name ILIKE ? ESCAPE '\\' OR names ILIKE ? ESCAPE '\\' ORDER BY (accepted_name ILIKE ? ESCAPE '\\') DESC, n_links DESC NULLS LAST, accepted_name LIMIT 12`,
+        `SELECT mid, coalesce(accepted_name, names, mid) AS name, rank, n_links, merged, kind FROM taxa WHERE accepted_name ILIKE ? ESCAPE '\\' OR names ILIKE ? ESCAPE '\\' ORDER BY (accepted_name ILIKE ? ESCAPE '\\') DESC, n_links DESC NULLS LAST, accepted_name LIMIT 12`,
         pat,
         pat,
         pre,
       );
       if (mine !== token) return;
+      const option = (name, words, act) => {
+        const b = h('button', { type: 'button', role: 'option' }, h('b', null, name), h('span', { class: 'sub-inline' }, words));
+        b.addEventListener('click', act);
+        return h('li', null, b);
+      };
+      const head = (text) => h('li', { class: 'mw-hh', role: 'presentation' }, text);
       hits.replaceChildren(
-        ...(rows.length
-          ? rows.map((r) => {
-              const b = h('button', { type: 'button', role: 'option' }, h('b', null, r.accepted_name), h('span', { class: 'sub-inline' }, ` ${r.rank || ''} · ${fmtInt(r.n_links)} links${r.merged ? '' : ' · one dataset only'}`));
-              b.addEventListener('click', () => pick(r.mid));
-              return h('li', null, b);
-            })
-          : [h('li', { class: 'none' }, 'No taxon matches.')]),
+        ...(found.length ? [head('Groups'), ...found.map((g) => option(g.name, ` all of the ${g.rank}${g.rank === 'kingdom' ? '' : ` \u00B7 ${g.kingdom}`} \u00B7 ${fmtInt(g.n_taxa)} ${g.n_taxa === 1 ? 'taxon' : 'taxa'}`, () => groups.open(g)))] : []),
+        ...(rows.length ? [found.length ? head('Single taxa') : null, ...rows.map((r) => option(r.name, ` ${r.rank || ''} \u00B7 ${fmtInt(r.n_links)} ${r.n_links === 1 ? 'link' : 'links'}${r.merged ? '' : ' \u00B7 one dataset only'}`, () => pick(r.mid)))].filter(Boolean) : []),
+        ...(found.length || rows.length ? [] : [h('li', { class: 'none' }, 'No taxon or group matches.')]),
       );
       hits.hidden = false;
       input.setAttribute('aria-expanded', 'true');
@@ -331,7 +360,6 @@ export function renderMetaweb(root, app, query) {
       } else if (e.key === 'Escape') hits.hidden = true;
     });
 
-    let focal = null;
     // The id is encoded twice because the router decodes the whole hash once before the page reads it.
     const taxonHref = (mid) => '#/metaweb?taxon=' + encodeURIComponent(encodeURIComponent(mid));
     // A partner link opens that taxon in place: going through the router would rebuild the page and reload the engine.
@@ -345,29 +373,28 @@ export function renderMetaweb(root, app, query) {
       return a;
     }
     async function pick(mid) {
-      hits.hidden = true;
-      input.setAttribute('aria-expanded', 'false');
+      closeHits();
       const { rows } = await run('SELECT * FROM taxa WHERE mid = ?', mid);
       if (!rows.length) {
         card.replaceChildren(h('p', null, 'No such taxon.'));
         return;
       }
       focal = rows[0];
-      input.value = focal.accepted_name;
+      input.value = focal.accepted_name || focal.names || mid;
       history.replaceState(null, '', taxonHref(mid));
       const t = focal;
       const stages = String(t.stages || '').split(';').filter(Boolean);
       const names = String(t.names || '').split('|').filter(Boolean);
-      const cls = ['kingdom', 'phylum', 'class', 'order', 'family', 'genus'].map((k) => t[k]).filter(Boolean).join(' › ');
+      const cls = groups.lineage(t);
       card.replaceChildren(
-        h('h2', null, t.accepted_name),
+        h('h2', null, t.accepted_name || t.names || mid),
         h(
           'dl',
           { class: 'facts' },
           h('dt', null, 'Rank'),
           h('dd', null, [t.rank || '–', t.rank_source ? ` (${t.rank_source})` : null]),
           h('dt', null, 'Classification'),
-          h('dd', null, cls || '–'),
+          h('dd', null, cls.length ? cls : '–'),
           h('dt', null, 'Identity'),
           h('dd', null, t.kind === 'gbif' ? ['GBIF ', t.gbif_key ? h('a', { href: 'https://www.gbif.org/species/' + encodeURIComponent(t.gbif_key), target: '_blank', rel: 'noopener' }, String(t.gbif_key)) : null, t.merged ? ', merged across datasets' : ''] : 'Local to one dataset (no GBIF match)'),
           t.flag || t.review ? [h('dt', null, 'Flag'), h('dd', null, [t.flag, t.review ? ' (listed in review.csv)' : null])] : null,
@@ -390,7 +417,7 @@ export function renderMetaweb(root, app, query) {
       partnersEl.replaceChildren(h('p', { class: 'sub' }, 'Loading partners…'));
       const mid = focal.mid;
       const { rows } = await run(
-        `SELECT CASE WHEN l.a = ? THEN l.b ELSE l.a END AS other, (l.a = ?) AS focal_is_a, t.accepted_name AS partner, t.rank AS partner_rank, l.interaction, l.type_basis, l.evidence, l.layer, l.age_ma, l.stage_id, l.n_records, l.n_refs, l.licence_basis
+        `SELECT CASE WHEN l.a = ? THEN l.b ELSE l.a END AS other, (l.a = ?) AS focal_is_a, coalesce(t.accepted_name, t.names) AS partner, t.rank AS partner_rank, l.interaction, l.type_basis, l.evidence, l.layer, l.age_ma, l.stage_id, l.n_records, l.n_refs, l.licence_basis
          FROM links l LEFT JOIN taxa t ON t.mid = CASE WHEN l.a = ? THEN l.b ELSE l.a END
          WHERE l.a = ? OR l.b = ? ORDER BY l.age_ma DESC NULLS LAST, partner LIMIT 5001`,
         mid,
@@ -596,38 +623,29 @@ export function renderMetaweb(root, app, query) {
     );
     sqlBox.value = CANNED[0].sql;
     sqlNote.textContent = 'Pick a query above, or write your own.';
-    // `?clade=<Name>`: the links of a family, order, class or phylum, grouped by the partner's family.
+    // `?clade=<Name>` (the figure, here and on the home page) names a group without its rank; `?group=` is the group itself.
     showClade = async (name) => {
-      const lit = name.replace(/'/g, "''");
-      sqlBox.value = `WITH ends AS (
-  SELECT l.b AS partner, true AS is_a, l.interaction, l.age_ma, l.stage_id FROM links l JOIN taxa t ON t.mid = l.a
-  WHERE '${lit}' IN (t.family, t."order", t.class, t.phylum)
-  UNION ALL
-  SELECT l.a, false, l.interaction, l.age_ma, l.stage_id FROM links l JOIN taxa t ON t.mid = l.b
-  WHERE '${lit}' IN (t.family, t."order", t.class, t.phylum)
-)
-SELECT coalesce(p.family, '(no family)') AS partner_family, count(*) AS n_links,
-  count(*) FILTER (is_a) AS as_a, count(*) FILTER (NOT is_a) AS as_b,
-  string_agg(DISTINCT e.interaction, ', ' ORDER BY e.interaction) AS types, max(e.age_ma) AS oldest_age_ma,
-  string_agg(DISTINCT e.stage_id, ';' ORDER BY e.stage_id) AS datasets
-FROM ends e LEFT JOIN taxa p ON p.mid = e.partner
-GROUP BY ALL
-ORDER BY n_links DESC
-LIMIT 200`;
-      sqlNote.textContent = `Links of ${name}, grouped by partner family (as_a: consumer, visitor, parasite or symbiont; as_b: eaten, visited or host).`;
-      cannedBtns.forEach((x) => x.setAttribute('aria-pressed', 'false'));
-      history.replaceState(null, '', '#/metaweb?clade=' + encodeURIComponent(name));
-      await runSql();
-      sqlBox.scrollIntoView({ block: 'start' });
+      const g = await groups.byName(name);
+      if (g) return groups.open(g);
+      input.value = name;
+      await search();
+      input.scrollIntoView({ block: 'center' });
     };
+    const mg = /(?:^|&)group=([^&]+)/.exec(query || '');
+    const g = mg && parseGroup(decodeURIComponent(mg[1])); // the router has decoded the address once
+    if (g) await groups.open(g);
     const mc = /(?:^|&)clade=([^&]+)/.exec(query || '');
-    if (mc) await showClade(mc[1]); // the router has decoded the address
+    if (wanted || mc) await showClade(wanted || mc[1]);
     const m = /(?:^|&)taxon=([^&]+)/.exec(query || '');
-    if (m) await pick(decodeURIComponent(m[1]));
+    if (m) {
+      await pick(decodeURIComponent(m[1]));
+      card.scrollIntoView({ block: 'start' });
+    }
     const qs = /(?:^|&)q=([^&]+)/.exec(query || '');
     if (qs && !m) {
       input.value = decodeURIComponent(qs[1]);
       await search();
+      input.scrollIntoView({ block: 'center' });
     }
   }
 
