@@ -1,10 +1,10 @@
 // Tree-and-matrix figure on canvas: dated trees drawn to scale on the margins, the interaction matrix between
 // them, cells coloured by the time layer of the link. Built for ~10,000 tips and ~120,000 links.
 
-import { parseNewick } from './newick.js?v=7641e7083c';
-import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=7641e7083c';
-import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=7641e7083c';
-import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=7641e7083c';
+import { parseNewick } from './newick.js?v=fcfc971ce9';
+import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=fcfc971ce9';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=fcfc971ce9';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=fcfc971ce9';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
@@ -201,7 +201,7 @@ export function buildModel(set, view, treeChoice) {
   /**
    * One axis from trees treeIdxs (in order), the taxa sideOk accepts, and the placement of each: on the tip it has in a
    * drawn tree, else at the node its placement names (a fan), else after the trees when it has links (`linked`).
-   * byKey: a tree-only set, where a taxon key is the tip label.
+   * byKey: a tree-only set; after index and tip-label matching, fall back to matching taxon key against tip label.
    */
   function layout(treeIdxs, sideOk, linked, byKey) {
     const infos = treeIdxs.map((t) => ({ tree: t, P: parse(t), labels: trees[t].tips }));
@@ -216,42 +216,42 @@ export function buildModel(set, view, treeChoice) {
       tipOfT[i] = j;
       if (col) viaCol[i] = 1;
     };
-    if (byKey) {
-      const lm = labelMap(treeIdxs[0]);
-      for (const i of mine) {
-        const j = lm.get(T.taxon[i]);
-        if (j !== undefined) take(i, 0, j);
+    for (const i of mine) {
+      for (let k = 0; k < infos.length; k++) {
+        const t = infos[k].tree;
+        const n = infos[k].P.nTips;
+        if (T.tree[i] === t && T.tip[i] >= 0 && T.tip[i] < n) take(i, k, T.tip[i]);
+        else if (GT && GT[i] === t && GP[i] >= 0 && GP[i] < n) take(i, k, GP[i]);
+        else if (CT && CT[i] === t && CP[i] >= 0 && CP[i] < n) take(i, k, CP[i], true);
+        else continue;
+        break;
       }
-    } else {
-      for (const i of mine) {
-        for (let k = 0; k < infos.length; k++) {
-          const t = infos[k].tree;
-          const n = infos[k].P.nTips;
-          if (T.tree[i] === t && T.tip[i] >= 0 && T.tip[i] < n) take(i, k, T.tip[i]);
-          else if (GT && GT[i] === t && GP[i] >= 0 && GP[i] < n) take(i, k, GP[i]);
-          else if (CT && CT[i] === t && CP[i] >= 0 && CP[i] < n) take(i, k, CP[i], true);
-          else continue;
-          break;
-        }
-      }
-      // A taxon whose own tree is not drawn (the published tree in a grafted view) is found by its tip label.
-      for (const i of mine) {
-        if (bandOfT[i] >= 0) continue;
-        const cands = [];
-        if (T.tree[i] >= 0 && T.tip[i] >= 0) cands.push(trees[T.tree[i]].tips[T.tip[i]]);
-        if (GT && GT[i] >= 0 && GP[i] >= 0) cands.push(trees[GT[i]].tips[GP[i]]);
-        if (CT && CT[i] >= 0 && CP[i] >= 0) cands.push(trees[CT[i]].tips[CP[i]]);
-        if (!cands.length) continue;
-        for (let k = 0; k < infos.length && bandOfT[i] < 0; k++) {
-          const lm = labelMap(infos[k].tree);
-          for (const l of cands) {
-            const j = lm.get(l);
-            if (j !== undefined) {
-              take(i, k, j);
-              break;
-            }
+    }
+    // A taxon whose own tree is not drawn (the published tree in a grafted/collapsed view, or an alternative dating run) is found by its tip label.
+    for (const i of mine) {
+      if (bandOfT[i] >= 0) continue;
+      const cands = [];
+      if (T.tree[i] >= 0 && T.tip[i] >= 0) cands.push(trees[T.tree[i]].tips[T.tip[i]]);
+      if (GT && GT[i] >= 0 && GP[i] >= 0) cands.push(trees[GT[i]].tips[GP[i]]);
+      if (CT && CT[i] >= 0 && CP[i] >= 0) cands.push(trees[CT[i]].tips[CP[i]]);
+      if (!cands.length) continue;
+      for (let k = 0; k < infos.length && bandOfT[i] < 0; k++) {
+        const lm = labelMap(infos[k].tree);
+        for (const l of cands) {
+          const j = lm.get(l);
+          if (j !== undefined) {
+            take(i, k, j);
+            break;
           }
         }
+      }
+    }
+    if (byKey && infos.length) {
+      const lm = labelMap(infos[0].tree);
+      for (const i of mine) {
+        if (bandOfT[i] >= 0 || T.tree[i] >= 0 || isNodePlacement(T.placement[i])) continue;
+        const j = lm.get(T.taxon[i]);
+        if (j !== undefined) take(i, 0, j);
       }
     }
     // Taxa with a node placement and no tip in a drawn tree hang at their node.

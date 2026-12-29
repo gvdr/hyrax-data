@@ -5075,7 +5075,7 @@
 "tree_serengeti_dezwaan","graft_validation","pass",""
 "tree_serengeti_dezwaan","graft_zip","pass",""
 "tree_serengeti_dezwaan","interaction_type","pass",""
-"tree_serengeti_dezwaan","name_reconcile","pass",""
+"tree_serengeti_dezwaan","name_reconcile","warn","side web: 6.9% of 160 tip-placed taxa not matched by exact name (tree_synonym 11)"
 "tree_serengeti_dezwaan","placement_anchors_freq","pass",""
 "tree_serengeti_dezwaan","placement_feasibility","pass",""
 "tree_serengeti_dezwaan","quality","warn","phylo_score missing (set is unscored); sampling_score missing (set is unscored)"

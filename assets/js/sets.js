@@ -1,7 +1,7 @@
-import { h, fmtInt } from './util.js?v=7641e7083c';
-import { resetLinked } from './linked.js?v=7641e7083c';
-import { isNetwork, segmented } from './facets.js?v=7641e7083c';
-import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=7641e7083c';
+import { h, fmtInt } from './util.js?v=fcfc971ce9';
+import { resetLinked } from './linked.js?v=fcfc971ce9';
+import { isNetwork, segmented } from './facets.js?v=fcfc971ce9';
+import { buildSetsTable, FILTER, filterToQuery, filterFromQuery } from './settable.js?v=fcfc971ce9';
 
 const VIEWS = [
   ['list', 'List'],
@@ -29,8 +29,8 @@ export function renderSets(root, app, query) {
     parts.set(view, null);
     const part =
       view === 'timeline'
-        ? (await import('./ruler.js?v=7641e7083c')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
-        : (await import('./plot.js?v=7641e7083c')).buildPlot(sets, { navigate });
+        ? (await import('./ruler.js?v=fcfc971ce9')).buildRuler(sets, { navigate, onAgeFilter: (a) => table.setAgeEq(a) })
+        : (await import('./plot.js?v=fcfc971ce9')).buildPlot(sets, { navigate });
     if (!alive) return part.destroy();
     parts.set(view, part);
     (view === 'timeline' ? rulerSlot : plotSlot).append(part.el);

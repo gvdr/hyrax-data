@@ -1,15 +1,15 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=7641e7083c';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=7641e7083c';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=7641e7083c';
-import { buildModel, buildFigure } from './figure.js?v=7641e7083c';
-import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=7641e7083c';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=7641e7083c';
-import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=7641e7083c';
-import { filterToQuery } from './settable.js?v=7641e7083c';
-import { codeTabs } from './code.js?v=7641e7083c';
-import { loaderCode, hyraxCitation } from './snippets.js?v=7641e7083c';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=7641e7083c';
-import { resetLinked } from './linked.js?v=7641e7083c';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=fcfc971ce9';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=fcfc971ce9';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=fcfc971ce9';
+import { buildModel, buildFigure } from './figure.js?v=fcfc971ce9';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=fcfc971ce9';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=fcfc971ce9';
+import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=fcfc971ce9';
+import { filterToQuery } from './settable.js?v=fcfc971ce9';
+import { codeTabs } from './code.js?v=fcfc971ce9';
+import { loaderCode, hyraxCitation } from './snippets.js?v=fcfc971ce9';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=fcfc971ce9';
+import { resetLinked } from './linked.js?v=fcfc971ce9';
 
 const setCache = new Map();
 
@@ -306,10 +306,14 @@ function treePicker(variants, set, onPick, current, app) {
     const info = VARIANT_INFO[v.variant];
     rows.push(h('tr', null, h('th', { scope: 'row' }, link), h('td', null, info.what), h('td', null, sideText(v.fraction, v.variant)), h('td', { class: 'n' }, ageOf(v)), h('td', null, postCell(v)), h('td', null, info.suits)));
   }
+  const hasDerived = variants.some((v) => v.variant === 'grafted' || v.variant === 'scaffold');
+  const chooserHint = hasDerived
+    ? 'Published tree for main analyses; grafted or taxon trees for sensitivity or group-level checks.'
+    : 'Species tree for main analyses; genus-collapsed tree for genus-level checks.';
   const table = h(
     'details',
     { class: 'chooser' },
-    h('summary', null, 'Which tree should I use? ', h('span', { class: 'sub-inline' }, 'Published tree for main analyses; grafted or taxon trees for sensitivity or group-level checks.')),
+    h('summary', null, 'Which tree should I use? ', h('span', { class: 'sub-inline' }, chooserHint)),
     h(
       'div',
       { class: 'tbl-scroll' },
@@ -501,6 +505,20 @@ function qualityBlock(s, qtext) {
   );
 }
 
+function linkSetIds(text, app, selfId) {
+  if (!text) return '';
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/\b[a-z][a-z0-9_]{2,}\b/g)) {
+    if (m[0] === selfId || !app.byId.has(m[0])) continue;
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(h('a', { href: '#/set/' + m[0] }, m[0]));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 function treeCards(set, s, app) {
   // A tree that is not ultrametric is placed in calendar time by the ages of the taxa on its tips, or on tips of the
   // same name in another tree of the set (alternative dating runs of one topology); with none, only its shape is known.
@@ -540,7 +558,7 @@ function treeCards(set, s, app) {
             ? fact('Calendar time', `Unanchored in calendar time (no dated tips; branch lengths are Myr back from the youngest tip).${s.counts.links && !set.taxa.tree.includes(ti) ? ' Omitted from figure: no mapped taxa.' : ''}`)
             : null,
           standIn ? fact('Stand-in', standIn.reason) : null,
-          fact('Choice', t.choice),
+          fact('Choice', t.choice ? linkSetIds(t.choice, app, s.id) : null),
           fact('Source', t.source),
           fact('Posterior', p ? (posteriorLink(app, t) ? [posteriorLink(app, t), `. ${p.source}`] : `${fmtInt(p.n_samples)} samples. ${p.source}${p.in_download ? ' Included in zip.' : ' Omitted from zip (too large).'}`) : 'No posterior sample.'),
         ),
@@ -718,7 +736,9 @@ export function renderSet(root, app, id) {
         { class: 'facts' },
         fact('Interaction', typeWords(s)),
         fact(s.kind === 'foodweb' || isRef ? 'Taxa' : 'Between', sidesText(s)),
-        fact('Size', `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
+        fact('Size', isRef
+          ? `${fmtInt(s.counts.taxa)} taxa · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`
+          : `${countsText(s)} · ${fmtInt(s.counts.links)} links${s.counts.pairs != null && s.counts.pairs !== s.counts.links ? ` (${fmtInt(s.counts.pairs)} pairs)` : ''} · ${fmtInt(s.counts.layers)} ${s.counts.layers === 1 ? 'layer' : 'layers'} · ${fmtInt(s.counts.trees)} ${s.counts.trees === 1 ? 'tree' : 'trees'}`),
         fact('Trees', h('span', { class: 'tree-cover' }, treeChip(s), ' ', coverText(s))),
         fact('Links on trees', isRef ? null : linkCoverText(s)),
         fact('Time', timeWords(s)),
@@ -749,7 +769,7 @@ export function renderSet(root, app, id) {
           'div',
           null,
           h('p', null, h('b', null, 'Stand-in or derived tree. '), s.open ? 'Check Trees below before relying on branch lengths or tip placement.' : 'Metadata only; tree files are not published.', standIns.some((e) => derivedIds.has(e.tree_id)) ? ' Grafted and taxon trees are opt-in sensitivity variants.' : ''),
-          h('ul', null, standIns.map((e) => h('li', null, h('b', null, e.tree_id), e.clade ? ` (${e.clade})` : '', e.reason ? ': ' + e.reason : '', /[.!?]$/.test(e.reason || '') ? '' : '.'))),
+          h('ul', null, standIns.map((e) => h('li', null, h('b', null, e.tree_id), e.clade ? ` (${e.clade})` : '', e.reason ? [': ', linkSetIds(e.reason, app, s.id)] : '', /[.!?]$/.test(e.reason || '') ? '' : '.'))),
         ),
       ),
     );
@@ -976,7 +996,8 @@ export function renderSet(root, app, id) {
           treeChoice = Number(sel.value);
           build();
         });
-        intro.push(h('p', { class: 'prose' }, 'Dated phylogeny drawn to scale in Ma. Non-ultrametric tips end at their age with a geological period marker.'));
+        const hasNonUltra = set.trees.some((t) => !t.ultrametric);
+        intro.push(h('p', { class: 'prose' }, hasNonUltra ? 'Dated phylogeny drawn to scale in Ma. Non-ultrametric tips end at their age with a geological period marker.' : 'Dated phylogeny drawn to scale in Ma.'));
         intro.push(h('div', { class: 'pick' }, h('label', { for: 'treepick' }, 'Tree'), sel));
       }
       figSlot.append(...intro, holder, summaryHolder);
