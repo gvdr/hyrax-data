@@ -1,7 +1,7 @@
 {
   "title": "HYRAX metatree",
   "label": "composite chronogram of published clade trees with secondary-calibrated joins, intended for cross-clade comparisons rather than primary divergence-time claims",
-  "built": "2026-12-29 05:14:46",
+  "built": "2026-12-29 06:52:41",
   "seed": 20261219,
   "counts": {
     "tips": 128883,
@@ -951,7 +951,7 @@
     {
       "file": "provenance.json",
       "bytes": 12439,
-      "md5": "63c444780fcc46ab528e2b085e4d310f"
+      "md5": "81f8e45001d15acfbd29e266cf626dc1"
     },
     {
       "file": "superseded_tips.csv",

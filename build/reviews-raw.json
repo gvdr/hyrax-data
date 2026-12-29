@@ -2328,5 +2328,20 @@
     "state_reason": "completed",
     "title": "GATEWAy source counts exceed summed n_records by 145 across six webs",
     "url": "https://github.com/gvdr/hyrax-data/issues/146"
+  },
+  {
+    "body": "### Set id\n\nsym_fungalroot_mycorrhizal_types\n\n### Details\n\nSeveral other datasets are affected; they are in the table below. Release data-20261229.\n\nChecking the web address of every reference (doi.org, and the title each DOI is registered under) showed DOIs that do not exist or belong to another paper. The Metaweb page already uses the corrected addresses. The dataset pages, `refs.csv` and `CITATION.txt` in the zips still have the ones below.\n\n**In FungalRoot's own file (`sym_fungalroot_mycorrhizal_types`).** For several papers the DOI goes up by one from row to row, as when a spreadsheet cell is dragged down. Two papers account for most of it: Demars & Boerner 1996 (423 references; should be `10.1016/s0367-2530(17)30711-9`) and Davison et al. 2015 (193; should be `10.1126/science.aab1161`). Because each invented DOI became its own reference, `n_refs` counts one paper many times in this dataset.\n\n**In our own transcriptions:**\n\n| Dataset | Reference | Written | Should be |\n|---|---|---|---|\n| foss_tree_cetacea_metatree_* | Lloyd & Slater 2021 | 10.1093/sysbio/syaa085 | 10.1093/sysbio/syab002 |\n| foss_tree_squamates_* | Pyron 2017 | 10.1093/sysbio/syw076 | 10.1093/sysbio/syw068 |\n| sym_aphid_parasitoid_symbiont_ye2018* | Ye et al. 2018 | 10.1111/1365-2656.12782 | 10.1111/1365-2656.12875 |\n| web_avian_diet_database | Hurlbert et al. 2021 | 10.1038/s41597-021-00999-5 | 10.1038/s41597-021-01049-9 |\n| web_cheddar_classic_webs | Emmerson & Raffaelli 2004 | 10.1111/j.0021-8790.2004.00800.x | 10.1111/j.0021-8790.2004.00818.x |\n| web_cheddar_classic_webs | Yodzis 1998 | 10.1046/j.1365-2656.1998.00232.x | 10.1046/j.1365-2656.1998.00224.x |\n| web_cheddar_classic_webs | Cohen et al. 2003 | 10.1073/pnas.252770999 | 10.1073/pnas.232715699 |\n| web_cheddar_classic_webs | Baird & Ulanowicz 1989 | 10.2307/1942674 | 10.2307/1943071 |\n| web_cheddar_classic_webs | Layer et al. 2010 | 10.1016/B978-0-12-381363-3.00004-8 | 10.1016/b978-0-12-381363-3.00005-8 |\n| web_cheddar_classic_webs | Hudson et al. 2013 | 10.1111/j.2041-210X.2012.00251.x | 10.1111/2041-210x.12005 |\n| web_cambrian_* | Bapst 2012 | 10.1111/j.2041-210X.2012.00173.x | 10.1111/j.2041-210X.2012.00223.x |\n| web_marine_reptile_gut_* | Dick et al. 2016 | 10.1111/pala.12229 | 10.1111/pala.12232 |\n| sym_trematode_bivalve_pits_holocene | Huntley & Scarponi 2012 | 10.1666/10051 | 10.1666/10051.1 |\n| mut_poll_robertson_burkle_carlinville | Marlin & LaBerge 2001 | 10.5751/ES-00264-050109 | 10.5751/es-00244-050109 |\n\n**Zenodo.** Several citations give `10.5281/zenodo.<n>` for copies of Dryad deposits. Those DOIs were never registered; the record pages (`https://zenodo.org/records/<n>`) work.\n\n**Bee tree.** The datasets that use it cite \"Henriquez Piskulich PA, Talavera G, et al. 2024 Bee Tree of Life. Syst Entomol\". The paper is Henríquez-Piskulich, Hugall & Stuart-Fox 2024, Mol Phylogenet Evol 190:107963, doi:10.1016/j.ympev.2023.107963.\n\nThe remaining cases are DOIs and dead pages inside other compilations (GloBI, MalAvi, Atlantic frugivory). Fix: correct the builders, collapse the FungalRoot references by citation, and rebuild these datasets in the next data release.\n\n",
+    "closed_at": "2026-12-29T06:46:46Z",
+    "created_at": "2026-12-29T05:18:00Z",
+    "labels": [
+      "data-error"
+    ],
+    "login": "gvdr",
+    "number": 147,
+    "pr": false,
+    "state": "closed",
+    "state_reason": "completed",
+    "title": "Wrong DOIs in some references and citations",
+    "url": "https://github.com/gvdr/hyrax-data/issues/147"
   }
 ]
