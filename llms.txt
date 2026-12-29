@@ -1,6 +1,6 @@
 # HYRAX
 
-> A curated collection of species-interaction datasets with dated phylogenies: 171 networks and 14 reference trees, 1,040,548 links, some with historical, Pleistocene or fossil layers. Release data-20261225b.
+> A curated collection of species-interaction datasets with dated phylogenies: 171 networks and 16 reference trees, 1,040,548 links, some with historical, Pleistocene or fossil layers. Release data-20261229.
 
 Static files, no server and no key. Every address below can be fetched directly, and DuckDB can query the Parquet files remotely.
 
@@ -16,13 +16,13 @@ Static files, no server and no key. Every address below can be fetched directly,
 - An exact name match to a tree tip or to GBIF is not a verified identification.
 - The 54 mut_poll_wol_m_pl_* datasets are also pooled by family in mut_poll_global_compilations_wol_families. Leave one of the two out before counting anything.
 - Datasets can share sources, so several datasets with the same link are not always independent evidence.
-- No datasets have been reviewed by someone outside the project; 126 of 185 were checked by the curator or by an AI-assisted audit.
+- No datasets have been reviewed by someone outside the project; 126 of 187 were checked by the curator or by an AI-assisted audit.
 - Cite the original sources of the data you used, and HYRAX with its release. Citing only HYRAX is not enough.
 - Terms differ by dataset: basis "licence_nc" allows non-commercial use only, and "facts_no_licence" means the source states no licence.
 
 End every answer that uses the data with both citations: the original source of each dataset used (`cite.original`), and HYRAX:
 
-    Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261225b. https://gvdr.github.io/hyrax-data/
+    Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261229. https://gvdr.github.io/hyrax-data/
 
 ## Data
 

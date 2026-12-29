@@ -1,15 +1,15 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=aec80cf5a3';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=aec80cf5a3';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=aec80cf5a3';
-import { buildModel, buildFigure } from './figure.js?v=aec80cf5a3';
-import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=aec80cf5a3';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=aec80cf5a3';
-import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=aec80cf5a3';
-import { filterToQuery } from './settable.js?v=aec80cf5a3';
-import { codeTabs } from './code.js?v=aec80cf5a3';
-import { loaderCode, hyraxCitation } from './snippets.js?v=aec80cf5a3';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=aec80cf5a3';
-import { resetLinked } from './linked.js?v=aec80cf5a3';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=7641e7083c';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=7641e7083c';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=7641e7083c';
+import { buildModel, buildFigure } from './figure.js?v=7641e7083c';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=7641e7083c';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=7641e7083c';
+import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=7641e7083c';
+import { filterToQuery } from './settable.js?v=7641e7083c';
+import { codeTabs } from './code.js?v=7641e7083c';
+import { loaderCode, hyraxCitation } from './snippets.js?v=7641e7083c';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=7641e7083c';
+import { resetLinked } from './linked.js?v=7641e7083c';
 
 const setCache = new Map();
 
@@ -669,7 +669,7 @@ export function renderSet(root, app, id) {
   const refNote = isRef
     ? [
         h('p', { class: 'ref-note' }, 'Standalone dated phylogeny without interaction links.'),
-        usedBy.length ? h('p', { class: 'ref-used' }, h('b', null, 'Used by: '), setLinks(usedBy)) : h('p', { class: 'ref-used' }, 'Not yet referenced by an interaction dataset.'),
+        usedBy.length ? h('p', { class: 'ref-used' }, h('b', null, 'Used by: '), setLinks(usedBy)) : null,
       ]
     : null;
 

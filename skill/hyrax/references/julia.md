@@ -1,6 +1,6 @@
 # HYRAX in Julia
 
-Written by build/llm.mjs from the code on the site. Run on the published `birds_plants` download of data-20261225b.
+Written by build/llm.mjs from the code on the site. Run on the published `birds_plants` download of data-20261229.
 
 Install once: `using Pkg; Pkg.add(["CSV", "DataFrames", "Phylo"])`
 
@@ -22,7 +22,7 @@ phy = Dict(t.tree_id => open(parsenewick, joinpath(id, t.file)) for t in eachrow
 
 # cite both: the original sources, then HYRAX
 println(read(joinpath(id, "CITATION.txt"), String))
-println("Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261225b. https://gvdr.github.io/hyrax-data/")
+println("Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261229. https://gvdr.github.io/hyrax-data/")
 ```
 
 ## One time layer as a matrix, in the order of the two trees
