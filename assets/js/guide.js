@@ -1,12 +1,12 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code (snippets.js) was run in all three languages on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=d9e27ad595';
-import { setsHref } from './facets.js?v=d9e27ad595';
-import { codeTabs } from './code.js?v=d9e27ad595';
-import { loaderCode, ALIGN, PAST, hyraxCitation } from './snippets.js?v=d9e27ad595';
-import { downloadOf } from './assets.js?v=d9e27ad595';
-import { renderProse, DOI } from './prose.js?v=d9e27ad595';
+import { h, fmtInt } from './util.js?v=708d71eea3';
+import { setsHref } from './facets.js?v=708d71eea3';
+import { codeTabs } from './code.js?v=708d71eea3';
+import { loaderCode, ALIGN, PAST, hyraxCitation } from './snippets.js?v=708d71eea3';
+import { downloadOf } from './assets.js?v=708d71eea3';
+import { renderProse, DOI } from './prose.js?v=708d71eea3';
 
 const EXAMPLE = 'birds_plants';
 

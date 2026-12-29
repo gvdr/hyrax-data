@@ -1,4 +1,4 @@
-export { fmtAge } from './ics.js?v=d9e27ad595';
+export { fmtAge } from './ics.js?v=708d71eea3';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -67,21 +67,45 @@ export function isHttp(u) {
   return typeof u === 'string' && /^https?:\/\//i.test(u);
 }
 
-/** Turn urls and "doi:10..." in plain text into links. Returns an array of nodes. */
+const webLink = (url, text) => h('a', { href: url, rel: 'noopener', target: '_blank' }, text);
+
+/** Turn urls and DOIs (`doi:10.…`, or bare) in plain text into links. A DOI may hold brackets. Returns an array of nodes. */
 export function linkify(text) {
   if (!text) return [];
   const out = [];
-  const re = /(https?:\/\/[^\s;,)<>]+[^\s;,.)<>])|doi:\s*(10\.\d{4,9}\/[^\s;,)<>]*[^\s;,.)<>])/gi;
+  const re = /https?:\/\/[^\s;,<>"]+|(?:doi:\s*)?10\.\d{4,9}\/[^\s;,<>"]+/gi;
   let last = 0;
   let m;
   while ((m = re.exec(text))) {
+    let t = m[0].replace(/[.:]+$/, '');
+    while (t.endsWith(')') && t.split('(').length < t.split(')').length) t = t.slice(0, -1).replace(/[.:]+$/, '');
     if (m.index > last) out.push(text.slice(last, m.index));
-    const url = m[1] ? m[1] : 'https://doi.org/' + m[2];
-    out.push(h('a', { href: url, rel: 'noopener', target: '_blank' }, m[0]));
-    last = m.index + m[0].length;
+    out.push(webLink(/^http/i.test(t) ? t : 'https://doi.org/' + t.replace(/^doi:\s*/i, ''), t));
+    last = re.lastIndex = m.index + t.length;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
+}
+
+/** A citation with its web address: the links written in it, or, when it has none, the address behind it. */
+export function citation(text, link) {
+  const parts = linkify(text);
+  if (!isHttp(link) || parts.some((p) => typeof p !== 'string')) return parts;
+  return [webLink(link, text || link)];
+}
+
+/**
+ * A reference of a link. Its address was checked at build time (metaweb/reference_links.csv), so a DOI in the text that differs from it is
+ * wrong and stays plain. Without an address, a citation with a year gets a search for its title.
+ */
+export function reference(text, link) {
+  const key = (u) => decodeURIComponent(u).toLowerCase();
+  if (isHttp(link)) {
+    const parts = linkify(text);
+    return parts.some((p) => typeof p !== 'string' && key(p.getAttribute('href')) === key(link)) ? parts : [webLink(link, text || link)];
+  }
+  if (!text || !/\b(1[89]|20)\d\d\b/.test(text) || text.length < 40) return [text || '\u2013'];
+  return [text, ' ', h('a', { class: 'mw-find', href: 'https://scholar.google.com/scholar?q=' + encodeURIComponent(text.slice(0, 250)), rel: 'noopener', target: '_blank' }, 'Search for it')];
 }
 
 /** The release id (index.html, written by build/stamp.mjs) on a file the page fetches: the browser's cache then holds one copy per release. */

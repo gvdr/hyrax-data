@@ -1,8 +1,8 @@
 // Groups of the metaweb: every link of an order, a family or any other rank of the GBIF classification, folded by dataset.
 // Used by metaweb.js, which owns the query engine. Taxa without a GBIF match have no classification and are in no group.
 
-import { h, fmtInt } from './util.js?v=d9e27ad595';
-import { fmtAge } from './ics.js?v=d9e27ad595';
+import { h, fmtInt, citation } from './util.js?v=708d71eea3';
+import { fmtAge } from './ics.js?v=708d71eea3';
 
 export const RANKS = ['kingdom', 'phylum', 'class', 'order', 'family', 'genus'];
 const PLURAL = { phylum: 'phyla', class: 'classes', order: 'orders', family: 'families', genus: 'genera' };
@@ -21,7 +21,7 @@ export function parseGroup(text) {
 }
 
 /**
- * o.run(sql, ...params), o.db(): the engine; o.card, o.out: where a group is written; o.taxonLink, o.setLink, o.typeWord: from the page;
+ * o.run(sql, ...params), o.db(): the engine; o.card, o.out: where a group is written; o.taxonLink, o.refsCell, o.typeWord: from the page;
  * o.onOpen(group): called before a group is drawn.
  */
 export function buildGroups(o) {
@@ -148,10 +148,11 @@ export function buildGroups(o) {
         body.append(h('p', { class: 'sub' }, 'Loading links\u2026'));
         try {
           const { rows } = await run(
-            `SELECT l.a, l.b, coalesce(ta.accepted_name, ta.names) AS a_name, coalesce(tb.accepted_name, tb.names) AS b_name, l.interaction, l.evidence, l.age_ma, l.layer, l.n_records
+            `SELECT l.stage_id, l.refs, l.n_refs, l.a, l.b, coalesce(ta.accepted_name, ta.names) AS a_name, coalesce(tb.accepted_name, tb.names) AS b_name, l.interaction, l.evidence, l.age_ma, l.layer, l.n_records
              FROM links l LEFT JOIN taxa ta ON ta.mid = l.a LEFT JOIN taxa tb ON tb.mid = l.b WHERE ${cond} ORDER BY a_name, b_name, l.link_id LIMIT ${ROWS}`,
           );
-          body.replaceChildren(linkTable(s, rows));
+          const [src] = (await run(`SELECT citation, source_url FROM sources WHERE stage_id = ${lit(s.id)}`)).rows;
+          body.replaceChildren(linkTable(s, rows, src));
         } catch (e) {
           body.replaceChildren(h('p', { class: 'err' }, String(e.message || e)));
         }
@@ -159,18 +160,19 @@ export function buildGroups(o) {
       return el;
     }
 
-    function linkTable(s, rows) {
+    function linkTable(s, rows, src) {
       return h(
         'div',
         null,
         s.inferred ? null : h('p', { class: 'sub' }, h('a', { href: '#/set/' + s.id }, 'Open dataset'), ` (${s.id})`),
+        src && src.citation ? h('p', { class: 'sub mw-src' }, 'Source: ', citation(src.citation, src.source_url)) : null,
         h(
           'div',
           { class: 'tbl-scroll' },
           h(
             'table',
             { class: 'plain compact mw-table' },
-            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Taxon a'), h('th', { scope: 'col' }, 'Taxon b'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'Evidence'), h('th', { scope: 'col' }, 'Age'), h('th', { scope: 'col', class: 'n' }, 'Records'))),
+            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Taxon a'), h('th', { scope: 'col' }, 'Taxon b'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'Evidence'), h('th', { scope: 'col' }, 'Age'), h('th', { scope: 'col', class: 'n' }, 'Records'), h('th', { scope: 'col', class: 'n' }, 'Refs'))),
             h(
               'tbody',
               null,
@@ -184,6 +186,7 @@ export function buildGroups(o) {
                   h('td', null, (r.evidence || '\u2013').replace(/_/g, ' ')),
                   h('td', null, r.age_ma == null ? '\u2013' : age(r.age_ma)),
                   h('td', { class: 'n' }, r.n_records == null ? '\u2013' : fmtInt(r.n_records)),
+                  o.refsCell(r),
                 ),
               ),
             ),

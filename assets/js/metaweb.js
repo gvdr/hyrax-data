@@ -2,12 +2,12 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=d9e27ad595';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=d9e27ad595';
-import { buildHero } from './hero.js?v=d9e27ad595';
-import { fmtAge, ageWords } from './ics.js?v=d9e27ad595';
-import { assetFor, hostedNote } from './assets.js?v=d9e27ad595';
-import { buildGroups, parseGroup } from './metaweb-group.js?v=d9e27ad595';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=708d71eea3';
+import { h, fmtInt, fetchJSON, whenNear, citation, reference } from './util.js?v=708d71eea3';
+import { buildHero } from './hero.js?v=708d71eea3';
+import { fmtAge, ageWords } from './ics.js?v=708d71eea3';
+import { assetFor, hostedNote } from './assets.js?v=708d71eea3';
+import { buildGroups, parseGroup } from './metaweb-group.js?v=708d71eea3';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -30,6 +30,7 @@ const DOWNLOADS = [
   ['links.parquet', 'links.csv.gz in Parquet (used by this page)'],
   ['sources.parquet', 'sources.csv in Parquet (used by this page)'],
   ['stage_taxa.parquet', 'stage_taxa.csv.gz in Parquet (used by this page)'],
+  ['refs.parquet', 'references behind the links: citation and web address (used by this page)'],
   ['interactions.parquet', 'de-duplicated interactions (one row per taxon pair, type and time layer)'],
 ];
 
@@ -231,7 +232,7 @@ export function renderMetaweb(root, app, query) {
     if (cancelled) return db.terminate();
     conn = await db.connect();
     // Each table is read over HTTP by range where the server allows it; otherwise the file is fetched whole.
-    const names = ['taxa', 'links', 'sources', 'stage_taxa', ...(hasIx ? ['interactions'] : [])];
+    const names = ['taxa', 'links', 'sources', 'stage_taxa', 'refs', ...(hasIx ? ['interactions'] : [])];
     let done = 0;
     for (const t of names) {
       const url = new URL(DATA + t + '.parquet', location.href).href;
@@ -309,6 +310,7 @@ export function renderMetaweb(root, app, query) {
       card,
       out: partnersEl,
       typeWord,
+      refsCell: (r) => refsCell(r),
       taxonLink: (mid, text) => taxonLink(mid, text),
       onOpen: (g) => {
         focal = null;
@@ -372,6 +374,36 @@ export function renderMetaweb(root, app, query) {
       });
       return a;
     }
+    /** The number of references of a link; a click shows them, each linked to its page when it has one. */
+    function refsCell(r) {
+      const ids = [...new Set(String(r.refs || '').split(';').map((x) => x.trim()).filter(Boolean))];
+      if (!ids.length) return h('td', { class: 'n' }, r.n_refs == null ? '–' : fmtInt(r.n_refs));
+      const n = r.n_refs == null ? ids.length : r.n_refs;
+      const btn = h('button', { type: 'button', class: 'linkbtn', 'aria-expanded': 'false', 'aria-label': `${fmtInt(n)} ${n === 1 ? 'reference' : 'references'}, show` }, fmtInt(n));
+      let row = null;
+      btn.addEventListener('click', async () => {
+        if (row) {
+          row.hidden = !row.hidden;
+          btn.setAttribute('aria-expanded', String(!row.hidden));
+          return;
+        }
+        const tr = btn.closest('tr');
+        const cell = h('td', { colspan: String(tr.children.length) }, 'Loading references\u2026');
+        row = h('tr', { class: 'mw-refs' }, cell);
+        tr.after(row);
+        btn.setAttribute('aria-expanded', 'true');
+        try {
+          const { rows } = await run(`SELECT ref_id, citation, link FROM refs WHERE stage_id = ? AND ref_id IN (${ids.map(() => '?').join(', ')}) ORDER BY citation, ref_id`, r.stage_id, ...ids);
+          // a source can list one paper under several ids
+          const seen = [...new Map(rows.map((x) => [`${x.citation}|${x.link}`, x])).values()];
+          const li = (x) => h('li', null, reference(x.citation || x.ref_id, x.link));
+          cell.replaceChildren(h('ul', null, seen.slice(0, 20).map(li)), seen.length > 20 ? h('details', { class: 'mw-more' }, h('summary', null, `${fmtInt(seen.length - 20)} more`), h('ul', null, seen.slice(20).map(li))) : '');
+        } catch (e) {
+          cell.replaceChildren(h('span', { class: 'err' }, String(e.message || e)));
+        }
+      });
+      return h('td', { class: 'n' }, btn);
+    }
     async function pick(mid) {
       closeHits();
       const { rows } = await run('SELECT * FROM taxa WHERE mid = ?', mid);
@@ -417,7 +449,7 @@ export function renderMetaweb(root, app, query) {
       partnersEl.replaceChildren(h('p', { class: 'sub' }, 'Loading partners…'));
       const mid = focal.mid;
       const { rows } = await run(
-        `SELECT CASE WHEN l.a = ? THEN l.b ELSE l.a END AS other, (l.a = ?) AS focal_is_a, coalesce(t.accepted_name, t.names) AS partner, t.rank AS partner_rank, l.interaction, l.type_basis, l.evidence, l.layer, l.age_ma, l.stage_id, l.n_records, l.n_refs, l.licence_basis
+        `SELECT CASE WHEN l.a = ? THEN l.b ELSE l.a END AS other, (l.a = ?) AS focal_is_a, coalesce(t.accepted_name, t.names) AS partner, t.rank AS partner_rank, l.interaction, l.type_basis, l.evidence, l.layer, l.age_ma, l.stage_id, l.n_records, l.n_refs, l.refs, l.licence_basis
          FROM links l LEFT JOIN taxa t ON t.mid = CASE WHEN l.a = ? THEN l.b ELSE l.a END
          WHERE l.a = ? OR l.b = ? ORDER BY l.age_ma DESC NULLS LAST, partner LIMIT 5001`,
         mid,
@@ -502,7 +534,7 @@ export function renderMetaweb(root, app, query) {
                   h('td', { title: r.age_ma == null ? '' : fmtAge(r.age_ma) }, r.age_ma == null ? '–' : `${fmtAge(r.age_ma)} · ${ageWords(r.age_ma)}`, r.layer ? h('span', { class: 'sub-inline' }, ' ' + r.layer) : null),
                   h('td', null, setLink(app, r.stage_id)),
                   h('td', { class: 'n' }, r.n_records == null ? '–' : fmtInt(r.n_records)),
-                  h('td', { class: 'n' }, r.n_refs == null ? '–' : fmtInt(r.n_refs)),
+                  refsCell(r),
                   h('td', null, badge(r.licence_basis)),
                 );
               }),
@@ -596,8 +628,8 @@ export function renderMetaweb(root, app, query) {
     const srcBtn = h('button', { type: 'button', class: 'linkbtn' }, `Show all ${fmtInt(sc.n)} datasets and licence terms`);
     srcBtn.addEventListener('click', async () => {
       srcBtn.remove();
-      const { cols, rows } = await run('SELECT stage_id, title, interaction_label, region, time_frame, basis, licence, n_taxa, n_links FROM sources ORDER BY stage_id');
-      srcWrap.replaceChildren(resultTable(cols, rows, (c, v) => (c === 'basis' && v ? h('td', null, badge(v)) : c === 'stage_id' && v ? h('td', null, setLink(app, v)) : null)));
+      const { cols, rows } = await run('SELECT stage_id, title, citation, interaction_label, region, time_frame, basis, licence, n_taxa, n_links, source_url FROM sources ORDER BY stage_id');
+      srcWrap.replaceChildren(resultTable(cols.filter((c) => c !== 'source_url'), rows, (c, v, r) => (c === 'citation' && v ? h('td', { class: 'mw-src' }, citation(v, r.source_url)) : c === 'basis' && v ? h('td', null, badge(v)) : c === 'stage_id' && v ? h('td', null, setLink(app, v)) : null)));
     });
 
     body.replaceChildren(
