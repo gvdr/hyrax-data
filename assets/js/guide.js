@@ -1,12 +1,12 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code (snippets.js) was run in all three languages on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=fcfc971ce9';
-import { setsHref } from './facets.js?v=fcfc971ce9';
-import { codeTabs } from './code.js?v=fcfc971ce9';
-import { loaderCode, ALIGN, PAST, hyraxCitation } from './snippets.js?v=fcfc971ce9';
-import { downloadOf } from './assets.js?v=fcfc971ce9';
-import { renderProse, DOI } from './prose.js?v=fcfc971ce9';
+import { h, fmtInt } from './util.js?v=cc0aa59dc8';
+import { setsHref } from './facets.js?v=cc0aa59dc8';
+import { codeTabs } from './code.js?v=cc0aa59dc8';
+import { loaderCode, ALIGN, PAST, hyraxCitation } from './snippets.js?v=cc0aa59dc8';
+import { downloadOf } from './assets.js?v=cc0aa59dc8';
+import { renderProse, DOI } from './prose.js?v=cc0aa59dc8';
 
 const EXAMPLE = 'birds_plants';
 
@@ -94,6 +94,7 @@ export function renderGuide(root, app, query) {
               ),
             ),
             h('p', null, 'Limits come from an ', h('a', { href: 'methods/samemask-README.md' }, '800-world simulation'), ' masking and re-grafting tips: interaction signal and reconstruction stayed within tolerance up to 60% genus-anchored grafts (highest tested) and 10% family-anchored grafts, while trait rates and Blomberg\u2019s K were biased at every share (', DOI('10.1111/evo.12817', 'Rabosky 2015'), '). WHICH_TREE.md reports the shares per dataset. ', h('a', { href: '#/about?trees' }, 'How trees are assembled'), '.'),
+            h('p', null, h('b', null, 'Trees with both plants and animals. '), 'The age of that split differs between datasets, because published dates do. The metatree and the family trees have 2,101 Ma (', DOI('10.1111/jse.13053', 'Del Risco et al. 2024'), '); the two Serengeti trees have 1,772.5 Ma (', DOI('10.1073/pnas.1110633108', 'Parfrey et al. 2011'), '). Ages within plants or within animals do not depend on it, but distances between the two do: do not compare them across datasets, and check your result with another root age.'),
           ],
           [
             'families',
