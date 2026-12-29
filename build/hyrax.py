@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Composes the site's hyrax artwork:
-  - assets/img/hyrax-about.webp: a seated hyrax looking at the three highlighted tips.
+  - assets/img/hyrax-about.webp: a photographed hyrax facing the three highlighted tips.
   - assets/img/hyrax.webp: monochrome #1d2733 pen-and-ink rock hyrax backed by the dated
     Serengeti phylogeny and food web (data/sets/serengeti.json, 161 species, 592 links)
     coloured by ICS geological period, with Loxodonta africana, Procavia capensis and
     Heterohyrax brucei highlighted.
   - assets/img/hyrax-small.svg: solid #1d2733 silhouette levelled onto a flat baseline.
 
-Source photograph: "Rock Hyrax Table Mountain" by Kaldari, 2018, CC0,
+About: "Rock hyrax Serengeti National Park" by Naturedata, 2008, CC0,
+https://commons.wikimedia.org/wiki/File:Rock_hyrax_Serengeti_National_Park.jpg
+Error page and footer: "Rock Hyrax Table Mountain" by Kaldari, 2018, CC0,
 https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg (1600 x 1200).
 
 Usage (requires ImageMagick `magick`, `rsvg-convert`, and `potrace` for the mark):
@@ -261,19 +263,61 @@ def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=
     Path(out_svg).write_text(svg)
 
 
+def isolate_hyrax(tmp):
+    """Mask and tone the photograph. All coordinates refer to the 1152 × 1280 crop."""
+    photo = Path(__file__).with_name("hyrax-serengeti.jpg")
+    mask = Path(__file__).with_name("hyrax-mask.svg")
+    body, alpha, cutout = tmp / "body.png", tmp / "alpha.png", tmp / "cutout.png"
+    subprocess.run(["rsvg-convert", str(mask), "-o", str(body)], check=True)
+
+    # Recover the fine dark hairs against the smooth savanna from the difference
+    # between the local average and the photo. Limit this to the head and back.
+    subprocess.run(
+        [
+            "magick", str(photo), "-colorspace", "Gray",
+            "(", "+clone", "-blur", "0x5", ")", "+swap", "-compose", "MinusSrc",
+            "-composite", "-level", "2%,14%",
+            "(", "-size", "1152x1280", "xc:black", "-fill", "white", "-draw",
+            "path 'M 258,555 L 305,286 380,230 548,144 563,36 996,36 1042,570 822,580 754,491 371,477 Z'",
+            "-blur", "0x10", ")", "-compose", "Multiply", "-composite",
+            "(", str(body), "-blur", "0x2.5", ")", "-compose", "Lighten", "-composite", str(alpha),
+        ],
+        check=True,
+    )
+
+    # Lift the existing reflection in the shadowed eye, then mix a warm print
+    # palette with the original colour. Only the alpha mask removes pixels.
+    subprocess.run(
+        [
+            "magick", str(photo),
+            "(", "+clone", "-colorspace", "Gray", "-colorspace", "sRGB", "-level", "10%,34%", "-clamp", ")",
+            "(", "-size", "1152x1280", "xc:black", "-fill", "white", "-draw", "ellipse 764,340 30,13 0,360",
+            "-blur", "0x6", "-alpha", "off", ")", "-alpha", "off", "-compose", "Over", "-composite",
+            "-unsharp", "0x2+0.46+0.020", "-gamma", "1.1",
+            "(", "+clone", "-colorspace", "Gray", "-colorspace", "sRGB",
+            "(", "-size", "1x1", "xc:#142238", "xc:#5b5050", "xc:#b9875b", "xc:#f2d6a5", "xc:white",
+            "+append", "-resize", "256x1!", ")", "-clut", ")",
+            "-define", "compose:args=55", "-compose", "Blend", "-composite",
+            str(alpha), "-compose", "CopyOpacity", "-composite", str(cutout),
+        ],
+        check=True,
+    )
+    return cutout
+
+
 def build_about():
     # Turn the three focal tips towards the whiskers. Keep the full tree visible.
     with tempfile.TemporaryDirectory() as td:
         svg = Path(td) / "tree.svg"
         tree = Path(td) / "tree.png"
-        build_serengeti_svg(svg, cx=1410, cy=500, R=460, angle_deg=-166, W=1920, H=1080,
+        build_serengeti_svg(svg, cx=1318, cy=540, R=478, angle_deg=-146, W=1920, H=1080,
                             branch_width=2.6, ring_width=4)
         subprocess.run(["rsvg-convert", str(svg), "-o", str(tree)], check=True)
-        source = Path(__file__).with_name("hyrax-about-source.webp")
+        source = isolate_hyrax(Path(td))
         subprocess.run(
             [
                 "magick", str(tree), "-background", "white", "-alpha", "remove",
-                str(source), "-geometry", "-40+360", "-compose", "Over", "-composite",
+                "(", str(source), "-resize", "916x", ")", "-geometry", "+45+14", "-compose", "Over", "-composite",
                 "-resize", "960x", "-quality", "90", "-define", "webp:method=6",
                 str(OUT / "hyrax-about.webp"),
             ],

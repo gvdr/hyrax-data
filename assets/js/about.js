@@ -1,6 +1,6 @@
-import { h, hyraxFigure, fmtInt } from './util.js?v=33e70232be';
-import { renderProse, DOI } from './prose.js?v=33e70232be';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=33e70232be';
+import { h, hyraxFigure, fmtInt } from './util.js?v=f7be764fc4';
+import { renderProse, DOI } from './prose.js?v=f7be764fc4';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=f7be764fc4';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const ext = (href, text) => h('a', { href, rel: 'noopener', target: '_blank' }, text);
@@ -38,9 +38,9 @@ export function renderAbout(root, app, query) {
     hyraxFigure([
       'The three orange rings by the whiskers mark the two hyraxes and the African elephant in the dated ',
       h('a', { href: '#/set/serengeti' }, 'Serengeti phylogeny and food web'),
-      ' (161 species, 592 links). Branch colours show geological periods. Rock hyrax (', h('i', null, 'Procavia capensis'), ') after ',
-      h('a', { href: 'https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg', rel: 'noopener', target: '_blank' }, 'Kaldari’s photograph'),
-      ' (CC0).',
+      ' (161 species, 592 links). Branch colours show geological periods. ',
+      h('a', { href: 'https://commons.wikimedia.org/wiki/File:Rock_hyrax_Serengeti_National_Park.jpg', rel: 'noopener', target: '_blank' }, 'Naturedata photographed this rock hyrax'),
+      ' (', h('i', null, 'Procavia capensis'), ') in Serengeti National Park in 2008 (CC0).',
     ]),
     h('p', null, 'The question behind HYRAX goes back to 2012, to the curator\u2019s PhD project: can present-day food webs, read together with the phylogenies of their species, tell us who ate whom in the past? The hyraxes come from there. On a map of feeding roles in the Serengeti, its two hyrax species sit next to the African elephant, their closest relative in that food web (', ext('https://stoufferlab.org/pdfs/Dalla-Riva-2016-Oikos-125-446.pdf', 'Dalla Riva and Stouffer 2016'), ').'),
     h('p', null, 'The same idea, placing the latent traits of a network on a phylogeny, was later used to predict the food web of Canadian mammals from the European one (', ext('https://besjournals.onlinelibrary.wiley.com/doi/10.1111/2041-210X.13835', 'Strydom et al. 2022'), '). In 2026, Perez-Lamarque and colleagues published ', ext(ELEFANT_URL, 'ELEFANT'), ', a method that reconstructs ancestral networks from a present-day network and two dated trees. Its four networks are in the collection under their own name (', h('code', null, 'elefant_*'), ').'),
