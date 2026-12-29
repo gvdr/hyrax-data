@@ -1,15 +1,15 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=77b33fe24b';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=77b33fe24b';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=77b33fe24b';
-import { buildModel, buildFigure } from './figure.js?v=77b33fe24b';
-import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=77b33fe24b';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=77b33fe24b';
-import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=77b33fe24b';
-import { filterToQuery } from './settable.js?v=77b33fe24b';
-import { codeTabs } from './code.js?v=77b33fe24b';
-import { loaderCode, hyraxCitation } from './snippets.js?v=77b33fe24b';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=77b33fe24b';
-import { resetLinked } from './linked.js?v=77b33fe24b';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=d9e27ad595';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=d9e27ad595';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=d9e27ad595';
+import { buildModel, buildFigure } from './figure.js?v=d9e27ad595';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=d9e27ad595';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=d9e27ad595';
+import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=d9e27ad595';
+import { filterToQuery } from './settable.js?v=d9e27ad595';
+import { codeTabs } from './code.js?v=d9e27ad595';
+import { loaderCode, hyraxCitation } from './snippets.js?v=d9e27ad595';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=d9e27ad595';
+import { resetLinked } from './linked.js?v=d9e27ad595';
 
 const setCache = new Map();
 

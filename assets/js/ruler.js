@@ -1,6 +1,6 @@
-import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=77b33fe24b';
-import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=77b33fe24b';
-import { register, bindHot, setHot } from './linked.js?v=77b33fe24b';
+import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=d9e27ad595';
+import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=d9e27ad595';
+import { register, bindHot, setHot } from './linked.js?v=d9e27ad595';
 
 /**
  * The deep-time ruler: the oldest layer of every dataset, Cambrian to present on a log scale.
@@ -15,14 +15,14 @@ export function buildRuler(sets, { navigate, onAgeFilter }) {
     'p',
     { class: 'ruler-cap' },
     h('b', null, 'Oldest link layer per dataset'),
-    ', Cambrian to present on a log scale (age + 0.01 Ma). Numbers count the datasets that share a mark.',
+    ', Cambrian to present on a log scale (age + 0.01 Ma). Numbers indicate datasets sharing a mark.',
     unplaced ? ` ${unplaced} standalone reference trees omitted.` : null,
   );
   const ticks = h('div', { class: 'ticks' });
   const rw = h('div', {
     class: 'rw',
     role: 'group',
-    'aria-label': 'Datasets placed by the age of their oldest layer. Left and right arrow keys move between marks; Enter opens the dataset, or lists the datasets that share the mark.',
+    'aria-label': 'Datasets by oldest link layer. Left and right arrow keys move between marks; Enter opens a dataset or filters the table.',
   });
   const axis = h('div', { class: 'axis', 'aria-hidden': 'true' });
   let bar = periodBar(1200);
@@ -124,7 +124,7 @@ export function buildRuler(sets, { navigate, onAgeFilter }) {
     const shown = c.members.slice(0, 6);
     for (const s of shown) lines.push(h('span', { class: 'tl' }, s.id), h('br'));
     if (c.members.length > shown.length) lines.push(`and ${c.members.length - shown.length} more`);
-    if (c.members.length > 1) lines.push(h('br'), h('i', null, 'Click to filter the table to these datasets'));
+    if (c.members.length > 1) lines.push(h('br'), h('i', null, 'Click to filter table'));
     t.show(lines, e.clientX, e.clientY);
   });
   rw.addEventListener('pointerleave', () => {

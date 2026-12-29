@@ -1,8 +1,8 @@
 // Groups of the metaweb: every link of an order, a family or any other rank of the GBIF classification, folded by dataset.
 // Used by metaweb.js, which owns the query engine. Taxa without a GBIF match have no classification and are in no group.
 
-import { h, fmtInt } from './util.js?v=77b33fe24b';
-import { fmtAge } from './ics.js?v=77b33fe24b';
+import { h, fmtInt } from './util.js?v=d9e27ad595';
+import { fmtAge } from './ics.js?v=d9e27ad595';
 
 export const RANKS = ['kingdom', 'phylum', 'class', 'order', 'family', 'genus'];
 const PLURAL = { phylum: 'phyla', class: 'classes', order: 'orders', family: 'families', genus: 'genera' };
@@ -89,16 +89,16 @@ export function buildGroups(o) {
       h(
         'dl',
         { class: 'facts' },
-        h('dt', null, 'Group'),
-        h('dd', null, `${g.rank}: ${fmtInt(info.n)} ${info.n === 1 ? 'taxon' : 'taxa'} in HYRAX`),
-        above.length ? [h('dt', null, 'Part of'), h('dd', null, above)] : null,
+        h('dt', null, 'Rank'),
+        h('dd', null, `${g.rank} (${fmtInt(info.n)} ${info.n === 1 ? 'taxon' : 'taxa'})`),
+        above.length ? [h('dt', null, 'Classification'), h('dd', null, above)] : null,
         parts.length
-          ? [h('dt', null, `Its ${PLURAL[step]}`), h('dd', null, some(parts.slice(0, 12)), parts.length > 12 ? h('details', { class: 'mw-more' }, h('summary', null, `${fmtInt(parts.length - 12)} more`), some(parts.slice(12, 400)), parts.length > 400 ? ', \u2026' : null) : null)]
+          ? [h('dt', null, PLURAL[step][0].toUpperCase() + PLURAL[step].slice(1)), h('dd', null, some(parts.slice(0, 12)), parts.length > 12 ? h('details', { class: 'mw-more' }, h('summary', null, `${fmtInt(parts.length - 12)} more`), some(parts.slice(12, 400)), parts.length > 400 ? ', \u2026' : null) : null)]
           : null,
         h('dt', null, 'Links'),
         h('dd', null, total ? `${fmtInt(total)} in ${fmtInt(nSets)} ${nSets === 1 ? 'dataset' : 'datasets'}` : 'none'),
       ),
-      h('p', { class: 'sub' }, `Groups follow the GBIF classification. ${fmtInt(none.bare)} of ${fmtInt(none.n)} taxa have none, more than half of them microbial sequence types: they are in no group.`),
+      h('p', { class: 'sub' }, `Groups follow the GBIF classification; ${fmtInt(none.bare)} of ${fmtInt(none.n)} taxa lack a GBIF match (mostly microbial sequence types) and are excluded from group queries.`),
     );
     if (total) draw(g, sets, total, inGroup);
   }
@@ -139,7 +139,7 @@ export function buildGroups(o) {
       const el = h(
         'details',
         { class: 'mw-set' },
-        h('summary', null, h('b', null, s.inferred ? 'Predicted by a model (GloBI), part of no dataset' : title || s.id), h('span', { class: 'n' }, `${fmtInt(s.n)} ${s.n === 1 ? 'link' : 'links'}`), h('span', { class: 'sub-inline' }, [types, ages.length ? (old === young ? age(old) : `${age(old)} to ${age(young)}`) : null].filter(Boolean).join(' \u00B7 '))),
+        h('summary', null, h('b', null, s.inferred ? 'Model-predicted (GloBI)' : title || s.id), h('span', { class: 'n' }, `${fmtInt(s.n)} ${s.n === 1 ? 'link' : 'links'}`), h('span', { class: 'sub-inline' }, [types, ages.length ? (old === young ? age(old) : `${age(old)} to ${age(young)}`) : null].filter(Boolean).join(' \u00B7 '))),
         body,
       );
       const cond = `${where()} AND l.stage_id = ${lit(s.id)}`;
@@ -163,14 +163,14 @@ export function buildGroups(o) {
       return h(
         'div',
         null,
-        s.inferred ? null : h('p', { class: 'sub' }, h('a', { href: '#/set/' + s.id }, 'Open the dataset'), ` (${s.id})`),
+        s.inferred ? null : h('p', { class: 'sub' }, h('a', { href: '#/set/' + s.id }, 'Open dataset'), ` (${s.id})`),
         h(
           'div',
           { class: 'tbl-scroll' },
           h(
             'table',
             { class: 'plain compact mw-table' },
-            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Eats, visits or lives on (a)'), h('th', { scope: 'col' }, 'Is eaten, visited or host (b)'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'Evidence'), h('th', { scope: 'col' }, 'Age'), h('th', { scope: 'col', class: 'n' }, 'Records'))),
+            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Taxon a'), h('th', { scope: 'col' }, 'Taxon b'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'Evidence'), h('th', { scope: 'col' }, 'Age'), h('th', { scope: 'col', class: 'n' }, 'Records'))),
             h(
               'tbody',
               null,
@@ -189,7 +189,7 @@ export function buildGroups(o) {
             ),
           ),
         ),
-        s.n > rows.length ? h('p', { class: 'sub' }, `The first ${fmtInt(rows.length)} of ${fmtInt(s.n)} links.${total <= CSV_MAX ? ' The download has them all.' : ''}`) : null,
+        s.n > rows.length ? h('p', { class: 'sub' }, `Showing ${fmtInt(rows.length)} of ${fmtInt(s.n)} links${total <= CSV_MAX ? ' (full set in CSV download)' : ''}.`) : null,
       );
     }
 
@@ -217,15 +217,15 @@ export function buildGroups(o) {
       btn.disabled = false;
       btn.textContent = word;
     }
-    const save = total <= CSV_MAX ? h('button', { type: 'button', class: 'btn', onclick: () => download(save) }, 'Download these links (CSV)') : null;
+    const save = total <= CSV_MAX ? h('button', { type: 'button', class: 'btn', onclick: () => download(save) }, 'Download CSV') : null;
 
     fill();
     out.replaceChildren(
       h('h3', null, 'Links by dataset'),
       byType.size > 1 ? h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Interaction type' }, chips) : null,
       list,
-      h('p', null, save, save ? h('span', { class: 'sub-inline' }, ' Cite the original source of every dataset you use.') : 'Too many links for one file here: links.csv.gz below has the whole table.'),
-      h('p', { class: 'sub' }, 'A link between two members of the group is counted once. Missing pairs only mean that no record is included.'),
+      h('p', null, save, save ? h('span', { class: 'sub-inline' }, ' Cite the original source of each dataset used.') : 'Too large for browser export; download links.csv.gz below.'),
+      h('p', { class: 'sub' }, 'Direction: a eats, visits, infects or lives on b. Links within the group are counted once; presence-only records.'),
     );
   }
 

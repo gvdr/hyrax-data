@@ -2,12 +2,12 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=77b33fe24b';
-import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=77b33fe24b';
-import { buildHero } from './hero.js?v=77b33fe24b';
-import { fmtAge, ageWords } from './ics.js?v=77b33fe24b';
-import { assetFor, hostedNote } from './assets.js?v=77b33fe24b';
-import { buildGroups, parseGroup } from './metaweb-group.js?v=77b33fe24b';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=d9e27ad595';
+import { h, fmtInt, fetchJSON, whenNear } from './util.js?v=d9e27ad595';
+import { buildHero } from './hero.js?v=d9e27ad595';
+import { fmtAge, ageWords } from './ics.js?v=d9e27ad595';
+import { assetFor, hostedNote } from './assets.js?v=d9e27ad595';
+import { buildGroups, parseGroup } from './metaweb-group.js?v=d9e27ad595';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;
@@ -144,12 +144,12 @@ export function renderMetaweb(root, app, query) {
   const page = h(
     'article',
     { class: 'page metaweb' },
-    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All HYRAX links in one queryable table, with taxa merged across datasets on exact or synonym GBIF matches. Explore the figure, look up a species or a whole group, or run SQL.')),
+    h('header', { class: 'page-head' }, h('h1', null, 'Metaweb'), h('p', null, 'All HYRAX links in one queryable table, with taxa merged across datasets on exact or synonym GBIF matches. Browse the figure, search a taxon or clade, or run SQL.')),
     app?.index?.frozen_products?.metaweb ? h('div', { class: 'banner', role: 'note' }, h('p', null, h('strong', null, `Frozen as of ${app.index.frozen_products.metaweb.as_of}. `), app.index.frozen_products.metaweb.note)) : null,
     h(
       'div',
       { class: 'banner mw-banner' },
-      h('div', null, h('p', null, h('b', null, 'Combined index, not an ecological network. '), 'Sampling effort varies across studies, types and ages are pooled, and missing pairs only mean no record is included. Pollination networks in mut_poll_wol_m_pl also appear pooled by family in mut_poll_global_compilations_wol_families; exclude one before counting evidence.')),
+      h('div', null, h('p', null, h('b', null, 'Combined index of published records. '), 'Sampling effort varies across studies, types and ages are pooled, and missing pairs only mean no record is included. Pollination networks in mut_poll_wol_m_pl also appear pooled by family in mut_poll_global_compilations_wol_families; exclude one before counting evidence.')),
     ),
     h('div', { class: 'mw-facts' }, 'Loading counts…'),
     figSlot,
@@ -187,7 +187,7 @@ export function renderMetaweb(root, app, query) {
 
   /** A plain message and the download links, in place of the engine. */
   function unsupported(message) {
-    status.replaceChildren(h('p', { class: 'err' }, message), h('p', { class: 'prose' }, 'The tables can still be downloaded and read with any tool that reads CSV or parquet.'), downloadList());
+    status.replaceChildren(h('p', { class: 'err' }, message), h('p', { class: 'prose' }, 'You can still download the CSV or Parquet tables directly.'), downloadList());
     factsEl.textContent = '';
   }
 
@@ -219,7 +219,7 @@ export function renderMetaweb(root, app, query) {
       /* treated as unsupported */
     }
     if (!features.wasmExceptions || typeof Worker === 'undefined') {
-      unsupported('This browser cannot run the query engine of this page: it needs WebAssembly exception handling, which current Chrome, Firefox, Safari and Edge have.');
+      unsupported('This browser lacks WebAssembly exception handling required by DuckDB-WASM (supported in current Chrome, Firefox, Safari and Edge).');
       return;
     }
     const bundle = { mainModule: ENGINE('duckdb-eh.wasm'), mainWorker: ENGINE('duckdb-browser-eh.worker.js'), pthreadWorker: null };
@@ -291,7 +291,7 @@ export function renderMetaweb(root, app, query) {
       : null;
 
     // ---- taxon search ----
-    const input = h('input', { type: 'search', class: 'find', placeholder: 'Species or group, such as Homo sapiens or Primates', 'aria-label': 'Search a taxon or a group', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'mw-hits' });
+    const input = h('input', { type: 'search', class: 'find', placeholder: 'Taxon or group (e.g. Homo sapiens, Primates)', 'aria-label': 'Search a taxon or group', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'mw-hits' });
     const hits = h('ul', { class: 'mw-hits', id: 'mw-hits', role: 'listbox', hidden: true });
     const card = h('div', { class: 'mw-card', 'aria-live': 'polite' });
     const partnersEl = h('div', { class: 'mw-partners' });
@@ -342,9 +342,9 @@ export function renderMetaweb(root, app, query) {
       };
       const head = (text) => h('li', { class: 'mw-hh', role: 'presentation' }, text);
       hits.replaceChildren(
-        ...(found.length ? [head('Groups'), ...found.map((g) => option(g.name, ` all of the ${g.rank}${g.rank === 'kingdom' ? '' : ` \u00B7 ${g.kingdom}`} \u00B7 ${fmtInt(g.n_taxa)} ${g.n_taxa === 1 ? 'taxon' : 'taxa'}`, () => groups.open(g)))] : []),
-        ...(rows.length ? [found.length ? head('Single taxa') : null, ...rows.map((r) => option(r.name, ` ${r.rank || ''} \u00B7 ${fmtInt(r.n_links)} ${r.n_links === 1 ? 'link' : 'links'}${r.merged ? '' : ' \u00B7 one dataset only'}`, () => pick(r.mid)))].filter(Boolean) : []),
-        ...(found.length || rows.length ? [] : [h('li', { class: 'none' }, 'No taxon or group matches.')]),
+        ...(found.length ? [head('Groups'), ...found.map((g) => option(g.name, ` ${g.rank}${g.rank === 'kingdom' ? '' : ` \u00B7 ${g.kingdom}`} \u00B7 ${fmtInt(g.n_taxa)} ${g.n_taxa === 1 ? 'taxon' : 'taxa'}`, () => groups.open(g)))] : []),
+        ...(rows.length ? [found.length ? head('Taxa') : null, ...rows.map((r) => option(r.name, ` ${r.rank || ''} \u00B7 ${fmtInt(r.n_links)} ${r.n_links === 1 ? 'link' : 'links'}${r.merged ? '' : ' \u00B7 one dataset only'}`, () => pick(r.mid)))].filter(Boolean) : []),
+        ...(found.length || rows.length ? [] : [h('li', { class: 'none' }, 'No matching taxon or group.')]),
       );
       hits.hidden = false;
       input.setAttribute('aria-expanded', 'true');
@@ -602,7 +602,7 @@ export function renderMetaweb(root, app, query) {
 
     body.replaceChildren(
       licBar,
-      h('section', { class: 'block', 'aria-labelledby': 'mw-s' }, h('h2', { id: 'mw-s' }, 'Find a taxon'), h('div', { class: 'mw-search' }, input, hits), card, partnersEl),
+      h('section', { class: 'block', 'aria-labelledby': 'mw-s' }, h('h2', { id: 'mw-s' }, 'Search a taxon or group'), h('div', { class: 'mw-search' }, input, hits), card, partnersEl),
       h('section', { class: 'block', 'aria-labelledby': 'mw-q' }, h('h2', { id: 'mw-q' }, 'Queries'), h('p', { class: 'prose' }, `Tables: taxa, links, sources, stage_taxa${hasIx ? ', interactions' : ''}. Queries run locally in your browser (Ctrl+Enter to run).`), h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Canned queries' }, cannedBtns), sqlNote, sqlBox, h('p', null, runBtn), sqlOut),
       h(
         'section',
@@ -613,7 +613,7 @@ export function renderMetaweb(root, app, query) {
           { class: 'mw-how' },
           h('li', null, h('b', null, 'Identifiers. '), 'gbif:<key> for exact or synonym GBIF matches; <dataset>:<taxon> for unmatched names.'),
           h('li', null, h('b', null, 'Interaction types. '), 'Mapped to nine categories; type_basis marks direct links, generic trophic records under predation, or dataset-level context.'),
-          h('li', null, h('b', null, 'Time. '), 'age_ma is the time layer\u2019s age, not a specimen date; present and fossil records share one table.'),
+          h('li', null, h('b', null, 'Time. '), 'age_ma is the time-layer age; modern and fossil links share one table.'),
           h('li', null, h('b', null, 'Licence. '), 'licence_basis gives the source dataset\u2019s terms; CC BY-NC links are non-commercial.'),
           hasIx ? h('li', null, h('b', null, 'Unique interactions. '), 'One row per taxon pair, type and time layer across datasets; n_sources counts distinct citations (upstream reuse is not tracked).') : null,
           h('li', null, h('b', null, 'Names. '), 'Fuzzy, ambiguous and above-species names stay local and appear in review.csv.'),
@@ -622,7 +622,7 @@ export function renderMetaweb(root, app, query) {
       h('section', { class: 'block', 'aria-labelledby': 'mw-d' }, h('h2', { id: 'mw-d' }, 'Downloads and sources'), h('p', { class: 'prose' }, 'Cite the original sources (in sources.csv) alongside HYRAX.'), downloadList(), srcBtn, srcWrap),
     );
     sqlBox.value = CANNED[0].sql;
-    sqlNote.textContent = 'Pick a query above, or write your own.';
+    sqlNote.textContent = 'Select a preset query above, or enter SQL below.';
     // `?clade=<Name>` (the figure, here and on the home page) names a group without its rank; `?group=` is the group itself.
     showClade = async (name) => {
       const g = await groups.byName(name);

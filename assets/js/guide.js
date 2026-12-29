@@ -1,12 +1,12 @@
 // Use the data: from choosing a dataset to a network and two trees in the same order, ready for an analysis.
 // The code (snippets.js) was run in all three languages on the published zip of birds_plants; the numbers quoted beside it are what it prints.
 
-import { h, fmtInt } from './util.js?v=77b33fe24b';
-import { setsHref } from './facets.js?v=77b33fe24b';
-import { codeTabs } from './code.js?v=77b33fe24b';
-import { loaderCode, ALIGN, PAST, hyraxCitation } from './snippets.js?v=77b33fe24b';
-import { downloadOf } from './assets.js?v=77b33fe24b';
-import { renderProse, DOI } from './prose.js?v=77b33fe24b';
+import { h, fmtInt } from './util.js?v=d9e27ad595';
+import { setsHref } from './facets.js?v=d9e27ad595';
+import { codeTabs } from './code.js?v=d9e27ad595';
+import { loaderCode, ALIGN, PAST, hyraxCitation } from './snippets.js?v=d9e27ad595';
+import { downloadOf } from './assets.js?v=d9e27ad595';
+import { renderProse, DOI } from './prose.js?v=d9e27ad595';
 
 const EXAMPLE = 'birds_plants';
 
@@ -94,7 +94,7 @@ export function renderGuide(root, app, query) {
               ),
             ),
             h('p', null, 'Limits come from an ', h('a', { href: 'methods/samemask-README.md' }, '800-world simulation'), ' masking and re-grafting tips: interaction signal and reconstruction stayed within tolerance up to 60% genus-anchored grafts (highest tested) and 10% family-anchored grafts, while trait rates and Blomberg\u2019s K were biased at every share (', DOI('10.1111/evo.12817', 'Rabosky 2015'), '). WHICH_TREE.md reports the shares per dataset. ', h('a', { href: '#/about?trees' }, 'How trees are assembled'), '.'),
-            h('p', null, h('b', null, 'Trees with both plants and animals. '), 'The age of that split differs between datasets, because published dates do. The metatree and the family trees have 2,101 Ma (', DOI('10.1111/jse.13053', 'Del Risco et al. 2024'), '); the two Serengeti trees have 1,772.5 Ma (', DOI('10.1073/pnas.1110633108', 'Parfrey et al. 2011'), '). Ages within plants or within animals do not depend on it, but distances between the two do: do not compare them across datasets, and check your result with another root age.'),
+            h('p', null, h('b', null, 'Trees with both plants and animals. '), 'The plant\u2013animal split age varies across datasets because published estimates differ: 2,101 Ma in the metatree and family trees (', DOI('10.1111/jse.13053', 'Del Risco et al. 2024'), ') and 1,772.5 Ma in the Serengeti trees (', DOI('10.1073/pnas.1110633108', 'Parfrey et al. 2011'), '). Ages within plants or within animals are unaffected, while plant\u2013animal distances depend on this root age; avoid comparing them across datasets and test sensitivity to alternative root dates.'),
           ],
           [
             'families',
@@ -108,8 +108,8 @@ export function renderGuide(root, app, query) {
             'Evidence and quality',
             h('p', null, 'Filter links.csv by evidence and certainty when stronger records are needed. Missing links in compiled networks usually reflect unsampled pairs.'),
             h('p', null, 'For genus- or family-level records, a_scope and b_scope distinguish a single taxon (taxon) from a group record (some_member, meaning at least one member), with a_scope_basis and b_scope_basis noting provenance. Filter to a_scope == "taxon" & b_scope == "taxon" for species-level analyses.'),
-            h('p', null, 'GloBI food webs add support_rank (1 = two independent sources, 2 = one study/database, 3 = expert list, 4 = repeated iNaturalist, 5 = single iNaturalist). Use it as an ordinal filter (e.g. support_rank <= 2), not a numeric score.'),
-            h('p', null, 'Quality scores (0\u20131) summarise tree robustness and sampling completeness; a dash means a required component is missing, not zero. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
+            h('p', null, 'GloBI food webs add support_rank (1 = two independent sources, 2 = one study/database, 3 = expert list, 4 = repeated iNaturalist, 5 = single iNaturalist). Treat it as an ordinal filter (e.g. support_rank <= 2).'),
+            h('p', null, 'Quality scores (0\u20131) summarise tree robustness and sampling completeness; a dash indicates a missing component. ', h('a', { href: '#/about?quality' }, 'How quality is scored'), '.'),
             h('p', { class: 'frame' }, h('b', null, 'These datasets are inputs for inference; '), 'nothing here validates a particular ancient interaction.'),
           ],
           [
