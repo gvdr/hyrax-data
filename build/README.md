@@ -194,7 +194,9 @@ Rebuild after the metaweb or the metatree changes: `Rscript site/build/hero.R`, 
 
 ## The hyrax
 
-`assets/img/hyrax.webp` (monochrome pen-and-ink rock hyrax backed by the dated Serengeti phylogeny and food web from `data/sets/serengeti.json`) and `assets/img/hyrax-small.svg` (solid footer mark) are derived from Kaldari's CC0 photograph and composed by `build/hyrax.py`. They are not part of a release.
+Run `python3 build/hyrax.py --about` from the site root with ImageMagick and librsvg installed to rebuild `assets/img/hyrax-about.webp`. The script draws the dated phylogeny and food web from `data/sets/serengeti.json` beside the transparent drawing in `build/hyrax-about-source.webp`. OpenAI image generation redrew the seated animal using the original plate as a reference. The tree and its highlighted tips come directly from the data.
+
+The original error-page plate (`assets/img/hyrax.webp`) and solid footer mark (`assets/img/hyrax-small.svg`) derive from [Kaldari's CC0 photograph](https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg). The separate command for these drawings is in `build/hyrax.py`. Releases do not regenerate the artwork.
 
 ## Files for language models
 

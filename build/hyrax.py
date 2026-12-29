@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Composes the site's hyrax artwork:
+  - assets/img/hyrax-about.webp: a seated hyrax looking at the three highlighted tips.
   - assets/img/hyrax.webp: monochrome #1d2733 pen-and-ink rock hyrax backed by the dated
     Serengeti phylogeny and food web (data/sets/serengeti.json, 161 species, 592 links)
     coloured by ICS geological period, with Loxodonta africana, Procavia capensis and
@@ -9,7 +10,8 @@
 Source photograph: "Rock Hyrax Table Mountain" by Kaldari, 2018, CC0,
 https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg (1600 x 1200).
 
-Usage (requires ImageMagick `magick`, `rsvg-convert`, and `potrace`; not part of a release):
+Usage (requires ImageMagick `magick`, `rsvg-convert`, and `potrace` for the mark):
+  python3 build/hyrax.py --about
   python3 build/hyrax.py <plate.jpg> [<mark.jpg>]
 """
 import json
@@ -164,7 +166,8 @@ def path_between(nodes, a, b):
     return anc_a + list(reversed(anc_b))
 
 
-def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=0.72, W=1860, H=1120):
+def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=0.72, W=1860, H=1120,
+                        branch_width=1.75, ring_width=2.4):
     root, nodes, leaves, links, focal_nodes = layout_serengeti()
     a0 = math.radians(angle_deg)
 
@@ -228,7 +231,7 @@ def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=
         else:
             by_col.setdefault(col, []).append(d)
 
-    tree_els = [f'<path d="{"".join(ds)}" stroke="{col}" stroke-width="1.75" opacity="0.88"/>' for col, ds in by_col.items()]
+    tree_els = [f'<path d="{"".join(ds)}" stroke="{col}" stroke-width="{branch_width}" opacity="0.88"/>' for col, ds in by_col.items()]
     tree_els += [f'<path d="{d}" stroke="#df7a32" stroke-width="2.9" opacity="1"/>' for d in focal_paths]
     rings = [
         f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{R * rf:.1f}" fill="none" stroke="{col}" stroke-width="1.0" stroke-dasharray="3 6" opacity="0.25"/>'
@@ -236,7 +239,7 @@ def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=
     ]
     tip_dots = [
         (
-            f'<circle cx="{nodes[l]["x"]:.1f}" cy="{nodes[l]["y"]:.1f}" r="5.5" fill="#ffffff" stroke="#df7a32" stroke-width="2.4"/>'
+            f'<circle cx="{nodes[l]["x"]:.1f}" cy="{nodes[l]["y"]:.1f}" r="5.5" fill="#ffffff" stroke="#df7a32" stroke-width="{ring_width}"/>'
             f'<circle cx="{nodes[l]["x"]:.1f}" cy="{nodes[l]["y"]:.1f}" r="2.2" fill="#df7a32"/>'
         )
         if l in focal_nodes
@@ -256,6 +259,26 @@ def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=
 </svg>
 '''
     Path(out_svg).write_text(svg)
+
+
+def build_about():
+    # Turn the three focal tips towards the whiskers. Keep the full tree visible.
+    with tempfile.TemporaryDirectory() as td:
+        svg = Path(td) / "tree.svg"
+        tree = Path(td) / "tree.png"
+        build_serengeti_svg(svg, cx=1410, cy=500, R=460, angle_deg=-166, W=1920, H=1080,
+                            branch_width=2.6, ring_width=4)
+        subprocess.run(["rsvg-convert", str(svg), "-o", str(tree)], check=True)
+        source = Path(__file__).with_name("hyrax-about-source.webp")
+        subprocess.run(
+            [
+                "magick", str(tree), "-background", "white", "-alpha", "remove",
+                str(source), "-geometry", "-40+360", "-compose", "Over", "-composite",
+                "-resize", "960x", "-quality", "90", "-define", "webp:method=6",
+                str(OUT / "hyrax-about.webp"),
+            ],
+            check=True,
+        )
 
 
 def build_plate(plate_path: Path):
@@ -317,9 +340,12 @@ def build_mark(mark_path: Path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        sys.exit("Usage: python3 build/hyrax.py <plate.jpg> [<mark.jpg>]")
-    build_plate(Path(sys.argv[1]))
-    if len(sys.argv) >= 3:
-        build_mark(Path(sys.argv[2]))
+    if sys.argv[1:] == ["--about"]:
+        build_about()
+    elif len(sys.argv) in (2, 3):
+        build_plate(Path(sys.argv[1]))
+        if len(sys.argv) == 3:
+            build_mark(Path(sys.argv[2]))
+    else:
+        sys.exit("Usage: python3 build/hyrax.py --about | <plate.jpg> [<mark.jpg>]")
     print({f.name: f.stat().st_size for f in sorted(OUT.glob("hyrax*"))})
