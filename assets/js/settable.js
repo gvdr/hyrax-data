@@ -1,12 +1,12 @@
-import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=cc0aa59dc8';
-import { ageColour, fmtAgeFull } from './ics.js?v=cc0aa59dc8';
-import { register, bindHot, setVisible } from './linked.js?v=cc0aa59dc8';
-import { treeCell, treeChip } from './treemark.js?v=cc0aa59dc8';
-import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=cc0aa59dc8';
-import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, kindWord, typeWords, timeWords } from './facets.js?v=cc0aa59dc8';
-import { downloadOf } from './assets.js?v=cc0aa59dc8';
+import { h, icon, fmtInt, fmtScore, fmtAge, fmtBytes } from './util.js?v=abfe67b548';
+import { ageColour, fmtAgeFull } from './ics.js?v=abfe67b548';
+import { register, bindHot, setVisible } from './linked.js?v=abfe67b548';
+import { treeCell, treeChip } from './treemark.js?v=abfe67b548';
+import { reviewOf, STATUS_WORD, STATUS_RANK } from './review.js?v=abfe67b548';
+import { TYPES, TREES, TIMES, treesOk, timeOk, isNetwork, kindWord, typeWords, timeWords } from './facets.js?v=abfe67b548';
+import { downloadOf } from './assets.js?v=abfe67b548';
 
-const DEFAULTS = { kind: '', type: '', trees: '', age: '', review: '', open: false, scored: false, q: '', ageEq: null, sort: 'trees', dir: -1, more: false, view: 'list' };
+const DEFAULTS = { kind: '', type: '', trees: '', age: '', review: '', open: false, scored: false, q: '', ages: null, sort: 'trees', dir: -1, more: false, view: 'list' };
 export const FILTER = { ...DEFAULTS };
 
 const KINDS = [
@@ -33,7 +33,7 @@ function matches(s) {
   if (f.trees && !treesOk(f.trees, s)) return false;
   if (f.age && !timeOk(f.age, s)) return false;
   if (f.review && reviewOf(s).status !== f.review) return false;
-  if (f.ageEq != null && s.oldest !== f.ageEq) return false;
+  if (f.ages && !(s.oldest != null && s.oldest >= f.ages[0] && s.oldest <= f.ages[1])) return false;
   if (f.open && !s.open) return false;
   if (f.scored && !s.scored) return false;
   return !f.q || s.haystack.includes(f.q.toLowerCase());
@@ -99,7 +99,7 @@ export function buildSetsTable(app, { onQuery }) {
     const el = h('select', { 'aria-label': label }, opts.map(option));
     el.addEventListener('change', () => {
       FILTER[key] = el.value;
-      if (key === 'age') FILTER.ageEq = null;
+      if (key === 'age') FILTER.ages = null;
       update();
     });
     return el;
@@ -243,12 +243,14 @@ export function buildSetsTable(app, { onQuery }) {
     if (cap < list.length) grow();
     emptyRow.hidden = list.length > 0;
     const f = FILTER;
-    const active = !!(f.kind || f.type || f.trees || f.age || f.review || f.open || f.scored || f.q || f.ageEq != null);
+    const active = !!(f.kind || f.type || f.trees || f.age || f.review || f.open || f.scored || f.q || f.ages);
     clear.hidden = !active;
-    chip.hidden = f.ageEq == null;
-    if (f.ageEq != null) {
-      chip.replaceChildren(`Oldest links ${fmtAge(f.ageEq)}`, icon('x'));
-      chip.setAttribute('aria-label', `Oldest links ${fmtAge(f.ageEq)}. Remove this filter`);
+    chip.hidden = !f.ages;
+    if (f.ages) {
+      const [young, old] = f.ages.map(fmtAge);
+      const words = `Oldest links ${young === old ? old : `${old} to ${f.ages[0] === 0 ? 'present' : young}`}`;
+      chip.replaceChildren(words, icon('x'));
+      chip.setAttribute('aria-label', `${words}. Remove this filter`);
     }
     count.textContent = `${fmtInt(list.length)} of ${fmtInt(sets.filter(inKind).length)}${f.view === 'quality' ? '' : ', ' + sortWords()}`;
     for (const [key, th] of Object.entries(ths)) {
@@ -266,7 +268,7 @@ export function buildSetsTable(app, { onQuery }) {
     update();
   });
   chip.addEventListener('click', () => {
-    FILTER.ageEq = null;
+    FILTER.ages = null;
     update();
   });
   clear.addEventListener('click', resetFilters);
@@ -277,8 +279,9 @@ export function buildSetsTable(app, { onQuery }) {
     count,
     wrap,
     update,
-    setAgeEq(a) {
-      FILTER.ageEq = a;
+    /** Only datasets whose oldest layer lies in [youngest, oldest], in Ma. */
+    setAges(range) {
+      FILTER.ages = range;
       FILTER.age = '';
       syncInputs();
       update();
@@ -292,7 +295,7 @@ export function filterToQuery() {
   for (const k of ['kind', 'type', 'trees', 'age', 'review', 'q']) if (FILTER[k]) p.set(k, FILTER[k]);
   if (FILTER.open) p.set('open', '1');
   if (FILTER.scored) p.set('scored', '1');
-  if (FILTER.ageEq != null) p.set('at', String(FILTER.ageEq));
+  if (FILTER.ages) p.set('at', [...new Set(FILTER.ages)].join('_'));
   if (FILTER.sort !== DEFAULTS.sort || FILTER.dir !== DEFAULTS.dir) {
     p.set('sort', FILTER.sort);
     p.set('dir', FILTER.dir > 0 ? 'asc' : 'desc');
@@ -306,7 +309,7 @@ export function filterToQuery() {
 export function filterFromQuery(qs) {
   const p = new URLSearchParams(qs || '');
   const known = (key, options) => (options.some(([k]) => k === p.get(key)) ? p.get(key) : '');
-  const at = Number(p.get('at'));
+  const at = (p.get('at') || '').split('_').map((v) => (v === '' ? NaN : Number(v)));
   Object.assign(FILTER, DEFAULTS, {
     kind: known('kind', KINDS),
     type: known('type', TYPES),
@@ -316,7 +319,7 @@ export function filterFromQuery(qs) {
     open: p.get('open') === '1',
     scored: p.get('scored') === '1',
     q: p.get('q') || '',
-    ageEq: p.has('at') && Number.isFinite(at) ? at : null,
+    ages: at.every(Number.isFinite) ? [at[0], at[at.length - 1]] : null,
     more: p.get('cols') === 'all',
     view: VIEW_KEYS.includes(p.get('view')) ? p.get('view') : 'list',
   });
