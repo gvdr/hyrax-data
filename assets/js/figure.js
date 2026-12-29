@@ -1,10 +1,10 @@
 // Tree-and-matrix figure on canvas: dated trees drawn to scale on the margins, the interaction matrix between
 // them, cells coloured by the time layer of the link. Built for ~10,000 tips and ~120,000 links.
 
-import { parseNewick } from './newick.js?v=b5560df591';
-import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=b5560df591';
-import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=b5560df591';
-import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=b5560df591';
+import { parseNewick } from './newick.js?v=943e31094d';
+import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=943e31094d';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=943e31094d';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=943e31094d';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
