@@ -1,6 +1,6 @@
 # HYRAX in Python
 
-Written by build/llm.mjs from the code on the site. Run on the published `birds_plants` download of data-20261230c.
+Written by build/llm.mjs from the code on the site. Run on the published `birds_plants` download of data-20261231.
 
 Install once: `pip install pandas dendropy`
 
@@ -30,7 +30,7 @@ phy = {
 
 # cite both: the original sources, then HYRAX
 print((folder / "CITATION.txt").read_text(encoding="utf-8"))
-print("Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261230c. https://gvdr.github.io/hyrax-data/")
+print("Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261231. https://gvdr.github.io/hyrax-data/")
 ```
 
 ## One time layer as a matrix, in the order of the two trees

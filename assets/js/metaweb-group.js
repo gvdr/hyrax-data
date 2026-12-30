@@ -1,8 +1,8 @@
 // Groups of the metaweb: every link of an order, a family or any other rank of the GBIF classification, folded by dataset.
 // Used by metaweb.js, which owns the query engine. Taxa without a GBIF match have no classification and are in no group.
 
-import { h, fmtInt, citation } from './util.js?v=58d0f0df2d';
-import { fmtAge } from './ics.js?v=58d0f0df2d';
+import { h, fmtInt, citation } from './util.js?v=404315d44a';
+import { fmtAge } from './ics.js?v=404315d44a';
 
 export const RANKS = ['kingdom', 'phylum', 'class', 'order', 'family', 'genus'];
 const PLURAL = { phylum: 'phyla', class: 'classes', order: 'orders', family: 'families', genus: 'genera' };
@@ -225,7 +225,7 @@ export function buildGroups(o) {
     fill();
     out.replaceChildren(
       h('h3', null, 'Links by dataset'),
-      byType.size > 1 ? h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Interaction type' }, chips) : null,
+      ...(byType.size > 1 ? [h('div', { class: 'seg mw-canned', role: 'group', 'aria-label': 'Interaction type' }, chips)] : []),
       list,
       h('p', null, save, save ? h('span', { class: 'sub-inline' }, ' Cite the original source of each dataset used.') : 'Too large for browser export; download links.csv.gz below.'),
       h('p', { class: 'sub' }, 'Direction: a eats, visits, infects or lives on b. Links within the group are counted once; presence-only records.'),

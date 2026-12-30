@@ -1,11 +1,11 @@
 reason,n_stage_taxa,n_names,n_stages
 molecular_unit,50300,49716,37
-higherrank,14079,13003,168
+higherrank,14078,13002,168
 none,9148,8141,333
-morphotype,5845,5461,236
+morphotype,5847,5463,237
 fuzzy,5201,4767,127
 ambiguous,3733,2906,156
-lump,3395,3329,37
+lump,3400,3339,37
 life_stage,1401,1393,25
 split,554,511,41
 indeterminate,515,404,33
