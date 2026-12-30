@@ -1,6 +1,6 @@
 # HYRAX in R
 
-Written by build/llm.mjs from the code on the site. Run on the published `birds_plants` download of data-20261230b.
+Written by build/llm.mjs from the code on the site. Run on the published `birds_plants` download of data-20261230c.
 
 Install once: `install.packages("ape")`
 
@@ -23,7 +23,7 @@ phy <- lapply(setNames(file.path(id, trees$file), trees$tree_id), read.tree)
 
 # cite both: the original sources, then HYRAX
 writeLines(readLines(file.path(id, "CITATION.txt")))
-writeLines("Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261230b. https://gvdr.github.io/hyrax-data/")
+writeLines("Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261230c. https://gvdr.github.io/hyrax-data/")
 ```
 
 ## One time layer as a matrix, in the order of the two trees
