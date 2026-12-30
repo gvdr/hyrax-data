@@ -5,10 +5,10 @@
 // vectors, and reads the figure's counts and partners from assets/hero/meta.json. The links of a hovered clade are drawn live (hero-links.js).
 // Colour is time and nothing else (ics.js): present-day and Holocene links are drawn faint so the deep ones show.
 
-import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=6dacadda1d';
-import { periodOf, fmtAge } from './ics.js?v=6dacadda1d';
-import { loadLinks, arcsOf, paintArcs } from './hero-links.js?v=6dacadda1d';
-import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=6dacadda1d';
+import { h, fmtInt, fetchJSON, roving, observeWidth, vurl } from './util.js?v=a5fa84bc5a';
+import { periodOf, fmtAge } from './ics.js?v=a5fa84bc5a';
+import { loadLinks, arcsOf, paintArcs } from './hero-links.js?v=a5fa84bc5a';
+import { prepareTree, layout, paintTree, paintAxis, paintTicks, placeLabels, paintClades, A0, SPAN, YOUNG, ON, REF_R, FRAME } from './hero-paint.js?v=a5fa84bc5a';
 
 /** Key of time colours: one entry per chart unit that holds links, with the number of links and its oldest age. */
 function timeKey(D) {

@@ -1,6 +1,6 @@
 # HYRAX
 
-> A curated collection of species-interaction datasets with dated phylogenies: 449 networks and 17 reference trees, 1,118,396 links, some with historical, Pleistocene or fossil layers. Release data-20261231b.
+> A curated collection of species-interaction datasets with dated phylogenies: 449 networks and 17 reference trees, 1,118,400 links, some with historical, Pleistocene or fossil layers. Release data-20261231b.
 
 Static files, no server and no key. Every address below can be fetched directly, and DuckDB can query the Parquet files remotely.
 
