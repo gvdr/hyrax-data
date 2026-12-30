@@ -320,13 +320,13 @@ def build_about():
     with tempfile.TemporaryDirectory() as td:
         svg = Path(td) / "tree.svg"
         tree = Path(td) / "tree.png"
-        build_serengeti_svg(svg, cx=1318, cy=540, R=478, angle_deg=-148, W=1920, H=1080, about=True)
+        build_serengeti_svg(svg, cx=1318, cy=540, R=478, angle_deg=-151, W=1920, H=1080, about=True)
         subprocess.run(["rsvg-convert", str(svg), "-o", str(tree)], check=True)
         source = isolate_hyrax(Path(td))
         subprocess.run(
             [
                 "magick", str(tree), "-background", "white", "-alpha", "remove",
-                "(", str(source), "-resize", "916x", ")", "-geometry", "+74+14", "-compose", "Over", "-composite",
+                "(", str(source), "-resize", "916x", ")", "-geometry", "+46+14", "-compose", "Over", "-composite",
                 "-resize", "960x", "-strip", "-quality", "90", "-define", "webp:method=6",
                 str(OUT / "hyrax-about.webp"),
             ],
