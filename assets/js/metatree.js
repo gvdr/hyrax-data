@@ -1,9 +1,9 @@
 // The Metatree page: one dated tree of the clade chronograms of the store, with the evidence for how far to trust it.
 // Static: everything comes from data/metatree/summary.json (and links to the files beside it). No query engine.
 
-import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=d740d053a4';
-import { assetFor } from './assets.js?v=d740d053a4';
-import { renderProse } from './prose.js?v=d740d053a4';
+import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=3b851d5a0a';
+import { assetFor } from './assets.js?v=3b851d5a0a';
+import { renderProse } from './prose.js?v=3b851d5a0a';
 
 const DATA = 'data/metatree/';
 

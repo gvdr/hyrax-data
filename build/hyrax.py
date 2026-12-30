@@ -28,8 +28,7 @@ SITE = Path(__file__).resolve().parent.parent
 OUT = SITE / "assets/img"
 SERENGETI = SITE / "data/sets/serengeti.json"
 INK = "#1d2733"
-ELEPHANT = "Loxodonta_africana"
-FOCAL = {ELEPHANT, "Procavia_capensis", "Heterohyrax_brucei"}
+FOCAL = {"Loxodonta_africana", "Procavia_capensis", "Heterohyrax_brucei"}
 
 # ICS chronostratigraphic colours, deepened slightly for legibility on white paper.
 ICS_ON_WHITE = [
@@ -256,8 +255,6 @@ def build_serengeti_svg(out_svg, cx=1250, cy=485, R=450, angle_deg=-146.0, beta=
         elif not about:
             tip_dots.append(f'<circle {pos} r="5.5" fill="#ffffff" stroke="#df7a32" stroke-width="2.4"/>'
                             f'<circle {pos} r="2.2" fill="#df7a32"/>')
-        elif n["name"] == ELEPHANT:
-            tip_dots.append(f'<circle {pos} r="13" fill="{INK}" stroke="white" stroke-width="3"/>')
         else:
             tip_dots.append(f'<circle {pos} r="9" fill="white" stroke="#d96920" stroke-width="6"/>')
 

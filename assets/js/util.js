@@ -1,4 +1,4 @@
-export { fmtAge } from './ics.js?v=d740d053a4';
+export { fmtAge } from './ics.js?v=3b851d5a0a';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -182,18 +182,17 @@ export function icon(name) {
   return svg;
 }
 
-/** The captioned About illustration and the decorative error-page plate (build/hyrax.py). */
-export function hyraxFigure(caption) {
-  if (!caption) {
+/** The About illustration and the decorative error-page plate (build/hyrax.py). */
+export function hyraxFigure({ about = false } = {}) {
+  if (!about) {
     return h('figure', { class: 'hyrax-fig' }, h('img', { src: vurl('assets/img/hyrax.webp'), width: 960, height: 613, alt: '' }));
   }
   const src = vurl('assets/img/hyrax-about.webp');
-  const alt = 'A golden-brown rock hyrax leans towards the three highlighted tips of a circular evolutionary tree.';
+  const alt = 'A golden-brown rock hyrax leans towards a circular evolutionary tree.';
   return h('figure', { class: 'hyrax-fig' },
-    h('a', { href: src, title: 'View full-size image' },
+    h('a', { href: src },
       h('span', { class: 'sr' }, 'View full-size image. '),
-      h('img', { src, width: 960, height: 540, alt })),
-    h('figcaption', null, caption));
+      h('img', { src, width: 960, height: 540, alt })));
 }
 
 /** A shared tooltip element, positioned near the pointer. */

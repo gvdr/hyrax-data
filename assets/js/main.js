@@ -1,6 +1,6 @@
-import { loadAssets } from './assets.js?v=d740d053a4';
-import { h, $, $$, fmtInt, fetchJSON, hyraxFigure } from './util.js?v=d740d053a4';
-import { deriveFacets, isNetwork, loadTypes } from './facets.js?v=d740d053a4';
+import { loadAssets } from './assets.js?v=3b851d5a0a';
+import { h, $, $$, fmtInt, fetchJSON, hyraxFigure } from './util.js?v=3b851d5a0a';
+import { deriveFacets, isNetwork, loadTypes } from './facets.js?v=3b851d5a0a';
 
 const view = $('#view');
 const app = { index: null, sets: [], byId: new Map(), catalogue: null, navigate };
@@ -60,39 +60,39 @@ async function route() {
   try {
     if (name === 'overview') {
       document.title = 'HYRAX: interaction networks linked to dated phylogenies';
-      const { renderOverview } = await import('./overview.js?v=d740d053a4');
+      const { renderOverview } = await import('./overview.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       result = renderOverview(view, app);
     } else if (name === 'sets') {
       document.title = 'Datasets · HYRAX';
-      const { renderSets } = await import('./sets.js?v=d740d053a4');
+      const { renderSets } = await import('./sets.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       result = renderSets(view, app, query);
     } else if (name === 'set') {
-      const { renderSet } = await import('./setpage.js?v=d740d053a4');
+      const { renderSet } = await import('./setpage.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       result = renderSet(view, app, seg.slice(1).join('/'));
     } else if (name === 'guide') {
-      const { renderGuide } = await import('./guide.js?v=d740d053a4');
+      const { renderGuide } = await import('./guide.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       document.title = 'Use the data · HYRAX';
       result = renderGuide(view, app, query);
     } else if (name === 'catalogue') {
-      const { renderCatalogue } = await import('./catalogue.js?v=d740d053a4');
+      const { renderCatalogue } = await import('./catalogue.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       document.title = 'Candidate datasets · HYRAX';
       result = await renderCatalogue(view, app, query);
     } else if (name === 'metatree') {
-      const { renderMetatree } = await import('./metatree.js?v=d740d053a4');
+      const { renderMetatree } = await import('./metatree.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       document.title = 'Metatree · HYRAX';
       result = await renderMetatree(view, app, query);
     } else if (name === 'metaweb') {
-      const { renderMetaweb } = await import('./metaweb.js?v=d740d053a4');
+      const { renderMetaweb } = await import('./metaweb.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       result = renderMetaweb(view, app, query);
     } else if (name === 'about') {
-      const { renderAbout } = await import('./about.js?v=d740d053a4');
+      const { renderAbout } = await import('./about.js?v=3b851d5a0a');
       if (token !== routeToken) return;
       document.title = 'About · HYRAX';
       result = renderAbout(view, app, query);
