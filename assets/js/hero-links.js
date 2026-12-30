@@ -3,9 +3,9 @@
 // centre and be lost, so the hover leaves the tree: an arc shows only which two families are linked, not how they are related.
 // Strength follows the number of arcs: four links are drawn nearly opaque, twenty thousand faint enough to show where they gather.
 
-import { fetchJSON } from './util.js?v=de5c98960c';
-import { ageColour } from './ics.js?v=de5c98960c';
-import { YOUNG, ON } from './hero-paint.js?v=de5c98960c';
+import { fetchJSON } from './util.js?v=c28383c2bf';
+import { ageColour } from './ics.js?v=c28383c2bf';
+import { YOUNG, ON } from './hero-paint.js?v=c28383c2bf';
 
 const WIDTH = [1, 1.15, 1.35, 1.65, 2.1]; // by link count, five steps
 const WEIGHT = [0.7, 0.85, 1, 1.25, 1.6];
