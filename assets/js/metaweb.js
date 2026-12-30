@@ -196,7 +196,10 @@ export function renderMetaweb(root, app, query) {
     h(
       'ul',
       { class: 'mw-dl' },
-      DOWNLOADS.filter(([f]) => hasIx || f !== 'interactions.parquet').map(([f, d]) => {
+      DOWNLOADS.filter(([f]) => hasIx || f !== 'interactions.parquet').map(([name, d]) => {
+        // A table is gzipped once it passes 50 MB: take the file the release holds.
+        const other = name.endsWith('.gz') ? name.slice(0, -3) : name + '.gz';
+        const f = !assetFor(app, DATA + name) && assetFor(app, DATA + other) ? other : name;
         const a = assetFor(app, DATA + f);
         return h('li', null, h('a', { href: a ? a.url : DATA + f, download: a ? null : '' }, f), d ? ' ' + d : '', a ? h('span', { class: 'sub-inline', title: a.sha256 ? 'sha256 ' + a.sha256 : '' }, ` (${hostedNote(a)})`) : null);
       }),

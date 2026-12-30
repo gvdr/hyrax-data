@@ -2346,14 +2346,14 @@
   },
   {
     "body": "**Set:** `mut_poll_global_compilations_wol_families` (pollination networks of Web of Life pooled by family).\n\n**Problem.** Its historical layer is built from two networks, M_PL_005 (Clements & Long 1923) and M_PL_062 (Robertson 1929). In the Web of Life copy of M_PL_062 (15,255 links, 456 plants, 1,044 visitors) the visitors do not sit on their plants:\n\n- the ruby-throated hummingbird (*Trochilus colubris*) has four plants: two clovers, a speedwell and a violet;\n- the squash bee *Peponapis pruinosa* has 8 plants and none is a *Cucurbita*;\n- there is no *Apis mellifera* among 1,044 visitors;\n- the visitor with most plants is a tachinid fly with 157;\n- `mut_poll_robertson_burkle_carlinville` transcribes Robertson independently. Of 71 of its historical pairs with both names present in M_PL_062, 3 are linked there. Two to three are expected by chance.\n\nThe links in HYRAX equal the Web of Life download, so the fault is upstream. The cause (rows or columns out of step) is not known, and the book was not consulted.\n\n**Effect.** The family pairs of the historical layer that come from M_PL_062 are not reliable. `mut_poll_robertson_burkle_carlinville` is not affected.\n\n**Proposed fix.** Leave M_PL_062 out of the pooled set (the historical layer then rests on M_PL_005 alone), say so in its README, and report the network to Web of Life. The single-network sets built from Web of Life already leave it out.",
-    "closed_at": null,
+    "closed_at": "2026-12-29T19:13:12Z",
     "created_at": "2026-12-29T08:39:52Z",
     "labels": [],
     "login": "gvdr",
     "number": 148,
     "pr": false,
-    "state": "open",
-    "state_reason": null,
+    "state": "closed",
+    "state_reason": "completed",
     "title": "mut_poll_global_compilations_wol_families: the Robertson 1929 network (M_PL_062) is scrambled in the Web of Life copy",
     "url": "https://github.com/gvdr/hyrax-data/issues/148"
   }
