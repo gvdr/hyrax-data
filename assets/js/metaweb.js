@@ -2,12 +2,12 @@
 // The engine and its 35 MB of WebAssembly are fetched only when this page is opened, from assets/duckdb/ (no CDN).
 // Everything that comes out of the tables is set as text (h() uses text nodes), and user SQL runs in the page's own sandbox.
 
-import * as duckdb from '../duckdb/duckdb-browser.mjs?v=404315d44a';
-import { h, fmtInt, fetchJSON, whenNear, citation, reference } from './util.js?v=404315d44a';
-import { buildHero } from './hero.js?v=404315d44a';
-import { fmtAge, ageWords } from './ics.js?v=404315d44a';
-import { assetFor, hostedNote } from './assets.js?v=404315d44a';
-import { buildGroups, parseGroup } from './metaweb-group.js?v=404315d44a';
+import * as duckdb from '../duckdb/duckdb-browser.mjs?v=6dacadda1d';
+import { h, fmtInt, fetchJSON, whenNear, citation, reference } from './util.js?v=6dacadda1d';
+import { buildHero } from './hero.js?v=6dacadda1d';
+import { fmtAge, ageWords } from './ics.js?v=6dacadda1d';
+import { assetFor, hostedNote } from './assets.js?v=6dacadda1d';
+import { buildGroups, parseGroup } from './metaweb-group.js?v=6dacadda1d';
 
 const DATA = 'data/metaweb/';
 const ENGINE = (f) => new URL('../duckdb/' + f, import.meta.url).href;

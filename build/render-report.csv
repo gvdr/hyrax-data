@@ -90,21 +90,21 @@ web_cambrian_burgess_dunne2008,true,0,true,503,522,503,521.928,262,"default vari
 web_cambrian_chengjiang_dunne2008,true,0,true,517,520,517,520.32,276,"default variant published: canvas 1392x684 nonblank 11.2% | variants ok: grafted 517.0-723.0, scaffold 517.0-723.0"
 web_cambrian_chengjiang_dunne2008_multitime,true,0,true,504,523,504,522.92788,274,"default variant published: axis (fullMin, fullMax) from figure.js buildModel on the data-20261220 export (headless re-sweep) | variants ok: published 503.2-522.9, grafted 395.1-3201.0, scaffold 395.1-3201.0"
 web_cenozoic_mammal_carnidiet_phylacine,true,0,true,0,218,0,217.84,270,default variant collapsed: canvas 1392x684 nonblank 6.8% | variants ok: published 0.0-218.0
-web_cheddar_classic_webs,true,0,true,0,193,0,192.783,268,default variant collapsed: canvas 1392x684 nonblank 5.3% | variants ok: published 0.0-193.0
-web_coastal_parasite_dunne2013,true,0,true,0,265,0,265.436,263,default variant published: canvas 1392x684 nonblank 7.6%
+web_cheddar_classic_webs,true,0,true,0,4290,0,4290,268,default variant: axis measured again 2026-12-31 after family trees joined the figure
+web_coastal_parasite_dunne2013,true,0,true,0,2101,0,2101,263,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_egypt_yeakel2014_phylacine_mass,true,0,true,0,101,0,101.35,295,default variant published: canvas 1392x684 nonblank 16.9%
 web_elasmobranch_diets,true,0,true,0,349,0,349.02,320,"default variant collapsed: canvas 1392x684 nonblank 9.9% | variants ok: published 0.0-349.0, grafted 0.0-349.0"
-web_gateway_brose2019,true,0,true,0,333,0,333.37,377,"default variant collapsed: canvas 1392x684 nonblank 15.8% | variants ok: published 0.0-333.0, grafted 0.0-333.0"
+web_gateway_brose2019,true,0,true,0,4290,0,4290,377,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_mammothsteppe_yeakel2013_beringia,true,0,true,0,101,0,101.35,240,default variant published: canvas 1392x684 nonblank 14.4%
-web_marine_six_cirtwill2018,true,0,true,0,252,0,252.245,488,"default variant collapsed: canvas 1392x684 nonblank 10.4% | variants ok: published 0.0-252.0, grafted 0.0-252.0"
+web_marine_six_cirtwill2018,true,0,true,0,2101,0,2101,488,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_messel_dunne2014,true,0,true,47.5,442,47.499,441.604,270,default variant published: canvas 1392x684 nonblank 9.6%
-web_nz_streams,true,0,true,0,193,0,192.783,241,default variant collapsed: canvas 1392x684 nonblank 10.4% | variants ok: published Infinity--Infinity
+web_nz_streams,true,0,true,0,442,0,441.604,241,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_pleist_megafauna_pires2015,true,0,true,0,101,0,101.35,265,default variant collapsed: canvas 1392x684 nonblank 5.4% | variants ok: published 0.0-101.0
 web_pyrenees_canada_caron2024,true,0,true,0,297,0,297.062,269,default variant published: canvas 1392x684 nonblank 6.1%
 web_raptor_osprey,true,0,true,0,333,0,333.37,338,default variant collapsed: canvas 1392x684 nonblank 10.9% | variants ok: published 0.0-333.0
-web_sanak_dunne2016_intertidal,true,0,true,0,162,0,161.88,281,"default variant collapsed: canvas 1392x684 nonblank 4.7% | variants ok: published 0.0-162.0, grafted 0.0-162.0"
-web_sanak_dunne2016_nearshore,true,0,true,0,177,0,177.477,300,"default variant collapsed: canvas 1392x684 nonblank 6.8% | variants ok: published 0.0-177.0, grafted 0.0-177.0"
+web_sanak_dunne2016_intertidal,true,0,true,0,2101,0,2101,281,default variant: axis measured again 2026-12-31 after family trees joined the figure
+web_sanak_dunne2016_nearshore,true,0,true,0,2101,0,2101,300,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_spider_prey_wst,true,0,true,0,478,0,478.089,243,default variant published: canvas 1392x684 nonblank 5.8%
 web_squamatabase_snakes,true,0,true,0,312,0,312.107,323,default variant collapsed: canvas 1392x684 nonblank 9.3% | variants ok: published 0.0-312.0
-web_trophich_switzerland,true,0,true,0,333,0,333.37,376,"default variant collapsed: canvas 1392x684 nonblank 5.1% | variants ok: published 0.0-333.0, grafted 0.0-333.0"
+web_trophich_switzerland,true,0,true,0,449,0,449.197,376,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_trophish_freshwater_fish,true,0,true,0,4290,0,4290,337,"default variant collapsed: canvas 1392x684 nonblank 9.5% | variants ok: published 0.0-4290.0, grafted 0.0-4290.0"

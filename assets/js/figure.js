@@ -1,10 +1,10 @@
 // Tree-and-matrix figure on canvas: dated trees drawn to scale on the margins, the interaction matrix between
 // them, cells coloured by the time layer of the link. Built for ~10,000 tips and ~120,000 links.
 
-import { parseNewick } from './newick.js?v=404315d44a';
-import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=404315d44a';
-import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=404315d44a';
-import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=404315d44a';
+import { parseNewick } from './newick.js?v=6dacadda1d';
+import { PERIODS, periodOf, ageColour, hexToRgb, layerColours, niceTicks, fmtAge, fmtTick, fmtAgeFull, ageWords } from './ics.js?v=6dacadda1d';
+import { h, s as svg, icon, clamp, fmtInt, tip, observeWidth } from './util.js?v=6dacadda1d';
+import { FAN_PX, METHOD_CODE, METHOD_DASH, METHOD_LABEL, METHOD_SHORT, GRAFT_METHODS, augment, makeResolver, isNodePlacement, markGrafted, feasibilityOf, feasibilityWords } from './place.js?v=6dacadda1d';
 
 const BG = '#1d2733';
 const TREE = '#aebccb';
@@ -131,23 +131,26 @@ export function buildModel(set, view, treeChoice) {
   });
 
   // A family-level tree that no taxon sits on (its tips stand for whole clades) belongs to the side whose taxa are
-  // placed at its nodes. Only a side that has no tree yet takes one, and the tree that holds most of its placements.
+  // placed at its nodes. A side that has no tree yet takes the tree that holds most of its placements. A food web, whose
+  // taxa share one axis, goes on taking trees while one holds placements that its other trees do not.
   if (!model.treeOnly) {
     const bare = trees.map((t, i) => i).filter((i) => treeSide[i] === undefined && role(i) === 'published' && !isCollapsedTree(i));
+    const resolverOf = (ts) => (ts.length ? makeResolver(ts.map((t) => ({ P: parse(t), labels: trees[t].tips }))) : () => null);
     for (const sd of new Set(T.side)) {
-      if (!bare.length || treeSide.includes(sd)) continue;
-      let best = -1;
-      let bestN = 0;
-      for (const t of bare) {
-        const res = makeResolver([{ P: parse(t), labels: trees[t].tips }]);
-        let n = 0;
-        for (let i = 0; i < nT; i++) if (T.side[i] === sd && T.tree[i] < 0 && isNodePlacement(T.placement[i]) && res(T.placement[i])) n++;
-        if (n > bestN) {
-          best = t;
-          bestN = n;
+      while (bare.length && (sd === 'web' || !treeSide.includes(sd))) {
+        const held = resolverOf(trees.map((t, i) => i).filter((i) => treeSide[i] === sd && role(i) === 'published' && !isCollapsedTree(i)));
+        let best = -1;
+        let bestN = 0;
+        for (const t of bare) {
+          const res = resolverOf([t]);
+          let n = 0;
+          for (let i = 0; i < nT; i++) if (T.side[i] === sd && T.tree[i] < 0 && isNodePlacement(T.placement[i]) && !held(T.placement[i]) && res(T.placement[i])) n++;
+          if (n > bestN) {
+            best = t;
+            bestN = n;
+          }
         }
-      }
-      if (best >= 0) {
+        if (best < 0) break;
         treeSide[best] = sd;
         bare.splice(bare.indexOf(best), 1);
       }

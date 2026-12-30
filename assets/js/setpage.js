@@ -1,15 +1,15 @@
-import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=404315d44a';
-import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=404315d44a';
-import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=404315d44a';
-import { buildModel, buildFigure } from './figure.js?v=404315d44a';
-import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=404315d44a';
-import { assetFor, downloadOf, hostedNote } from './assets.js?v=404315d44a';
-import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=404315d44a';
-import { filterToQuery } from './settable.js?v=404315d44a';
-import { codeTabs } from './code.js?v=404315d44a';
-import { loaderCode, hyraxCitation } from './snippets.js?v=404315d44a';
-import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=404315d44a';
-import { resetLinked } from './linked.js?v=404315d44a';
+import { joinReasons, h, icon, fewRefs, fmtInt, fmtAge, fmtBytes, fmtScore, isHttp, linkify, fetchJSON, observeWidth, yieldNow } from './util.js?v=6dacadda1d';
+import { treeVariants, validationWords, variantLabel, VARIANT_INFO, SOURCE_LABEL, METHOD_SHORT, GRAFT_FAMILY_MAX, GRAFT_TESTED_MAX, FEASIBILITY_NOTE } from './place.js?v=6dacadda1d';
+import { periodBar, rulerPos, parentPeriod, layerColours, ageWords, AXIS_MARKS, axisLabel, fmtAgeFull } from './ics.js?v=6dacadda1d';
+import { buildModel, buildFigure } from './figure.js?v=6dacadda1d';
+import { treeChip, coverText, linkCoverText, viewShare } from './treemark.js?v=6dacadda1d';
+import { assetFor, downloadOf, hostedNote } from './assets.js?v=6dacadda1d';
+import { typeWords, timeWords, kindWord, segmented } from './facets.js?v=6dacadda1d';
+import { filterToQuery } from './settable.js?v=6dacadda1d';
+import { codeTabs } from './code.js?v=6dacadda1d';
+import { loaderCode, hyraxCitation } from './snippets.js?v=6dacadda1d';
+import { reviewOf, statusMark, reviewerBlock, reviewUrl, errorUrl, openErrorsUrl, STATUS_WORD } from './review.js?v=6dacadda1d';
+import { resetLinked } from './linked.js?v=6dacadda1d';
 
 const setCache = new Map();
 
@@ -610,7 +610,8 @@ function figureCaption(model) {
   const lead = v === 'grafted' ? ` Grafted variant (sensitivity only; dashed branches are added tips${over ? ', >60% on at least one side' : ''}).` : v === 'scaffold' ? ' Taxon tree (first-appearance age bounds; dashed branches are taxonomic scaffold).' : v === 'collapsed' ? ' Genus-collapsed published tree (one tip per monophyletic genus).' : '';
   const cover = ` ${fmtInt(tipTaxa)} of ${fmtInt(n)} taxa on tree tips${genTips ? `; ${fmtInt(genTaxa)} on ${fmtInt(genTips)} collapsed genera` : ''}${atNode ? `; ${fmtInt(atNode)} node-placed (dashed fans)` : ''}${rest > 0 ? `; ${fmtInt(rest)} unplaced${model.unresolved ? ` (${fmtInt(model.unresolved)} unresolved node)` : ''}` : ''}. Cells coloured by time layer.`;
   if (model.isWeb) {
-    return (model.rows.hasTree ? 'One dated tree (Ma) on both axes.' : 'No tree for this dataset.') + ' Rows: consumers; columns: resources.' + lead + cover;
+    const nTrees = model.rows.bands.length;
+    return (nTrees > 1 ? `The same ${nTrees} dated trees (Ma) on both axes.` : nTrees ? 'One dated tree (Ma) on both axes.' : 'No tree for this dataset.') + ' Rows: consumers; columns: resources.' + lead + cover;
   }
   const side = (axis, which, where) => (axis.hasTree ? `side ${which} tree on ${where}` : `no tree for side ${which}`);
   return `${side(model.rows, 'a', 'rows').replace(/^./, (c) => c.toUpperCase())}; ${side(model.cols, 'b', 'columns')} (scale in Ma).${lead}${cover}`;
