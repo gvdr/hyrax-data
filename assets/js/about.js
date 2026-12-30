@@ -1,6 +1,6 @@
-import { h, hyraxFigure, fmtInt } from './util.js?v=f7be764fc4';
-import { renderProse, DOI } from './prose.js?v=f7be764fc4';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=f7be764fc4';
+import { h, hyraxFigure, fmtInt } from './util.js?v=d740d053a4';
+import { renderProse, DOI } from './prose.js?v=d740d053a4';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=d740d053a4';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const ext = (href, text) => h('a', { href, rel: 'noopener', target: '_blank' }, text);
@@ -36,7 +36,7 @@ export function renderAbout(root, app, query) {
     'elefant',
     'Two hyraxes and an ELEFANT',
     hyraxFigure([
-      'The three orange rings by the whiskers mark the two hyraxes and the African elephant in the dated ',
+      'The orange rings mark the two hyrax species and the dark dot marks the African elephant in the dated ',
       h('a', { href: '#/set/serengeti' }, 'Serengeti phylogeny and food web'),
       ' (161 species, 592 links). Branch colours show geological periods. ',
       h('a', { href: 'https://commons.wikimedia.org/wiki/File:Rock_hyrax_Serengeti_National_Park.jpg', rel: 'noopener', target: '_blank' }, 'Naturedata photographed this rock hyrax'),

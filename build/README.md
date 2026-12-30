@@ -194,7 +194,7 @@ Rebuild after the metaweb or the metatree changes: `Rscript site/build/hero.R`, 
 
 ## The hyrax
 
-Run `python3 build/hyrax.py --about` from the site root with ImageMagick 7 and librsvg installed to rebuild `assets/img/hyrax-about.webp` offline. The script masks the photograph with `build/hyrax-mask.svg`, recovers fine hairs using local contrast, brightens the reflection in the eye and blends in warm print colours. It draws the dated phylogeny and food web from `data/sets/serengeti.json`.
+Run `python3 build/hyrax.py --about` from the site root with ImageMagick 7 and librsvg installed to rebuild `assets/img/hyrax-about.webp` offline. The script masks the photograph with `build/hyrax-mask.svg`, recovers fine hairs using local contrast, brightens the reflection in the eye and blends in a lightly posterised layer of warm print colours. It draws the dated phylogeny and food web from `data/sets/serengeti.json`. Both WebP builds strip metadata on export. The About caption credits the photographer.
 
 `build/hyrax-serengeti.jpg` is a crop of [Naturedata’s 2008 Serengeti photograph](https://commons.wikimedia.org/wiki/File:Rock_hyrax_Serengeti_National_Park.jpg) (CC0). The mask and eye adjustment use coordinates in this crop. To recreate the crop from the original 3504 × 2336 JPEG (SHA-256 `3ed3fad37096aba7b6dcb32a1dedba2b16fcc6816f2190f7e0b2d97942e09306`), run
 
