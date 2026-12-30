@@ -194,7 +194,13 @@ Rebuild after the metaweb or the metatree changes: `Rscript site/build/hero.R`, 
 
 ## The hyrax
 
-`assets/img/hyrax.webp` (monochrome pen-and-ink rock hyrax backed by the dated Serengeti phylogeny and food web from `data/sets/serengeti.json`) and `assets/img/hyrax-small.svg` (solid footer mark) are derived from Kaldari's CC0 photograph and composed by `build/hyrax.py`. They are not part of a release.
+Run `python3 build/hyrax.py --about` from the site root with ImageMagick 7 and librsvg installed to rebuild `assets/img/hyrax-about.webp` offline. The script masks the photograph with `build/hyrax-mask.svg`, recovers fine hairs using local contrast, brightens the reflection in the eye and blends in a lightly posterised layer of warm print colours. It draws the dated phylogeny and food web from `data/sets/serengeti.json`. Both WebP builds strip metadata on export.
+
+`build/hyrax-serengeti.jpg` is a crop of [Naturedata’s 2008 Serengeti photograph](https://commons.wikimedia.org/wiki/File:Rock_hyrax_Serengeti_National_Park.jpg) (CC0). The mask and eye adjustment use coordinates in this crop. To recreate the crop from the original 3504 × 2336 JPEG (SHA-256 `3ed3fad37096aba7b6dcb32a1dedba2b16fcc6816f2190f7e0b2d97942e09306`), run
+
+    magick Rock_hyrax_Serengeti_National_Park.jpg -strip -resize 1920x -crop 1152x1280+0+0 +repage -quality 93 -sampling-factor 4:4:4 build/hyrax-serengeti.jpg
+
+The original error-page plate (`assets/img/hyrax.webp`) and solid footer mark (`assets/img/hyrax-small.svg`) derive from [Kaldari's CC0 photograph](https://commons.wikimedia.org/wiki/File:Rock_Hyrax_Table_Mountain.jpg). The separate command for these drawings is in `build/hyrax.py`. Releases do not regenerate the artwork.
 
 ## Files for language models
 

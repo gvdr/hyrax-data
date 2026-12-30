@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="1280" viewBox="0 0 1152 1280">
+  <defs>
+    <radialGradient id="ledge" cx="50%" cy="50%" r="50%">
+      <stop offset=".46" stop-color="white"/>
+      <stop offset=".76" stop-color="#888"/>
+      <stop offset="1" stop-color="black"/>
+    </radialGradient>
+    <radialGradient id="under-paw">
+      <stop offset=".32" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soften" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <rect width="1152" height="1280" fill="black"/>
+  <clipPath id="stone"><path d="M 90,1100 Q 245,1030 270,950 L 330,922 694,872 795,962 854,1018 949,1116 891,1279 80,1279 Z"/></clipPath>
+  <g filter="url(#soften)"><ellipse clip-path="url(#stone)" cx="500" cy="1065" rx="412" ry="205" fill="url(#ledge)"/></g>
+  <ellipse clip-path="url(#stone)" cx="751" cy="963" rx="156" ry="138" fill="url(#under-paw)"/>
+  <path fill="white" d="M 315,918
+    Q 326,849 315,831 C 263,788 253,727 259,662
+    C 266,594 284,515 299,441 Q 326,295 398,304
+    Q 420,303 451,290 C 439,239 471,198 536,217
+    Q 599,196 646,197 Q 660,148 700,201
+    C 718,213 811,246 844,278 Q 871,314 899,337
+    C 929,359 974,375 984,403 Q 983,432 973,435
+    Q 954,442 949,456 Q 909,499 843,525
+    Q 811,537 775,551 C 813,592 812,772 785,833
+    Q 772,861 809,910 Q 850,951 813,963
+    L 785,962 650,1012 619,1080 586,1120 518,1120
+    465,1110 411,1101 Q 404,1106 390,1143 L 338,1216
+    Q 306,1224 255,1203 L 261,1178 Q 216,1149 270,1103
+    L 308,1067 Q 315,982 315,918 Z"/>
+</svg>
