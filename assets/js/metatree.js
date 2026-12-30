@@ -1,9 +1,9 @@
 // The Metatree page: one dated tree of the clade chronograms of the store, with the evidence for how far to trust it.
 // Static: everything comes from data/metatree/summary.json (and links to the files beside it). No query engine.
 
-import { h, s, fmtInt, fmtBytes, fetchJSON } from './util.js?v=8d38902096';
-import { assetFor } from './assets.js?v=8d38902096';
-import { renderProse } from './prose.js?v=8d38902096';
+import { h, s, fmtInt, fmtBytes, fetchJSON, linkify } from './util.js?v=de5c98960c';
+import { assetFor } from './assets.js?v=de5c98960c';
+import { renderProse, DOI } from './prose.js?v=de5c98960c';
 
 const DATA = 'data/metatree/';
 
@@ -235,7 +235,7 @@ function cladeTable(S) {
         nested ? h('span', { class: 'mt-nest', 'aria-hidden': 'true' }, '↳ ') : null,
         c.label,
         nested ? h('span', { class: 'sub-inline' }, ` in ${host ? host.label : c.nested_in}`) : null,
-        h('details', { class: 'mt-cite' }, h('summary', null, 'Source and licence'), h('span', null, c.source), c.version ? h('span', null, c.version) : null, c.citation ? h('span', null, c.citation) : null, h('span', null, `Licence: ${c.licence || '–'}`)),
+        h('details', { class: 'mt-cite' }, h('summary', null, 'Source and licence'), h('span', null, linkify(c.source)), c.citation ? h('span', null, linkify(c.citation)) : null, c.version ? h('span', null, linkify(c.version)) : null, h('span', null, `Licence: ${c.licence || '–'}`)),
       ),
       h('td', { class: 'n' }, fmtInt(c.tips)),
       h('td', { class: 'n' }, fmtMa(c.crown_median_ma), single ? null : h('span', { class: 'sub-inline mt-block mt-size' }, `${fmtMa(c.crown_q025_ma)}–${fmtMa(c.crown_q975_ma)}`)),
@@ -415,7 +415,7 @@ export async function renderMetatree(root, app, query) {
       [
         'Dates and validation',
         [
-          ['joins', 'Join ages', p('Deep joins are dated from Del Risco et al. (2024), falling back to the TimeTree of Life (TTOL; Hedges et al. 2015) where unavailable. Older joins are fixed across draws because neither source provides age intervals.'), joinTable(S), h('p', { class: 'sub' }, '* source tree could not date this join.')],
+          ['joins', 'Join ages', p('Deep joins are dated from ', DOI('10.1111/jse.13053', 'Del Risco et al. (2024)'), ', falling back to the TimeTree of Life (TTOL; ', DOI('10.1093/molbev/msv037', 'Hedges et al. 2015'), ') where unavailable. Older joins are fixed across draws because neither source provides age intervals.'), joinTable(S), h('p', { class: 'sub' }, '* source tree could not date this join.')],
           ['checks', 'Validation', v.list, v.independent ? fold('Independent join-age comparisons', v.independent) : null, p('Full validation table: ', h('a', { href: DATA + 'validation.csv' }, 'validation.csv'), '.')],
           [
             'draws',

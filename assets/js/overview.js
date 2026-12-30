@@ -1,9 +1,9 @@
 // The home page: what the collection is, the ways into it, and what a download holds. The tools (table, timeline, quality plot) are on the
 // Datasets page and the interactive figure is on the Metaweb page.
 
-import { h, fmtInt } from './util.js?v=8d38902096';
-import { buildHero } from './hero.js?v=8d38902096';
-import { TYPES, TREES, TIMES, isNetwork, setsHref } from './facets.js?v=8d38902096';
+import { h, fmtInt } from './util.js?v=de5c98960c';
+import { buildHero } from './hero.js?v=de5c98960c';
+import { TYPES, TREES, TIMES, isNetwork, setsHref } from './facets.js?v=de5c98960c';
 
 const testOf = (list, key) => list.find((x) => x[0] === key)[2];
 
@@ -12,11 +12,13 @@ export function renderOverview(root, app) {
   const count = (test) => nets.filter(test).length;
   const nBoth = count(testOf(TREES, 'both'));
   const nPast = count(testOf(TIMES, 'past'));
+  // Networks of one survey or compilation share a citation: count each citation once.
+  const nSources = new Set(nets.map((x) => (x.citation || x.id).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim())).size;
 
   const hero = buildHero(app, {
     title: 'Species interaction networks linked to dated phylogenies',
     name: [h('b', null, 'DAT HYRAX'), ': ', h('b', null, 'DAT'), 'ed p', h('b', null, 'HY'), 'logenies and ', h('b', null, 'R'), 'ecords of ', h('b', null, 'A'), 'ncient and e', h('b', null, 'X'), 'tant interactions'],
-    framing: `${fmtInt(nets.length)} published interaction networks in one format, matched to dated phylogenies: ${fmtInt(nBoth)} with trees on both sides, ${fmtInt(nPast)} spanning present and past layers.`,
+    framing: `${fmtInt(nets.length)} interaction networks from ${fmtInt(nSources)} sources, in one format and matched to dated phylogenies: ${fmtInt(nBoth)} with trees on both sides, ${fmtInt(nPast)} spanning present and past layers.`,
     actions: h('p', { class: 'hero-actions' }, h('a', { class: 'btn', href: setsHref() }, 'Find a dataset'), h('a', { class: 'btn ghost', href: '#/guide' }, 'Use the data')),
   });
 

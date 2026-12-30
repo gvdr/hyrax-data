@@ -1,5 +1,5 @@
 {
-  "built": "2026-12-24 22:12:42",
+  "built": "2026-12-29 06:52:39",
   "seed": 20261219,
   "draws": 100,
   "parts": 4,
@@ -42,85 +42,85 @@
   "sources": [
     {
       "clade": "actinopterygii",
-      "source": "Fish Tree of Life actinopt_12k_treePL.tre (sequenced species only; fishtreeoflife.org/downloads)",
-      "citation": "Rabosky DL et al. 2018 An inverse latitudinal gradient in speciation rate for marine fishes. Nature 559:392",
+      "source": "Fish Tree of Life actinopt_12k_treePL.tre (sequenced species only; https://fishtreeoflife.org/downloads)",
+      "citation": "Rabosky DL et al. 2018 An inverse latitudinal gradient in speciation rate for marine fishes. Nature 559:392, doi:10.1038/s41586-018-0273-1",
       "version": "actinopt_12k_treePL.tre, downloaded 2026-12-17 (sha256 in cache/fishtree/SHA256SUMS)",
       "licence": "no licence stated in the files used (Fish Tree of Life, fishtreeoflife.org)"
     },
     {
       "clade": "amphibia",
-      "source": "Jetz & Pyron 2018 Nat Ecol Evol 2:850 amphibian tree, 100-tree set (human outgroup dropped)",
-      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "source": "Jetz & Pyron 2018 Nat Ecol Evol 2:850 (doi:10.1038/s41559-018-0515-5) amphibian tree, 100-tree set (human outgroup dropped)",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (PLoS Biol 22:e3002658, doi:10.1371/journal.pbio.3002658; Zenodo doi:10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
       "version": "TetrapodTraits 1.0.0 PhylogenySets Amph_100Trees",
       "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)"
     },
     {
       "clade": "anthophila",
       "source": "BeeTree BEE_mat7_IQTufbs_tplo_1001bin (beetreeoflife.org; line 1 ML chronogram, lines 2-1001 bootstrap chronograms)",
-      "citation": "Henriquez Piskulich PA, Talavera G, et al. 2024 Bee Tree of Life. Syst Entomol / beetreeoflife.org",
+      "citation": "Henríquez-Piskulich P, Hugall AF, Stuart-Fox D 2024 A supermatrix phylogeny of the world's bees (Hymenoptera: Anthophila). Mol Phylogenet Evol 190:107963, doi:10.1016/j.ympev.2023.107963",
       "version": "BEE_mat7_IQTufbs_tplo_1001bin.zip (cache/beetree, 2026-12-18)",
       "licence": "CC-BY-4.0 (as recorded for the BeeTree stage mut_poll_euppollnet_bees)"
     },
     {
       "clade": "araneae",
       "source": "Fernandez et al. 2018 PhyloBayes chronogram (Open Tree of Life study ot_1255, tree1; 164 spider tips after 4 chelicerate outgroups were dropped)",
-      "citation": "Fernandez R, Kallal RJ, Dimitrov D, Ballesteros JA, Arnedo MA, Giribet G, Hormiga G 2018 Curr Biol 28:1489",
+      "citation": "Fernandez R, Kallal RJ, Dimitrov D, Ballesteros JA, Arnedo MA, Giribet G, Hormiga G 2018 Curr Biol 28:1489, doi:10.1016/j.cub.2018.03.064",
       "version": "OTL study ot_1255 tree1, downloaded 2026-12-18",
       "licence": "CC0 (Open Tree of Life archive, study ot_1255)"
     },
     {
       "clade": "aves",
-      "source": "BirdTree (Jetz et al. 2012 Nature 491:444), Ericson backbone, 100-tree set, all species (about a third of the species are placed from taxonomy by BirdTree, not sequenced)",
-      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "source": "BirdTree (Jetz et al. 2012 Nature 491:444, doi:10.1038/nature11631), Ericson backbone, 100-tree set, all species (about a third of the species are placed from taxonomy by BirdTree, not sequenced)",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (PLoS Biol 22:e3002658, doi:10.1371/journal.pbio.3002658; Zenodo doi:10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
       "version": "TetrapodTraits 1.0.0 PhylogenySets Aves_100Trees",
       "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets; BirdTree itself asks for citation, research use)"
     },
     {
       "clade": "bacteria",
       "source": "GTDB R11-RS232 bac120 topology pruned to the species representatives used by the store (129), dated by secondary calibration (chronos, congruified to Hedges et al. 2015 TTOL = OTL ot_409), stage sym_ancient_oral_microbiome_fellowsyates2021",
-      "citation": "Parks DH et al. 2022 NAR 50:D785 (GTDB, CC BY-SA 4.0); Hedges SB et al. 2015 Mol Biol Evol 32:835",
+      "citation": "Parks DH et al. 2022 NAR 50:D785, doi:10.1093/nar/gkab776 (GTDB, CC BY-SA 4.0); Hedges SB et al. 2015 Mol Biol Evol 32:835, doi:10.1093/molbev/msv037",
       "version": "GTDB v232 (2026-04-15)",
       "licence": "CC-BY-SA-4.0 (GTDB R11-RS232 topology)"
     },
     {
       "clade": "cetacea",
       "source": "Lloyd & Slater 2021 'Safe' metatree posterior (494 tips, 89 extant; stage foss_tree_cetacea_metatree_safe)",
-      "citation": "Lloyd GT, Slater GJ 2021 Syst Biol 70:922 (Zenodo 4456088 / Dryad 10.5061/dryad.vq83bk3qf)",
+      "citation": "Lloyd GT, Slater GJ 2021 Syst Biol 70:922, doi:10.1093/sysbio/syab002 (data: https://zenodo.org/records/4456088 and doi:10.5061/dryad.vq83bk3qf)",
       "version": "stage foss_tree_cetacea_metatree_safe (Zenodo 4456088)",
       "licence": "CC0-1.0 (Zenodo 4456088)"
     },
     {
       "clade": "crocodylia",
-      "source": "VertLife turtles + crocodilians set (Thomson et al. 2021 PNAS 118:e2023719118 for turtles), TetrapodTraits PhylogenySets TurtCrocs_100",
-      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "source": "VertLife turtles + crocodilians set (Thomson et al. 2021 PNAS 118:e2012215118, doi:10.1073/pnas.2012215118 for turtles), TetrapodTraits PhylogenySets TurtCrocs_100",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (PLoS Biol 22:e3002658, doi:10.1371/journal.pbio.3002658; Zenodo doi:10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
       "version": "TetrapodTraits 1.0.0 PhylogenySets",
       "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)"
     },
     {
       "clade": "dinosauria",
       "source": "Benson et al. 2014 composite dinosaur topologies 1 and 2, time-scaled with paleotree (624 taxa; stage foss_tree_dinosauria_benson2014)",
-      "citation": "Benson RBJ et al. 2014 PLoS Biol 12:e1001853 (Dryad 10.5061/dryad.pb3dj, CC0); time-scaling HYRAX stage",
+      "citation": "Benson RBJ et al. 2014 PLoS Biol 12:e1001853, doi:10.1371/journal.pbio.1001853 (data CC0); time-scaling HYRAX stage",
       "version": "stage foss_tree_dinosauria_benson2014",
       "licence": "CC0-1.0 (Dryad)"
     },
     {
       "clade": "foraminifera",
       "source": "Aze et al. 2011 stratophylogeny (bifurcating-budding form via paleotree 3.4.7 foramAMb; stage foss_tree_aze_forams)",
-      "citation": "Aze T et al. 2011 Biol Rev 86:900, Appendix S5; Bapst 2012 paleotree",
+      "citation": "Aze T et al. 2011 Biol Rev 86:900, doi:10.1111/j.1469-185X.2011.00178.x, Appendix S5; Bapst 2012 paleotree, Methods Ecol Evol 3:803, doi:10.1111/j.2041-210X.2012.00223.x",
       "version": "stage foss_tree_aze_forams",
       "licence": "CC0-1.0 (paleotree data package; Aze et al. 2011 supplement)"
     },
     {
       "clade": "hexapoda",
       "source": "Rainford et al. 2014 PLoS ONE 9:e109085, Datafile S1 'Dated_Tree' (874 family tips)",
-      "citation": "Rainford JL, Hofreiter M, Nicholson DB, Mayhew PJ 2014 PLoS ONE 9:e109085 (CC BY 4.0)",
+      "citation": "Rainford JL, Hofreiter M, Nicholson DB, Mayhew PJ 2014 PLoS ONE 9:e109085, doi:10.1371/journal.pone.0109085 (CC BY 4.0)",
       "version": "Datafile S1 (pone.0109085.s004, .s008)",
       "licence": "CC-BY-4.0 (PLoS ONE supplement)"
     },
     {
       "clade": "mammals",
-      "source": "PHYLACINE 1.2.1 Complete_phylogeny.nex (1000 posterior trees; Faurby et al. 2018 Ecology 99:2626, built on Upham et al. 2019 / Faurby & Svenning 2015), via stage foss_tree_phylacine",
-      "citation": "Faurby S et al. 2018 PHYLACINE 1.2: the Phylogenetic Atlas of Mammal Macroecology. Ecology 99:2626 (CC0)",
+      "source": "PHYLACINE 1.2.1 Complete_phylogeny.nex (1000 posterior trees; Faurby et al. 2018 Ecology 99:2626, built on Upham et al. 2019 (doi:10.1371/journal.pbio.3000494) / Faurby & Svenning 2015), via stage foss_tree_phylacine",
+      "citation": "Faurby S et al. 2018 PHYLACINE 1.2: the Phylogenetic Atlas of Mammal Macroecology. Ecology 99:2626, doi:10.1002/ecy.2443 (CC0)",
       "version": "PHYLACINE 1.2.1",
       "licence": "CC0-1.0 (PHYLACINE 1.2.1)"
     },
@@ -133,36 +133,36 @@
     },
     {
       "clade": "psocodea",
-      "source": "de Moya et al. 2021 MCMCtree posterior-mean time trees, runs 1 and 2 (Zenodo 10.5281/zenodo.4072202, CC0), branch lengths x100 Myr; duplicate WGS / reference-sequence tips dropped",
-      "citation": "de Moya RS, Yoshizawa K, Walden KKO, Sweet AD, Dietrich CH, Johnson KP 2021 Phylogenomics of parasitic and non-parasitic lice. Syst Biol 70:719",
+      "source": "de Moya et al. 2021 MCMCtree posterior-mean time trees, runs 1 and 2 (https://zenodo.org/records/4072202, CC0), branch lengths x100 Myr; duplicate WGS / reference-sequence tips dropped",
+      "citation": "de Moya RS, Yoshizawa K, Walden KKO, Sweet AD, Dietrich CH, Johnson KP 2021 Phylogenomics of parasitic and nonparasitic lice. Syst Biol 70:719, doi:10.1093/sysbio/syaa075",
       "version": "Zenodo 4072202 (data_dryad_files.zip)",
       "licence": "CC0-1.0 (Zenodo 4072202)"
     },
     {
       "clade": "spermatophyta",
-      "source": "GBOTB.extended.TPL.tre (github.com/megatrees/plant_20221214; Smith & Brown 2018 GBOTB megatree with the V.PhyloMaker extension)",
-      "citation": "Smith SA, Brown JW 2018 Constructing a broadly inclusive seed plant phylogeny. Am J Bot 105:302; Jin Y, Qian H 2019 V.PhyloMaker. Ecography 42:1353",
+      "source": "GBOTB.extended.TPL.tre (https://github.com/megatrees/plant_20221214; Smith & Brown 2018 GBOTB megatree with the V.PhyloMaker extension)",
+      "citation": "Smith SA, Brown JW 2018 Constructing a broadly inclusive seed plant phylogeny. Am J Bot 105:302, doi:10.1002/ajb2.1019; Jin Y, Qian H 2019 V.PhyloMaker. Ecography 42:1353, doi:10.1111/ecog.04434",
       "version": "plant_20221214 (cache/gbotb, downloaded 2026-12-17)",
       "licence": "no licence stated (GBOTB.extended, github.com/megatrees/plant_20221214)"
     },
     {
       "clade": "squamata",
-      "source": "Tonini et al. 2016 Biol Conserv 204:23 squamate tree, 100-tree set (Sphenodon outgroup dropped)",
-      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "source": "Tonini et al. 2016 Biol Conserv 204:23 (doi:10.1016/j.biocon.2016.03.039) squamate tree, 100-tree set (Sphenodon outgroup dropped)",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (PLoS Biol 22:e3002658, doi:10.1371/journal.pbio.3002658; Zenodo doi:10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
       "version": "TetrapodTraits 1.0.0 PhylogenySets Squamates_100Trees",
       "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)"
     },
     {
       "clade": "testudines",
-      "source": "VertLife turtles + crocodilians set (Thomson et al. 2021 PNAS 118:e2023719118 for turtles), TetrapodTraits PhylogenySets TurtCrocs_100",
-      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (Zenodo 10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
+      "source": "VertLife turtles + crocodilians set (Thomson et al. 2021 PNAS 118:e2012215118, doi:10.1073/pnas.2012215118 for turtles), TetrapodTraits PhylogenySets TurtCrocs_100",
+      "citation": "Moura MR et al. 2024 TetrapodTraits, PhylogenySets (PLoS Biol 22:e3002658, doi:10.1371/journal.pbio.3002658; Zenodo doi:10.5281/zenodo.10976274, record files PhylogenySets.zip; CC-BY 4.0)",
       "version": "TetrapodTraits 1.0.0 PhylogenySets",
       "licence": "CC-BY-4.0 (TetrapodTraits PhylogenySets)"
     },
     {
       "clade": "trilobita",
       "source": "Paterson, Edgecombe & Lee 2019 tip-dated Bayesian trees of 107 Cambrian trilobites (stage foss_tree_trilobites_paterson2019), six published consensus analyses",
-      "citation": "Paterson JR, Edgecombe GD, Lee MSY 2019 PNAS 116:4394, doi:10.1073/pnas.1819366116 (Dryad 10.5061/dryad.v7q827k, CC0)",
+      "citation": "Paterson JR, Edgecombe GD, Lee MSY 2019 PNAS 116:4394, doi:10.1073/pnas.1819366116 (data doi:10.5061/dryad.v7q827k, CC0)",
       "version": "stage foss_tree_trilobites_paterson2019",
       "licence": "CC0-1.0 (Dryad v7q827k)"
     }
