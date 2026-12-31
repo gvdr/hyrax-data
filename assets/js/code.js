@@ -1,8 +1,8 @@
 // Code on the site: a block with a copy button, and the same step in R, Python and Julia behind one switch (the code is in snippets.js).
 
-import { h } from './util.js?v=a5fa84bc5a';
-import { segmented } from './facets.js?v=a5fa84bc5a';
-import { LANGS, NEEDS } from './snippets.js?v=a5fa84bc5a';
+import { h } from './util.js?v=43a82f60bb';
+import { segmented } from './facets.js?v=43a82f60bb';
+import { LANGS, NEEDS } from './snippets.js?v=43a82f60bb';
 
 const KEY = 'hyrax-code-language';
 const known = (k) => LANGS.some(([l]) => l === k);

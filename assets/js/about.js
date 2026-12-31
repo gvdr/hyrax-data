@@ -1,6 +1,6 @@
-import { h, hyraxFigure, fmtInt } from './util.js?v=a5fa84bc5a';
-import { renderProse, DOI } from './prose.js?v=a5fa84bc5a';
-import { setsHref, isNetwork, timeOk } from './facets.js?v=a5fa84bc5a';
+import { h, hyraxFigure, fmtInt } from './util.js?v=43a82f60bb';
+import { renderProse, DOI } from './prose.js?v=43a82f60bb';
+import { setsHref, isNetwork, timeOk } from './facets.js?v=43a82f60bb';
 
 const ELEFANT_URL = 'https://www.nature.com/articles/s41559-026-03235-7';
 const ext = (href, text) => h('a', { href, rel: 'noopener', target: '_blank' }, text);
