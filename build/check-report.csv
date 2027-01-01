@@ -13299,7 +13299,7 @@
 "web_jehol_matsukawa2014_direct","graft_validation","pass",""
 "web_jehol_matsukawa2014_direct","graft_zip","pass",""
 "web_jehol_matsukawa2014_direct","interaction_type","pass",""
-"web_jehol_matsukawa2014_direct","name_reconcile","warn","side web: 35.7% of 14 tip-placed taxa not matched by exact name (genus_tip 4, split_lumped_to_parent 1)"
+"web_jehol_matsukawa2014_direct","name_reconcile","warn","side web: 35.7% of 14 tip-placed taxa not matched by exact name (genus_tip 5)"
 "web_jehol_matsukawa2014_direct","placement_anchors_freq","pass",""
 "web_jehol_matsukawa2014_direct","placement_feasibility","pass",""
 "web_jehol_matsukawa2014_direct","quality","pass",""

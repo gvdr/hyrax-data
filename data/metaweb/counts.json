@@ -30,7 +30,7 @@
   "backbone_version": "2023-08-28",
   "backbone_retrieved": "2023-08-28",
   "source": "built from the HYRAX model (hyrax build-metaweb); merges are the model's concepts, not a GBIF name pass",
-  "interactions": 944863,
+  "interactions": 944857,
   "interactions_2plus_sources": 105532,
   "interactions_type_conflicts": 0
 }

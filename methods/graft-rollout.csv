@@ -60,7 +60,7 @@ web_cheddar_classic_webs,web,family_stem_node+genus_node,693,690,62,7,0,624,69,2
 web_coastal_parasite_dunne2013,web,family_stem_node+genus_node,763,757,144,7,0,612,151,164,745,1034,144,20,0,0,593,"",0,"",snapshot 2026-12-18,2026-12-31,check_stage ok,
 web_elasmobranch_diets,a,genus_node,14,14,13,1,0,0,14,14,180,187,13,1,0,0,0,"",0,"",snapshot 2026-12-18,2026-12-23,check_stage ok,
 web_elasmobranch_diets,b,taxonomic_addition+family_stem_node+genus_node,406,404,83,46,0,277,129,133,180,187,76,57,5,0,271,"prey_fishes_grafted/genus: 4.08 Myr abs, 0.76 rel (n=100)",0,"",snapshot 2026-12-18,2026-12-23,check_stage ok,
-web_gateway_brose2019,web,taxonomic_addition+family_stem_node+genus_node,3688,3675,643,14,0,3031,657,1318,4133,12999,617,701,23,0,2357,"fishes_grafted/genus: 3.98 Myr abs, 0.758 rel (n=100)",11,exact=8; higherrank=2; synonym=1,snapshot 2026-12-18,2026-12-25,check_stage ok,
+web_gateway_brose2019,web,taxonomic_addition+family_stem_node+genus_node,3688,3675,643,14,0,3031,657,1318,4133,12999,617,701,23,0,2357,"fishes_grafted/genus: 3.98 Myr abs, 0.758 rel (n=100)",11,exact=8; higherrank=2; synonym=1,snapshot 2026-12-18,2027-01-01,check_stage ok,
 web_marine_reptile_gut_contents,a,pbdb_scaffold,,5,,,,,,0,,0,0,0,5,5,5,"",0,"",not in snapshot (staged later),2026-12-29,check_stage ok,
 web_marine_reptile_gut_contents,b,pbdb_scaffold,,12,,,,,,0,,0,0,0,6,6,12,"",6,"",not in snapshot (staged later),2026-12-29,check_stage ok,
 web_marine_six_cirtwill2018,web,taxonomic_addition+family_stem_node+genus_node,1550,1208,380,87,0,1083,467,437,3452,3166,366,71,14,0,771,"fishes_grafted/genus: 4.23 Myr abs, 0.762 rel (n=100)",5,exact=5,snapshot 2026-12-18,2027-01-01,check_stage ok,

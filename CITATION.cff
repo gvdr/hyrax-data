@@ -6,7 +6,7 @@ authors:
   - family-names: Dalla Riva
     given-names: Giulio Valentino
     website: https://gvdallariva.net
-version: data-20270101
+version: data-20270101b
 date-released: "2027-01-01"
 url: https://gvdr.github.io/hyrax-data/
 repository-code: https://github.com/gvdr/hyrax-data
