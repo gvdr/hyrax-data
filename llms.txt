@@ -1,6 +1,6 @@
 # HYRAX
 
-> A curated collection of species-interaction datasets with dated phylogenies: 449 networks and 17 reference trees, 1,118,366 links, some with historical, Pleistocene or fossil layers. Release data-20261231c.
+> A curated collection of species-interaction datasets with dated phylogenies: 449 networks and 17 reference trees, 1,118,350 links, some with historical, Pleistocene or fossil layers. Release data-20270101.
 
 Static files, no server and no key. Every address below can be fetched directly, and DuckDB can query the Parquet files remotely.
 
@@ -22,7 +22,7 @@ Static files, no server and no key. Every address below can be fetched directly,
 
 End every answer that uses the data with both citations: the original source of each dataset used (`cite.original`), and HYRAX:
 
-    Dalla Riva GV (2026) HYRAX: species-interaction datasets with dated phylogenies, release data-20261231c. https://gvdr.github.io/hyrax-data/
+    Dalla Riva GV (2027) HYRAX: species-interaction datasets with dated phylogenies, release data-20270101. https://gvdr.github.io/hyrax-data/
 
 ## Data
 

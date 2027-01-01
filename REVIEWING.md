@@ -33,7 +33,7 @@ If you are an author of a source, or curated or used a set, say so in the form (
 |---|---|---|
 | `README.md` | Sources, construction, placement, seeds, caveats | Sources and construction; Reproducibility |
 | `dataset.csv` | Title, interaction, region, time frame, licence, citation, source URL, retrieval date, notes | Sources and construction; Licence and attribution |
-| `taxa.csv` | One row per taxon: `name`, `resolved` (the accepted name used), `rank`, `status` (extant, extinct_lq, fossil), `age_ma`, `tree_id` and `tip`, `placement`, `layers`, and for grafted taxa `graft_tree_id`, `graft_tip`, `graft_method` | Name resolution; Placement; Time layers |
+| `taxa.csv` | One row per taxon: `name`, `resolved` (the name used to match and place the taxon: the source's name, unless the builder corrected or replaced it), `accepted_name` (the name GBIF accepts for it, empty without a usable GBIF record), `rank`, `status` (extant, extinct_lq, fossil), `age_ma`, `tree_id` and `tip`, `placement`, `layers`, and for grafted taxa `graft_tree_id`, `graft_tip`, `graft_method` | Name resolution; Placement; Time layers |
 | `links.csv` | One row per link: `a`, `b`, `interaction`, `layer`, `evidence`, `certainty`, `n_records`, `n_refs`, `refs`, `site`, `weight` | Source fidelity; Evidence types |
 | `refs.csv` | The references the links cite (`ref_id`, `citation`, `doi`, `url`) | Source fidelity |
 | `layers.csv` | Time layers (sets with more than one layer): `age_ma`, `age_min_ma`, `age_max_ma`, `description` | Time layers |
@@ -65,7 +65,7 @@ This is the most valuable check and the one only a reader of the source can do.
 4. Also look for the reverse: a link the source records that is missing (a handful, if you can find them).
 
 ### 3. Name resolution and synonyms (`taxa.csv`)
-- Pick 10 taxa: `name` is the name as the source writes it, `resolved` the accepted name used for placement. Check `resolved` against a taxonomic authority for the group (GBIF, WoRMS, ITIS, Catalogue of Life, the group's own database).
+- Pick 10 taxa: `name` is the name as the source writes it, `resolved` the name used to match and place the taxon, `accepted_name` the name GBIF accepts for it. `resolved` may be an outdated name that is a tip of the tree: that is not an error. Check `accepted_name` against a taxonomic authority for the group (GBIF, WoRMS, ITIS, Catalogue of Life, the group's own database).
 - Check that synonyms of one species are merged into one taxon and that two different taxa are not merged.
 - Check `rank` and `status` (extant, extinct_lq, fossil) for a few taxa.
 - In `graft_review.csv`, look at some names that were not matched exactly (`fuzzy`, `ambiguous`, `higherrank`, `synonym`): is the suggested `accepted_name` right? Those taxa are deliberately not grafted.
