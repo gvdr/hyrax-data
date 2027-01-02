@@ -967,7 +967,7 @@ export function buildFigure(model) {
       cc = `, columns ${fmtInt(Math.floor(view.c0) + 1)} to ${fmtInt(c1)} of ${fmtInt(cols.n)}`;
     }
     const labelled = rpitch >= 9 || (cols && cpitch >= 10);
-    status.textContent = `${rr}${cc}. ${labelled ? '' : 'Zoom in for labels. '}Scroll to zoom, drag to pan, Shift+drag to box-zoom.`;
+    status.textContent = `${rr}${cc}. ${labelled ? '' : 'Zoom in for labels. '}${matchMedia('(pointer: coarse)').matches ? `${cols ? 'Tap a link' : 'Tap a tip'} for details, pinch to zoom, drag to pan.` : 'Scroll to zoom, drag to pan, Shift+drag to box-zoom.'}`;
   }
 
   // ---- hover ----
@@ -1050,6 +1050,41 @@ export function buildFigure(model) {
       }
     }
     return out;
+  }
+
+  /**
+   * What a finger tap selects: the link under it, else the nearest link whose cell, widened to a 24 px target, holds the point.
+   * An empty cell selects nothing.
+   */
+  function tapHit(px, py) {
+    const res = hit(px, py);
+    if (!res.cell || res.links.length) return res;
+    const { mx, my, mw, mh } = G;
+    const rpitch = mh / view.rn;
+    const cpitch = mw / view.cn;
+    const tx = Math.max(0, 12 - cpitch / 2);
+    const ty = Math.max(0, 12 - rpitch / 2);
+    const { rowStart, rowLinks, lc } = model;
+    const rLo = Math.max(0, Math.floor(view.r0), Math.floor(view.r0 + (py - my - ty) / rpitch));
+    const rHi = Math.min(rows.n, Math.ceil(view.r0 + view.rn), Math.floor(view.r0 + (py - my + ty) / rpitch) + 1);
+    let best = Infinity;
+    let at = null;
+    for (let r = rLo; r < rHi; r++) {
+      const y = my + (r - view.r0) * rpitch;
+      const dy = Math.max(y - py, py - y - rpitch, 0);
+      for (let q = rowStart[r]; q < rowStart[r + 1]; q++) {
+        const c = lc[rowLinks[q]];
+        if (c + 1 <= view.c0 || c >= view.c0 + view.cn || !shown(rowLinks[q])) continue;
+        const x = mx + (c - view.c0) * cpitch;
+        const dx = Math.max(x - px, px - x - cpitch, 0);
+        const d = Math.hypot(dx, dy);
+        if (dx <= tx && dy <= ty && d < best) {
+          best = d;
+          at = [x + cpitch / 2, y + rpitch / 2];
+        }
+      }
+    }
+    return at ? hit(clamp(at[0], mx, mx + mw - 0.01), clamp(at[1], my, my + mh - 0.01)) : { row: null, col: null, cell: false, links: [] };
   }
 
   function taxonLines(axis, pos, role) {
@@ -1148,11 +1183,36 @@ export function buildFigure(model) {
       drawOverlay();
     });
   }
-  function onLeave() {
-    if (dragging) return;
+  function clearHover() {
     hover = null;
     t.hide();
     drawOverlay();
+  }
+  function onLeave(e) {
+    // a finger "leaves" the moment it lifts: what it tapped stays until the next touch or a scroll
+    if (dragging || e.pointerType === 'touch') return;
+    clearHover();
+  }
+
+  let tapped = null; // aborts the listeners that close a tapped card
+  function closeTap() {
+    if (!tapped) return;
+    tapped.abort();
+    tapped = null;
+    clearHover();
+  }
+  function openTap(px, py) {
+    const res = tapHit(px, py);
+    const c = tipContent(res);
+    if (!c) return;
+    hover = res;
+    const r = plate.getBoundingClientRect();
+    t.show(c, r.left + px, r.top + py);
+    drawOverlay();
+    tapped = new AbortController();
+    const { signal } = tapped;
+    document.addEventListener('pointerdown', closeTap, { signal, capture: true });
+    window.addEventListener('scroll', closeTap, { signal, passive: true });
   }
 
   // ---- zoom, pan, brush ----
@@ -1231,10 +1291,10 @@ export function buildFigure(model) {
       }
       return;
     }
-    if (!dragging) return onMove(e);
+    if (!dragging) return e.pointerType === 'touch' ? undefined : onMove(e);
     const dx = e.clientX - dragging.x;
     const dy = e.clientY - dragging.y;
-    if (!dragging.moved && Math.hypot(dx, dy) < 4) return;
+    if (!dragging.moved && Math.hypot(dx, dy) < (dragging.type === 'touch' ? 10 : 4)) return;
     dragging.moved = true;
     if (dragging.shift) {
       const px = e.clientX - r.left;
@@ -1278,18 +1338,11 @@ export function buildFigure(model) {
       schedule();
       return;
     }
-    if (!d.moved && d.type === 'touch') {
-      const res = hit(d.px, d.py);
-      hover = res.row != null || res.col != null ? res : null;
-      const c = tipContent(res);
-      const r = plate.getBoundingClientRect();
-      if (c) t.show(c, r.left + d.px, r.top + d.py);
-      else t.hide();
-      drawOverlay();
-    }
+    if (!d.moved && d.type === 'touch' && e.type === 'pointerup') openTap(d.px, d.py);
   }
 
   function onDbl(e) {
+    closeTap();
     const r = plate.getBoundingClientRect();
     zoomBy(0.5, e.clientX - r.left, e.clientY - r.top, 'b');
   }
@@ -1420,6 +1473,7 @@ export function buildFigure(model) {
     destroy() {
       stopObserving();
       cancelAnimationFrame(raf);
+      closeTap();
       t.hide();
     },
   };
