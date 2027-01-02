@@ -7014,7 +7014,7 @@
       "status": "reviewed"
     },
     "sym_fleas_birds_mammals": {
-      "open_data_errors": 1,
+      "open_data_errors": 0,
       "reviews": [
         {
           "checklist_issues": 3,
@@ -8610,7 +8610,7 @@
       "status": "reviewed"
     },
     "tree_weddell_duke2026": {
-      "open_data_errors": 1,
+      "open_data_errors": 0,
       "reviews": [
         {
           "checklist_issues": 2,
@@ -8883,7 +8883,7 @@
       "status": "reviewed"
     },
     "web_jehol_matsukawa2014_direct": {
-      "open_data_errors": 1,
+      "open_data_errors": 0,
       "reviews": [
         {
           "checklist_issues": 1,
@@ -9639,7 +9639,7 @@
       "status": "reviewed"
     },
     "web_wol_fw_014_01": {
-      "open_data_errors": 1,
+      "open_data_errors": 0,
       "reviews": [
         {
           "checklist_issues": 1,

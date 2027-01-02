@@ -1,6 +1,6 @@
-import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=b37c959716';
-import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=b37c959716';
-import { register, bindHot, setHot } from './linked.js?v=b37c959716';
+import { h, tip, roving, fmtAge, observeWidth } from './util.js?v=78190663ec';
+import { rulerPos, periodBar, AXIS_MARKS, axisLabel, ageWords, fmtAgeFull } from './ics.js?v=78190663ec';
+import { register, bindHot, setHot } from './linked.js?v=78190663ec';
 
 /**
  * The deep-time ruler: the oldest layer of every dataset, Cambrian to present on a log scale.

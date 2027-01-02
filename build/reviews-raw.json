@@ -7874,7 +7874,7 @@
   },
   {
     "body": "### Set id\n\nweb_wol_fw_014_01\n\n### Where is the error\n\nA taxon name or its resolution (taxa.csv)\n\n### What is wrong\n\nTen Web of Life New Zealand stream food webs still assign `rank = species` to life-stage labels (`Hydora nitida larva`, `Hydora nitida larvae`, `Hydora nitida adult`) in `taxa.csv`, even though the `data-20270101` release notes cite `\"Hydora nitida larva\"` as no longer called a species.\n\nAffected datasets in `data-20270101`:\n- `web_wol_fw_013_04`: `Hydora nitida larvae` (`rank = species`)\n- `web_wol_fw_013_05`: `Hydora nitida larvae` (`rank = species`)\n- `web_wol_fw_014_01`: `Hydora nitida adult`, `Hydora nitida larva` (`rank = species`)\n- `web_wol_fw_014_02`: `Hydora nitida larvae`, `Hydora nitida adult` (`rank = species`)\n- `web_wol_fw_014_03`: `Hydora nitida larvae` (`rank = species`)\n- `web_wol_fw_014_04`: `Hydora nitida larva` (`rank = species`)\n- `web_wol_fw_015_01`: `Hydora nitida adult`, `Hydora nitida larva` (`rank = species`)\n- `web_wol_fw_015_02`: `Hydora nitida larva` (`rank = species`)\n- `web_wol_fw_015_03`: `Hydora nitida larva` (`rank = species`)\n- `web_wol_fw_015_04`: `Hydora nitida adult`, `Hydora nitida larva` (`rank = species`)\n\nFor example, in `web_wol_fw_014_01/taxa.csv`, rows `FW_014_01_web_0068` (`Hydora nitida adult`) and `FW_014_01_web_0069` (`Hydora nitida larva`) both have `resolved = Hydora nitida` and `rank = species`.\n\n### How you know\n\nVerified directly against all 466 released ZIPs in `data-20270101` (`datasets/site/data/download/web_wol_fw_*.zip`).\n\n### Version\n\ndata-20270101\n\n### Your name (optional)\n\nGiulio Valentino Dalla Riva\n",
-    "closed_at": null,
+    "closed_at": "2027-01-01T07:05:21Z",
     "created_at": "2027-01-01T06:19:58Z",
     "labels": [
       "data-error"
@@ -7882,14 +7882,14 @@
     "login": "gvdr",
     "number": 494,
     "pr": false,
-    "state": "open",
-    "state_reason": null,
+    "state": "closed",
+    "state_reason": "completed",
     "title": "Error: Hydora nitida life stages still carry rank=species in 10 Web of Life food webs",
     "url": "https://github.com/gvdr/hyrax-data/issues/494"
   },
   {
     "body": "### Set id\n\nsym_fleas_birds_mammals\n\n### Where is the error\n\nLicence or attribution (LICENCE.txt, CITATION.txt)\n\n### What is wrong\n\nThe `data-20270101` release notes state that in every download \"`refs.csv` has one row for every published tree, also when two trees share a source.\" Nine released datasets are still missing published-tree rows in `refs.csv`:\n\n1. `sym_fleas_birds_mammals`: `trees.csv` lists three published trees (`prey_birds`, `prey_mammals`, `fleas`), and `refs.csv` has `tree_prey_birds` and `tree_prey_mammals`, but `tree_fleas` (Zurita & Matthee 2025, `doi:10.1093/zoolinnean/zlaf042`) is missing from `refs.csv` and `fleas` is also omitted from the tree list in `CITATION.txt` (residual minor item from #190).\n2. Eight GloBI datasets have zero `tree_*` rows in `refs.csv` despite listing published trees in `trees.csv`:\n   - `globi_birds_eat_birds` (missing `tree_globi_birds_eat_birds`)\n   - `globi_birds_plants_frugivory` (missing `tree_birds_frugivory`, `tree_plants_birds_frugivory`)\n   - `globi_hummingbirds_neo_moist` (missing `tree_hummingbirds_neo`, `tree_plants_hummingbirds_neo`)\n   - `globi_mammals_plants_eats` (missing `tree_mammals_eats`, `tree_plants_mammals_eats`)\n   - `globi_mammals_plants_frugivory` (missing `tree_mammals_frugivory`, `tree_plants_mammals_frugivory`)\n   - `globi_squamates_eat_squamates` (missing `tree_globi_squamates_eat_squamates`)\n   - `globi_tetrapods_foodweb` (missing `tree_globi_tetrapods_foodweb`)\n   - `globi_tetrapods_nearctic_desert` (missing `tree_globi_tetrapods_nearctic_desert`)\n\n### How you know\n\nVerified directly against `trees.csv` and `refs.csv` across all 466 released ZIPs in `data-20270101`.\n\n### Version\n\ndata-20270101\n\n### Your name (optional)\n\nGiulio Valentino Dalla Riva\n",
-    "closed_at": null,
+    "closed_at": "2027-01-01T07:05:23Z",
     "created_at": "2027-01-01T06:20:03Z",
     "labels": [
       "data-error"
@@ -7897,14 +7897,14 @@
     "login": "gvdr",
     "number": 495,
     "pr": false,
-    "state": "open",
-    "state_reason": null,
+    "state": "closed",
+    "state_reason": "completed",
     "title": "Error: refs.csv omits published tree rows in sym_fleas_birds_mammals and 8 GloBI datasets",
     "url": "https://github.com/gvdr/hyrax-data/issues/495"
   },
   {
     "body": "### Set id\n\nweb_jehol_matsukawa2014_direct\n\n### Where is the error\n\nA taxon name or its resolution (taxa.csv)\n\n### What is wrong\n\nIn `web_jehol_matsukawa2014_direct/taxa.csv`, the newly split species row `Yabeinosaurus_robustus` (`name = Yabeinosaurus robustus`, `resolved = Yabeinosaurus robustus`, `accepted_name = Yabeinosaurus robustus`, `match_method = split_lumped_to_parent`, `tip = Yabeinosaurus`) still has `rank = genus` instead of `rank = species`.\n\n### How you know\n\nChecked directly in `web_jehol_matsukawa2014_direct.zip` (`taxa.csv`) from release `data-20270101` (follow-up to #205).\n\n### Version\n\ndata-20270101\n\n### Your name (optional)\n\nGiulio Valentino Dalla Riva\n",
-    "closed_at": null,
+    "closed_at": "2027-01-01T07:05:26Z",
     "created_at": "2027-01-01T06:20:08Z",
     "labels": [
       "data-error"
@@ -7912,14 +7912,14 @@
     "login": "gvdr",
     "number": 496,
     "pr": false,
-    "state": "open",
-    "state_reason": null,
+    "state": "closed",
+    "state_reason": "completed",
     "title": "Error: web_jehol_matsukawa2014_direct gives Yabeinosaurus_robustus rank=genus",
     "url": "https://github.com/gvdr/hyrax-data/issues/496"
   },
   {
     "body": "### Set id\n\ntree_weddell_duke2026\n\n### Where is the error\n\nA taxon name or its resolution (taxa.csv)\n\n### What is wrong\n\nIn `tree_weddell_duke2026/taxa.csv` (follow-up to #198):\n\n1. Four species binomials with a hyphenated genus name still carry `rank = other` instead of `rank = species`:\n   - `Pseudo-Nitzschia heimii`\n   - `Pseudo-Nitzschia liniola`\n   - `Pseudo-Nitzschia prolongatoides`\n   - `Pseudo-Nitzschia subcurvata`\n2. `Harmotoe hartmanae` (`name = Harmothoe hartmanae`, `resolved = Eunoe hartmanae`, `placement = stem:Eunoe_hartmanae`) and `Eunoe hartmanae` (`tip = Eunoe_hartmanae`) remain separate rows in `taxa.csv` even though both resolve to `Eunoe hartmanae`. If keeping both rows is intentional to match the source table 1:1, the README should note it explicitly; otherwise they should be merged.\n\n### How you know\n\nChecked directly in `tree_weddell_duke2026.zip` (`taxa.csv`) from release `data-20270101`.\n\n### Version\n\ndata-20270101\n\n### Your name (optional)\n\nGiulio Valentino Dalla Riva\n",
-    "closed_at": null,
+    "closed_at": "2027-01-01T07:05:29Z",
     "created_at": "2027-01-01T06:20:13Z",
     "labels": [
       "data-error"
@@ -7927,8 +7927,8 @@
     "login": "gvdr",
     "number": 497,
     "pr": false,
-    "state": "open",
-    "state_reason": null,
+    "state": "closed",
+    "state_reason": "completed",
     "title": "Error: tree_weddell_duke2026 keeps four Pseudo-Nitzschia species at rank=other and Harmotoe/Eunoe hartmanae separate",
     "url": "https://github.com/gvdr/hyrax-data/issues/497"
   }
