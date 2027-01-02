@@ -1,4 +1,4 @@
-export { fmtAge } from './ics.js?v=78190663ec';
+export { fmtAge } from './ics.js?v=737f9b0789';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));

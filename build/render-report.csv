@@ -70,7 +70,7 @@ sym_darwin_wasps_pimpliformes_spasojevic2021,true,0,true,0,390,0,389.691,241,def
 sym_ecm_russula_looney2016,true,0,true,0,325,0,325.05,251,default variant published: canvas 1392x684 nonblank 12.8%
 sym_fungalroot_mycorrhizal_types,true,0,true,0,401,0,400.788,303,default variant published: canvas 1392x684 nonblank 32.1%
 sym_gmpd2_mammal_parasites,true,0,true,0,4290,0,4290,243,default variant published: canvas 1392x684 nonblank 6.7%
-sym_helminth_nhm_helminthr,true,0,true,0,770,0,770,632,"re-swept on the data-20261221 export: page text gives the helminths root 770 Ma (fossil homonym tip removed, #27); axis drawn clipped at 600 by design"
+sym_helminth_nhm_helminthr,true,0,true,0,2101,-0.001,2101,632,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
 sym_lice_birds_mammals,true,0,true,0,190,0,189.95,322,default variant published: canvas 1392x684 nonblank 7.9%
 sym_lichen_lecanoromycetes_nelsen2020,true,0,true,0,249,0,248.619,259,default variant published: canvas 1392x684 nonblank 27.9%
 sym_malavi_avian_haemosporidia_clock1p2,true,0,true,0,96.5,0,96.464,285,default variant published: canvas 1392x684 nonblank 10.1%
@@ -83,17 +83,17 @@ sym_tachinidae_hosts,true,0,true,0,431,0,430.841,235,default variant published: 
 sym_trematode_bivalve_pits_holocene,true,0,true,0,478,0,477.681,227,default variant published: canvas 1392x684 nonblank 7.6%
 sym_usda_fungus_host_plant_pathogens,true,0,true,0,325,0,325.05,259,default variant published: canvas 1392x684 nonblank 4.3%
 tetraeu,true,0,true,0,319,0,318.989,273,default variant published: canvas 1392x684 nonblank 10.7%
-web_albouy_marine_fish_metaweb_barnes2008,true,0,true,0,265,0,265.436,411,"default variant collapsed: canvas 1392x684 nonblank 4.7% | variants ok: published 0.0-265.0, grafted 0.0-265.0"
-web_avian_diet_database,true,0,true,0,325,0,325.05,405,"default variant collapsed: canvas 1392x684 nonblank 13.3% | variants ok: published 0.0-325.0, grafted 0.0-325.0"
+web_albouy_marine_fish_metaweb_barnes2008,true,0,true,0,495,-0,495.451,411,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
+web_avian_diet_database,true,0,true,0,4290,-0.001,4290,405,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
 web_barents_planque2014,true,0,n/a,,,,,224,
-web_cambrian_burgess_dunne2008,true,0,true,503,522,503,521.928,262,"default variant published: canvas 1392x684 nonblank 3.4% | variants ok: grafted 503.0-3201.0, scaffold 503.0-3201.0"
-web_cambrian_chengjiang_dunne2008,true,0,true,517,520,517,520.32,276,"default variant published: canvas 1392x684 nonblank 11.2% | variants ok: grafted 517.0-723.0, scaffold 517.0-723.0"
-web_cambrian_chengjiang_dunne2008_multitime,true,0,true,504,523,504,522.92788,274,"default variant published: axis (fullMin, fullMax) from figure.js buildModel on the data-20261220 export (headless re-sweep) | variants ok: published 503.2-522.9, grafted 395.1-3201.0, scaffold 395.1-3201.0"
+web_cambrian_burgess_dunne2008,true,0,true,503,750,502.687,750.474,262,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
+web_cambrian_chengjiang_dunne2008,true,0,true,507,760,506.727,759.987,276,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
+web_cambrian_chengjiang_dunne2008_multitime,true,0,true,503,760,502.687,759.987,274,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
 web_cenozoic_mammal_carnidiet_phylacine,true,0,true,0,218,0,217.84,270,default variant collapsed: canvas 1392x684 nonblank 6.8% | variants ok: published 0.0-218.0
 web_cheddar_classic_webs,true,0,true,0,4290,0,4290,268,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_coastal_parasite_dunne2013,true,0,true,0,2101,0,2101,263,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_egypt_yeakel2014_phylacine_mass,true,0,true,0,101,0,101.35,295,default variant published: canvas 1392x684 nonblank 16.9%
-web_elasmobranch_diets,true,0,true,0,349,0,349.02,320,"default variant collapsed: canvas 1392x684 nonblank 9.9% | variants ok: published 0.0-349.0, grafted 0.0-349.0"
+web_elasmobranch_diets,true,0,true,0,2101,-0.001,2101,320,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
 web_gateway_brose2019,true,0,true,0,4290,0,4290,377,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_mammothsteppe_yeakel2013_beringia,true,0,true,0,101,0,101.35,240,default variant published: canvas 1392x684 nonblank 14.4%
 web_marine_six_cirtwill2018,true,0,true,0,2101,0,2101,488,default variant: axis measured again 2026-12-31 after family trees joined the figure
@@ -106,5 +106,5 @@ web_sanak_dunne2016_intertidal,true,0,true,0,2101,0,2101,281,default variant: ax
 web_sanak_dunne2016_nearshore,true,0,true,0,2101,0,2101,300,default variant: axis measured again 2026-12-31 after family trees joined the figure
 web_spider_prey_wst,true,0,true,0,478,0,478.089,243,default variant published: canvas 1392x684 nonblank 5.8%
 web_squamatabase_snakes,true,0,true,0,312,0,312.107,323,default variant collapsed: canvas 1392x684 nonblank 9.3% | variants ok: published 0.0-312.0
-web_trophich_switzerland,true,0,true,0,449,0,449.197,376,default variant: axis measured again 2026-12-31 after family trees joined the figure
+web_trophich_switzerland,true,0,true,0,499,-0.001,499.102,376,default variant: axis measured again 2027-01-02 after trees of single clades joined the figure
 web_trophish_freshwater_fish,true,0,true,0,4290,0,4290,337,"default variant collapsed: canvas 1392x684 nonblank 9.5% | variants ok: published 0.0-4290.0, grafted 0.0-4290.0"
